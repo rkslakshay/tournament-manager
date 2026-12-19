@@ -23,7 +23,12 @@ export function bracketSize(teamCount: number): number {
  */
 export function seedBracket(size: number): number[] {
   if (size < 1 || (size & (size - 1)) !== 0) throw new Error("Bracket size must be a power of two");
-  let order = [1];
+  return seedSections(size, 1);
+}
+
+/** `seedBracket` for a bracket that stops with `survivors` teams left, one per section. */
+function seedSections(size: number, survivors: number): number[] {
+  let order = Array.from({ length: survivors }, (_, i) => i + 1);
   while (order.length < size) {
     const next = order.length * 2 + 1;
     order = order.flatMap((seed) => [seed, next - seed]);
@@ -33,13 +38,15 @@ export function seedBracket(size: number): number[] {
 
 /**
  * Round-one pairings by seed for `teamCount` teams. Seeds beyond the team count are byes (null),
- * so byes always go to the highest seeds. The home slot is never a bye.
+ * so byes always go to the highest seeds. The home slot is never a bye. With `survivors` the
+ * bracket is that many sections, each producing one team, with the top seeds kept apart.
  *
  * @example
  * firstRoundPairs(3); // [[1, null], [2, 3]]
  */
-export function firstRoundPairs(teamCount: number): Array<[number, number | null]> {
-  const order = seedBracket(bracketSize(teamCount));
+export function firstRoundPairs(teamCount: number, survivors = 1): Array<[number, number | null]> {
+  if (teamCount <= survivors) throw new Error("A bracket needs more teams than it lets through");
+  const order = seedSections(survivors * bracketSize(Math.ceil(teamCount / survivors)), survivors);
   const pairs: Array<[number, number | null]> = [];
   for (let i = 0; i < order.length; i += 2) {
     const a = order[i] as number;

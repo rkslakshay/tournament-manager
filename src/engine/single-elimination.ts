@@ -9,6 +9,8 @@ export interface EliminationOptions {
   stageId?: StageId;
   /** Add a match between the semi-final losers. Ignored when there are no semi-finals. */
   thirdPlaceMatch?: boolean;
+  /** Stop when this many teams are left. Default 1. */
+  survivors?: number;
 }
 
 /**
@@ -49,10 +51,11 @@ export function buildSingleElimination(
   const matches = buildBracketRounds(entrants, {
     stageId,
     bracket: null,
+    survivors: options.survivors,
     idFor: (round, position) => `${prefix}r${round}m${position}`,
   });
   const rounds = Math.max(...matches.map((m) => m.round));
-  if (options.thirdPlaceMatch && rounds >= 2) {
+  if (options.thirdPlaceMatch && rounds >= 2 && (options.survivors ?? 1) === 1) {
     matches.push(
       createMatch({
         id: `${prefix}3rd`,
@@ -70,6 +73,8 @@ export function buildSingleElimination(
 export interface BracketRoundsOptions {
   stageId: StageId;
   bracket: BracketSide | null;
+  /** Stop when this many teams are left. Default 1. */
+  survivors?: number;
   idFor: (round: number, position: number) => MatchId;
 }
 
@@ -85,10 +90,10 @@ export function buildBracketRounds(
   options: BracketRoundsOptions,
 ): Match[] {
   if (entrants.length < 2) throw new Error("A bracket needs at least 2 teams");
-  const { stageId, bracket, idFor } = options;
+  const { stageId, bracket, idFor, survivors = 1 } = options;
   const entrant = (seed: number) => entrants[seed - 1] as Source;
 
-  const matches = firstRoundPairs(entrants.length).map(([home, away], i) =>
+  const matches = firstRoundPairs(entrants.length, survivors).map(([home, away], i) =>
     firstRoundMatch(
       { id: idFor(1, i + 1), stageId, round: 1, position: i + 1, bracket },
       entrant(home),
@@ -97,7 +102,7 @@ export function buildBracketRounds(
   );
 
   let previous = matches.length;
-  for (let round = 2; previous > 1; round++) {
+  for (let round = 2; previous > survivors; round++) {
     const count = previous / 2;
     for (let p = 1; p <= count; p++) {
       matches.push(

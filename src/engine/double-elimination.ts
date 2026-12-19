@@ -1,7 +1,7 @@
 import { createMatch } from "./match";
 import { bracketSize, orderBySeed } from "./seeding";
 import { buildBracketRounds } from "./single-elimination";
-import type { Match, MatchId, StageId, Team } from "./types";
+import type { Match, MatchId, Source, StageId, Team } from "./types";
 
 export interface DoubleEliminationOptions {
   /** Prepended to every match id. Default "". */
@@ -32,18 +32,25 @@ export function generateDoubleElimination(
   teams: readonly Team[],
   options: DoubleEliminationOptions = {},
 ): Match[] {
+  return buildDoubleElimination(
+    orderBySeed(teams).map((t) => ({ type: "team", teamId: t.id })),
+    options,
+  );
+}
+
+/** `generateDoubleElimination` for entrants that may not be known yet, strongest first. */
+export function buildDoubleElimination(
+  entrants: readonly Source[],
+  options: DoubleEliminationOptions = {},
+): Match[] {
   const prefix = options.idPrefix ?? "";
   const stageId = options.stageId ?? `${prefix}de`;
-  const size = bracketSize(teams.length);
+  const size = bracketSize(entrants.length);
   const k = Math.log2(size);
   const w = (r: number, p: number): MatchId => `${prefix}w${r}m${p}`;
   const l = (r: number, p: number): MatchId => `${prefix}l${r}m${p}`;
 
-  const bySeed = orderBySeed(teams);
-  const matches = buildBracketRounds(
-    bySeed.map((t) => ({ type: "team", teamId: t.id })),
-    { stageId, bracket: "WINNERS", idFor: w },
-  );
+  const matches = buildBracketRounds(entrants, { stageId, bracket: "WINNERS", idFor: w });
   const losers = (
     round: number,
     position: number,

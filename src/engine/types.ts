@@ -17,6 +17,12 @@ export interface Team {
   groupLabel?: string | null;
 }
 
+/** One leg or one game of a match decided over several, from the home and away slots' view. */
+export interface Game {
+  home: number;
+  away: number;
+}
+
 export type MatchStatus = "PENDING" | "SCHEDULED" | "LIVE" | "FINISHED";
 
 export type BracketSide = "WINNERS" | "LOSERS" | "GRAND_FINAL";
@@ -57,12 +63,16 @@ export interface Match {
   homeScore: number | null;
   awayScore: number | null;
   winnerTeamId: TeamId | null;
+  /** Legs or games of a tie. The scores above are then the aggregate, or the games won. */
+  games?: Game[] | null;
+  /** How the result was decided, for tables that score overtime wins differently. */
+  decidedBy?: string | null;
 }
 
 /** A single round-robin pairing before it becomes a persisted match. */
 export interface Fixture {
   round: number;
-  /** 1 or 2: second legs mirror the first with home and away swapped. */
+  /** From 1. Every even leg mirrors the one before with home and away swapped. */
   leg: number;
   homeTeamId: TeamId;
   awayTeamId: TeamId;
@@ -75,12 +85,27 @@ export interface Bye {
 }
 
 export type Tiebreaker =
-  "points" | "headToHead" | "goalDifference" | "goalsFor" | "wins" | "seed" | "alphabetical";
+  | "points"
+  | "headToHead"
+  | "goalDifference"
+  | "goalRatio"
+  | "goalsFor"
+  | "awayGoals"
+  | "wins"
+  | "awayWins"
+  | "gamePointDifference"
+  | "gamePointRatio"
+  | "opponentsPoints"
+  | "seed"
+  | "alphabetical";
 
 export interface StandingsConfig {
   pointsForWin: number;
   pointsForDraw: number;
   pointsForLoss: number;
+  /** For a win, or a loss, in overtime, on penalties or by a single game. Default: as any other. */
+  pointsForNarrowWin?: number;
+  pointsForNarrowLoss?: number;
   /** Applied in order. Ties left after the chain are broken by team id. */
   tiebreakers: Tiebreaker[];
 }

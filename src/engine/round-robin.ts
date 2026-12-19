@@ -3,8 +3,8 @@ import { shuffle } from "./random";
 import type { Bye, Fixture, Match, MatchId, StageId, TeamId } from "./types";
 
 export interface RoundRobinOptions {
-  /** 1 = everyone meets once, 2 = home and away. Default 1. */
-  legs?: 1 | 2;
+  /** How often everyone meets: 1 = once, 2 = home and away. Default 1. */
+  legs?: number;
   /** When given, team order is shuffled deterministically before pairing. */
   seed?: number;
 }
@@ -46,7 +46,7 @@ export function generateRoundRobin(
     for (let r = 0; r < roundsPerLeg; r++) {
       const round = (leg - 1) * roundsPerLeg + r + 1;
       for (const [home, away] of pairingsForRound(slots, r)) {
-        const [h, a] = leg === 1 ? [home, away] : [away, home];
+        const [h, a] = leg % 2 === 1 ? [home, away] : [away, home];
         if (h === null || a === null) {
           byes.push({ round, teamId: (h ?? a) as TeamId });
         } else {

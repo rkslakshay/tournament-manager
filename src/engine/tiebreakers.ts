@@ -1,3 +1,4 @@
+import { hasResult } from "./match";
 import type { Tally } from "./standings";
 import { tallyStandings } from "./standings";
 import type { Match, StandingsConfig, Team, TeamId, Tiebreaker } from "./types";
@@ -93,6 +94,27 @@ function scorer(
       return (id) => [tally(id).goalDifference];
     case "goalsFor":
       return (id) => [tally(id).goalsFor];
+    case "goalRatio":
+      return (id) => [ratio(tally(id).goalsFor, tally(id).goalsAgainst)];
+    case "awayGoals":
+      return (id) => [sumOver(context, id, (m, home) => (home ? 0 : (m.awayScore as number)))];
+    case "awayWins":
+      return (id) => [sumOver(context, id, (m, home) => (!home && m.winnerTeamId === id ? 1 : 0))];
+    case "gamePointDifference":
+      return (id) => {
+        const [won, lost] = gamePoints(context, id);
+        return [won - lost];
+      };
+    case "gamePointRatio":
+      return (id) => [ratio(...gamePoints(context, id))];
+    case "opponentsPoints":
+      return (id) => [
+        sumOver(
+          context,
+          id,
+          (m, home) => context.tallies.get((home ? m.awayTeamId : m.homeTeamId) ?? "")?.points ?? 0,
+        ),
+      ];
     case "wins":
       return (id) => [tally(id).won];
     case "seed":
@@ -102,6 +124,32 @@ function scorer(
     case "headToHead":
       return headToHeadScorer(group, context);
   }
+}
+
+/** Won divided by lost, where nothing lost beats any ratio. */
+function ratio(won: number, lost: number): number {
+  return lost === 0 ? (won === 0 ? 0 : Number.MAX_SAFE_INTEGER) : won / lost;
+}
+
+/** Sum a value over the finished matches a team played. */
+function sumOver(
+  context: RankContext,
+  id: TeamId,
+  value: (match: Match, home: boolean) => number,
+): number {
+  return context.matches
+    .filter((m) => m.status === "FINISHED" && hasResult(m))
+    .filter((m) => m.homeTeamId === id || m.awayTeamId === id)
+    .reduce((sum, m) => sum + value(m, m.homeTeamId === id), 0);
+}
+
+/** Points won and lost inside games, e.g. rally points in volleyball or badminton. */
+function gamePoints(context: RankContext, id: TeamId): [won: number, lost: number] {
+  const total = (own: boolean) =>
+    sumOver(context, id, (m, home) =>
+      (m.games ?? []).reduce((sum, g) => sum + (home === own ? g.home : g.away), 0),
+    );
+  return [total(true), total(false)];
 }
 
 /** Earlier names score higher. Scores are positions in the sorted list of lower-cased names. */

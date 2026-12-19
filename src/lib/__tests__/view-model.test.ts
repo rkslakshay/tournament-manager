@@ -133,6 +133,7 @@ describe("withOptimisticResult", () => {
       withOptimisticResult(view, target.id, 1, 1, "t9").stages[0]!.matches[0]!.winnerTeamId,
     ).toBe("t9");
     expect(allowsDraws(view.stages[0]!)).toBe(true);
+    expect(allowsDraws(viewFor({ format: "SWISS" }, 4).stages[0]!)).toBe(true);
     expect(allowsDraws(viewFor({ format: "SINGLE_ELIM" }, 2).stages[0]!)).toBe(false);
   });
 });

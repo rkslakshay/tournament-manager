@@ -1,7 +1,11 @@
 import type { BracketSide } from "@/engine/types";
 import { roundName, shortMatchLabel, sourceLabel } from "./match-labels";
 import type { PublicMatch, PublicStage, PublicView } from "./public-view";
-import { parseTournamentConfig, type TournamentConfig } from "./tournament-config";
+import {
+  isLeagueStageType,
+  parseTournamentConfig,
+  type TournamentConfig,
+} from "./tournament-config";
 
 /** A match with everything needed to display it. */
 export interface MatchInfo {
@@ -173,5 +177,5 @@ export function withOptimisticResult(
 
 /** Knockout stages need a winner, so draws are refused there. */
 export function allowsDraws(stage: PublicStage): boolean {
-  return stage.type === "ROUND_ROBIN" || stage.type === "GROUP";
+  return isLeagueStageType(stage.type);
 }

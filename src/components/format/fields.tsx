@@ -1,0 +1,132 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Field, Select, TextInput } from "@/components/ui/field";
+import type { TieRule } from "@/engine/tie";
+
+interface NumberProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  hint?: ReactNode;
+  error?: string;
+  onChange: (value: number) => void;
+}
+
+/**
+ * A number the rest of the page is redrawn from, so `onChange` only ever gets one that is in
+ * range. What is typed stays visible until the field is left.
+ */
+export function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  hint,
+  error,
+  onChange,
+}: NumberProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = Number.isNaN(value) ? "" : String(value);
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {(id, describedBy) => (
+        <TextInput
+          id={id}
+          type="number"
+          inputMode={step === 1 ? "numeric" : "decimal"}
+          aria-describedby={describedBy}
+          min={min}
+          max={max}
+          step={step}
+          value={draft ?? shown}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const next = e.target.valueAsNumber;
+            if (next >= min && next <= max && Number.isInteger(next / step)) onChange(next);
+          }}
+          onBlur={() => setDraft(null)}
+        />
+      )}
+    </Field>
+  );
+}
+
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-10 items-center gap-2.5 text-sm sm:min-h-0">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 shrink-0 accent-accent-600"
+      />
+      {label}
+    </label>
+  );
+}
+
+const RULES: ReadonlyArray<{ id: string; label: string; rule: TieRule }> = [
+  { id: "SINGLE", label: "One match, one score", rule: { type: "SINGLE" } },
+  { id: "BO3", label: "Best of 3", rule: { type: "BEST_OF", games: 3 } },
+  { id: "BO5", label: "Best of 5", rule: { type: "BEST_OF", games: 5 } },
+  { id: "BO7", label: "Best of 7", rule: { type: "BEST_OF", games: 7 } },
+  { id: "BO9", label: "Best of 9", rule: { type: "BEST_OF", games: 9 } },
+  { id: "LEGS", label: "Two legs, total score", rule: { type: "TWO_LEGS", awayGoals: false } },
+  {
+    id: "LEGS_AWAY",
+    label: "Two legs, then goals scored away",
+    rule: { type: "TWO_LEGS", awayGoals: true },
+  },
+];
+
+const ruleId = (rule: TieRule) =>
+  RULES.find((r) => JSON.stringify(r.rule) === JSON.stringify(rule))?.id ?? "SINGLE";
+
+/** How a match is decided. */
+export function MatchRuleField({
+  label,
+  value,
+  hint,
+  twoLegs,
+  onChange,
+}: {
+  label: string;
+  value: TieRule;
+  hint?: string;
+  /** Offer two-legged ties, which only make sense in a knockout. */
+  twoLegs: boolean;
+  onChange: (rule: TieRule) => void;
+}) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, describedBy) => (
+        <Select
+          id={id}
+          aria-describedby={describedBy}
+          value={ruleId(value)}
+          onChange={(e) =>
+            onChange(RULES.find((r) => r.id === e.target.value)?.rule ?? { type: "SINGLE" })
+          }
+        >
+          {RULES.filter((r) => twoLegs || r.rule.type !== "TWO_LEGS").map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
+  );
+}

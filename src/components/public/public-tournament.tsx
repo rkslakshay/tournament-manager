@@ -2,16 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { ShareButton } from "@/components/share-button";
-import { StatusBadge } from "@/components/status-badge";
+import { TournamentHeader } from "@/components/tournament-header";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useLiveView, type LiveMode } from "@/components/use-live-view";
 import type { PublicView } from "@/lib/public-view";
 import { Select } from "@/components/ui/field";
-import { FORMAT_LABELS } from "@/lib/tournament-config";
-import { indexMatches, specOf, stageTitle, teamNamer, type MatchInfo } from "@/lib/view-model";
+import {
+  indexMatches,
+  placesOf,
+  specOf,
+  stageTitle,
+  teamNamer,
+  type MatchInfo,
+} from "@/lib/view-model";
 import { fixturesCsv, standingsCsv } from "@/lib/csv";
 import { Bracket } from "./bracket";
 import { DownloadCsv } from "./download-csv";
+import { FormatTab } from "./format-tab";
 import { FixturesList } from "./fixtures-list";
 import { MatchCard } from "./match-card";
 import { StandingsTable } from "./standings-table";
@@ -47,9 +54,8 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
                 title={stageTitle(stage, specOf(view, stage))}
                 rows={stage.standings ?? []}
                 teamName={(id) => name(id)}
-                qualifyingPlaces={
-                  stage.type === "GROUP" ? (view.tournament.rules.advancePerGroup ?? 0) : 0
-                }
+                places={placesOf(view, stage)}
+                draws={view.tournament.rules.allowDraws}
               />
             ))}
           </div>
@@ -96,12 +102,20 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
       content: (
         <div className="space-y-8">
           {knockoutStages.map((stage) => (
-            <Bracket key={stage.id} view={view} index={index} stage={stage} />
+            <div key={stage.id}>
+              {knockoutStages.length > 1 && (
+                <h2 className="mb-3 text-lg font-semibold">
+                  {stageTitle(stage, specOf(view, stage))}
+                </h2>
+              )}
+              <Bracket view={view} index={index} stage={stage} />
+            </div>
           ))}
         </div>
       ),
     });
   }
+  tabs.push({ id: "format", label: "Format", content: <FormatTab view={view} /> });
   // Follow the best default (which changes when the tournament starts) until the viewer picks a tab.
   const [picked, setPicked] = useState<string | null>(null);
   const active =
@@ -109,45 +123,37 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
     (leagueStages.length > 0 ? "standings" : knockoutStages.length > 0 ? "bracket" : "fixtures");
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {view.tournament.sport} · {FORMAT_LABELS[view.tournament.format]} · {view.teams.length}{" "}
-            teams
+    <>
+      <TournamentHeader
+        view={view}
+        note={<LiveIndicator mode={mode} />}
+        actions={<ShareButton slug={view.tournament.slug} />}
+      >
+        {view.championTeamId && (
+          <p className="font-display mt-6 border-l-4 border-gold-500 pl-4 text-2xl font-bold text-gold-100">
+            Champion: {name(view.championTeamId)}
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{view.tournament.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <StatusBadge status={view.tournament.status} />
-            <LiveIndicator mode={mode} />
-          </div>
-        </div>
-        <ShareButton slug={view.tournament.slug} />
-      </header>
-
-      {view.championTeamId && (
-        <p className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          <span aria-hidden>🏆 </span>Champion: {name(view.championTeamId)}
-        </p>
-      )}
-
-      <LiveNow view={view} index={index} />
-
-      <div className="mt-6">
-        {view.stages.length === 0 ? (
-          <Upcoming view={view} />
-        ) : (
-          <Tabs label="Tournament sections" tabs={tabs} active={active} onChange={setPicked} />
         )}
+      </TournamentHeader>
+      <div className="mx-auto max-w-6xl px-4 pb-12">
+        <LiveNow view={view} index={index} />
+
+        <div className="mt-6">
+          {view.stages.length === 0 ? (
+            <Upcoming view={view} />
+          ) : (
+            <Tabs label="Tournament sections" tabs={tabs} active={active} onChange={setPicked} />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
 function Upcoming({ view }: { view: PublicView }) {
   return (
     <section aria-labelledby="teams-heading">
-      <h2 id="teams-heading" className="font-semibold">
+      <h2 id="teams-heading" className="text-lg font-semibold">
         Teams
       </h2>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -165,6 +171,12 @@ function Upcoming({ view }: { view: PublicView }) {
           ))}
         </ol>
       )}
+      {view.teams.length > 1 && (
+        <div className="mt-8">
+          <h2 className="mb-3 text-lg font-semibold">Format</h2>
+          <FormatTab view={view} />
+        </div>
+      )}
     </section>
   );
 }
@@ -178,7 +190,7 @@ function LiveIndicator({ mode }: { mode: LiveMode }) {
         ? "Refreshing every 10 s"
         : "Connecting…";
   return (
-    <span className="text-xs text-slate-500 dark:text-slate-400" data-live-mode={mode}>
+    <span className="text-sm text-slate-300" data-live-mode={mode}>
       {text}
     </span>
   );

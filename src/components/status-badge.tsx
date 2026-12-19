@@ -31,7 +31,10 @@ export function StatusBadge({ status }: { status: TournamentStatus }) {
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}
     >
       {status === "IN_PROGRESS" && (
-        <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-600" />
+        <span
+          aria-hidden
+          className="h-1.5 w-1.5 rounded-full motion-safe:animate-pulse bg-accent-600"
+        />
       )}
       {text}
     </span>

@@ -30,8 +30,8 @@ export function MyTournaments() {
 
   if (mine.length === 0) return null;
   return (
-    <section className="mt-12" aria-labelledby="mine">
-      <h2 id="mine" className="text-xl font-bold">
+    <section aria-labelledby="mine">
+      <h2 id="mine" className="font-display text-2xl font-bold tracking-tight">
         Your tournaments
       </h2>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

@@ -4,16 +4,29 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { StageFlow } from "@/components/format/stage-flow";
+import { asDesign } from "@/lib/design-edit";
 import { planStages } from "@/lib/plan-stages";
 import type { PublicView } from "@/lib/public-view";
 import { MIN_TEAMS } from "@/lib/tournament-config";
-import { configOf, specOf, stageTitle } from "@/lib/view-model";
+import {
+  configOf,
+  indexMatches,
+  isAutoDecided,
+  slotText,
+  specOf,
+  stageTitle,
+  teamNamer,
+} from "@/lib/view-model";
 import type { AdminActions } from "./admin-app";
+
+/** Matches or teams listed per stage. */
+const SHOWN = 8;
 
 type Preview =
   | {
       ok: true;
-      stages: Array<{ title: string; matches: number; rounds: number; firstRound: string[] }>;
+      stages: Array<{ title: string; matches: number; rounds: number; lines: string[] }>;
     }
   | { ok: false; error: string };
 
@@ -24,6 +37,8 @@ type Preview =
 export function StartPanel({ view, actions }: { view: PublicView; actions: AdminActions }) {
   const [confirming, setConfirming] = useState(false);
   const preview = useMemo(() => buildPreview(view), [view]);
+  const design = useMemo(() => asDesign(configOf(view), view.teams.length), [view]);
+  const drawn = design.stages.some((s) => s.draw === "RANDOM" || s.draw === "POTS");
   const enoughTeams = view.teams.length >= MIN_TEAMS;
 
   async function start() {
@@ -60,24 +75,31 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
           {preview.error}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {preview.stages.map((stage) => (
-            <div
-              key={stage.title}
-              className="rounded-md border border-slate-200 p-3 dark:border-slate-800"
-            >
-              <h3 className="font-medium">{stage.title}</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {stage.matches} matches over {stage.rounds} rounds
-              </p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {stage.firstRound.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <>
+          <StageFlow design={design} teams={view.teams.length} />
+          {drawn && (
+            <p className="text-sm font-medium">
+              The draw is made when you start. The pairings below are only an example.
+            </p>
+          )}
+          <div className="grid gap-x-8 gap-y-5 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-800">
+            {preview.stages.map((stage) => (
+              <div key={stage.title}>
+                <h3 className="font-medium">{stage.title}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {stage.matches === 0
+                    ? "Paired round by round, from the results"
+                    : `${counted(stage.matches, "match", "matches")} over ${counted(stage.rounds, "round", "rounds")}`}
+                </p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {stage.lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <ConfirmDialog
@@ -94,35 +116,52 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
   );
 }
 
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 function buildPreview(view: PublicView): Preview {
   if (view.teams.length < MIN_TEAMS) return { ok: true, stages: [] };
   try {
     const plan = planStages(configOf(view), view.teams, "preview-");
-    const name = new Map(view.teams.map((t) => [t.id, t.name]));
+    const preview: PublicView = {
+      ...view,
+      stages: plan.stages.map((stage) => ({
+        ...stage,
+        specId: stage.specId ?? null,
+        standings: null,
+        matches: stage.matches.map((m) => ({
+          ...m,
+          decidedBy: null,
+          rule: { type: "SINGLE" },
+          games: null,
+          scheduledAt: null,
+          venueId: null,
+          version: 0,
+        })),
+      })),
+    };
+    const index = indexMatches(preview);
+    const name = teamNamer(view);
     return {
       ok: true,
-      stages: plan.stages.map((stage) => {
-        const real = stage.matches.filter(
-          (m) => !(m.status === "FINISHED" && m.homeScore === null),
-        );
-        const firstRound = stage.matches
-          .filter((m) => m.round === 1 && m.bracket !== "LOSERS" && m.bracket !== "GRAND_FINAL")
-          .map((m) => {
-            const home = m.homeTeamId ? name.get(m.homeTeamId) : "TBD";
-            const away = m.awayTeamId
-              ? name.get(m.awayTeamId)
-              : m.awaySource?.type === "bye"
-                ? "bye"
-                : "TBD";
-            return `${home} vs ${away}`;
-          });
+      stages: preview.stages.map((stage) => {
+        const members = new Set(stage.matches.flatMap((m) => [m.homeTeamId, m.awayTeamId]));
+        const lines =
+          stage.type === "GROUP"
+            ? [...members].filter((id) => id !== null).map((id) => name(id))
+            : stage.matches
+                .filter(
+                  (m) => m.round === 1 && m.bracket !== "LOSERS" && m.bracket !== "GRAND_FINAL",
+                )
+                .map(
+                  (m) =>
+                    `${slotText(preview, index, m, "home")} vs ${slotText(preview, index, m, "away")}`,
+                );
+        const rest = lines.length - SHOWN;
         return {
           title: stageTitle(stage, specOf(view, stage)),
-          matches: real.length,
+          matches: stage.matches.filter((m) => !isAutoDecided(m)).length,
           rounds: new Set(stage.matches.map((m) => `${m.bracket}-${m.round}`)).size,
-          firstRound: firstRound
-            .slice(0, 8)
-            .concat(firstRound.length > 8 ? [`…and ${firstRound.length - 8} more`] : []),
+          lines: rest > 0 ? [...lines.slice(0, SHOWN), `and ${rest} more`] : lines,
         };
       }),
     };

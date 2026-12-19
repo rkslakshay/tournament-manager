@@ -4,9 +4,9 @@ import type { PublicMatch, PublicStage, PublicView } from "@/lib/public-view";
 import type { MatchInfo } from "@/lib/view-model";
 import { MatchCard } from "./match-card";
 
-const CARD_WIDTH = 200;
-const CARD_HEIGHT = 72;
-const ROW_HEIGHT = 88;
+const CARD_WIDTH = 208;
+const CARD_HEIGHT = 78;
+const ROW_HEIGHT = 96;
 const COLUMN_GAP = 40;
 const HEADER = 28;
 
@@ -22,7 +22,10 @@ interface Props {
   stage: PublicStage;
 }
 
-/** Visual knockout tree: one column per round, connector lines between feeders and matches. */
+/**
+ * Visual knockout tree: one column per round. The line from a match turns gold once its winner
+ * has gone through.
+ */
 export function Bracket({ view, index, stage }: Props) {
   const sides: Array<BracketSide | null> =
     stage.type === "DOUBLE_ELIM" ? ["WINNERS", "LOSERS", "GRAND_FINAL"] : [null];
@@ -33,7 +36,7 @@ export function Bracket({ view, index, stage }: Props) {
         if (matches.length === 0) return null;
         return (
           <section key={side ?? "main"} aria-label={side ? SECTION_TITLES[side] : "Bracket"}>
-            {side && <h2 className="mb-2 font-semibold">{SECTION_TITLES[side]}</h2>}
+            {side && <h2 className="mb-2 text-lg font-semibold">{SECTION_TITLES[side]}</h2>}
             <BracketSection view={view} index={index} matches={matches} />
           </section>
         );
@@ -77,12 +80,7 @@ function BracketSection({
       aria-label="Bracket, scroll sideways for later rounds"
     >
       <div className="relative" style={{ width, height }}>
-        <svg
-          aria-hidden
-          width={width}
-          height={height}
-          className="absolute inset-0 text-slate-300 dark:text-slate-700"
-        >
+        <svg aria-hidden width={width} height={height} className="absolute inset-0">
           {layout.edges.map(({ from, to }) => {
             const a = placed.get(from);
             const b = placed.get(to);
@@ -95,7 +93,11 @@ function BracketSection({
                 key={`${from}-${to}`}
                 d={`M ${x1} ${cy(a.y)} H ${mid} V ${cy(b.y)} H ${x2}`}
                 fill="none"
-                stroke="currentColor"
+                className={
+                  byId.get(from)?.winnerTeamId
+                    ? "stroke-gold-500"
+                    : "stroke-slate-300 dark:stroke-slate-700"
+                }
                 strokeWidth={2}
               />
             );
@@ -107,7 +109,7 @@ function BracketSection({
           return (
             <div
               key={`h-${column}`}
-              className="absolute top-0 truncate text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              className="absolute top-0 truncate text-sm font-medium text-slate-500 dark:text-slate-400"
               style={{ left: x(column), width: CARD_WIDTH }}
             >
               {title}

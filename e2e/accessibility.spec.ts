@@ -25,8 +25,11 @@ async function violations(page: Page): Promise<string[]> {
 
 /** Controls that are too small for a thumb, and fields that make iPhones zoom in. */
 async function phoneProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [
+  return page.evaluate(() => [
+    ...(document.documentElement.scrollWidth > window.innerWidth
+      ? [`page is ${document.documentElement.scrollWidth}px wide`]
+      : []),
+    ...[
       ...document.querySelectorAll<HTMLElement>(
         "main button, main select, main input, main summary",
       ),
@@ -43,7 +46,7 @@ async function phoneProblems(page: Page): Promise<string[]> {
           ...(zooms && !checkbox ? [`${name}: text under 16px`] : []),
         ];
       }),
-  );
+  ]);
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -73,6 +76,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByLabel("Sport").fill("Chess");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await check("create: format");
+    await page.getByRole("radio", { name: /Custom format/ }).check();
+    await check("create: templates");
+    await page.getByRole("button", { name: "Use Cup and plate" }).click();
+    await page.getByText("Points and tiebreakers").click();
+    await check("create: designer");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await check("create: review");
     await page.goto(adminUrl);
@@ -90,6 +98,32 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("public: bracket");
     await page.getByRole("tab", { name: "Fixtures" }).click();
     await check("public: fixtures");
+    await page.getByRole("tab", { name: "Format" }).click();
+    await check("public: format");
+    const league = await startedTournament(
+      request,
+      { format: "ROUND_ROBIN", matchRule: { type: "BEST_OF", games: 3 } },
+      ["Ants", "Bees", "Cats"],
+    );
+    await page.goto(league.adminUrl);
+    await expect(page.getByLabel("Ants, game 1").first()).toBeVisible();
+    await check("admin: games");
+    await page.goto(`/t/${league.slug}`);
+    await check("public: standings");
+    const draft = await request.post("/api/tournaments", {
+      data: { name: "Draft", sport: "Football", config: { format: "ROUND_ROBIN" } },
+    });
+    const { slug: draftSlug, adminToken } = (await draft.json()) as Record<string, string>;
+    await request.post(`/api/t/${draftSlug}/teams`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      data: { names: [{ name: "Ants", region: "North", rating: 12 }, "Bees", "Cats", "Dogs"] },
+    });
+    await page.goto(`/t/${draftSlug}/admin#token=${adminToken}`);
+    await page.getByRole("button", { name: "Change format" }).click();
+    await page.getByRole("radio", { name: /Groups/ }).check();
+    await check("admin: before the start");
+    await page.goto(`/t/${draftSlug}`);
+    await check("public: before the start");
     await page.goto("/t/does-not-exist");
     await check("not found");
     expect(found).toEqual({});

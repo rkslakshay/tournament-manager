@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { buttonClass } from "@/components/ui/button";
 import { ShareButton } from "@/components/share-button";
-import { StatusBadge } from "@/components/status-badge";
+import { TournamentHeader } from "@/components/tournament-header";
 import { useLiveView } from "@/components/use-live-view";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
-import { FORMAT_LABELS } from "@/lib/tournament-config";
 import { DeviceAccess } from "./device-access";
+import { FormatPanel } from "./format-panel";
 import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
 import { StartPanel } from "./start-panel";
@@ -118,73 +119,80 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const actions: AdminActions = { busy, api, run, setView, refresh, notify };
   const started = view.tournament.status !== "DRAFT" && view.tournament.status !== "REGISTRATION";
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Admin · {view.tournament.sport} · {FORMAT_LABELS[view.tournament.format]}
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight">{view.tournament.name}</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={view.tournament.status} />
-          <Link
-            href={`/t/${slug}`}
-            className="text-sm font-medium text-accent-700 underline dark:text-accent-500"
-          >
-            Public page
-          </Link>
-          <ShareButton slug={slug} label="Copy public link" />
-        </div>
-      </div>
+  const access = token && (
+    <>
+      <TeamNames teams={view.teams} actions={actions} />
+      <DeviceAccess
+        slug={slug}
+        token={token}
+        actions={actions}
+        onForget={forget}
+        onReplace={replace}
+      />
+    </>
+  );
 
-      <div aria-live="polite" className="sticky top-2 z-10 mt-4 min-h-6">
-        {message && (
-          <div
-            className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm shadow-md ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900 dark:text-accent-100"}`}
-          >
-            <p role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>
-            <button
-              type="button"
-              aria-label="Dismiss message"
-              onClick={() => setMessage(null)}
-              className="shrink-0 -my-1 size-10 rounded hover:bg-black/10 dark:hover:bg-white/10"
+  return (
+    <>
+      <TournamentHeader
+        view={view}
+        note="You are managing this tournament"
+        actions={
+          <>
+            <Link href={`/t/${slug}`} className={buttonClass("inverse")}>
+              Public page
+            </Link>
+            <ShareButton slug={slug} label="Copy public link" />
+          </>
+        }
+      />
+      <div className="mx-auto max-w-6xl px-4 pb-12">
+        <div aria-live="polite" className="sticky top-2 z-10 mt-3 min-h-6">
+          {message && (
+            <div
+              className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm shadow-md ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900 dark:text-accent-100"}`}
             >
-              ✕
-            </button>
+              <p role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>
+              <button
+                type="button"
+                aria-label="Dismiss message"
+                onClick={() => setMessage(null)}
+                className="shrink-0 -my-1 size-10 rounded hover:bg-black/10 dark:hover:bg-white/10"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+
+        {token === undefined ? null : token === null ? (
+          <NoToken slug={slug} />
+        ) : (
+          <div
+            className={`mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
+          >
+            {started ? (
+              <>
+                <ResultsPanel view={view} actions={actions} />
+                <aside aria-label="Tournament settings" className="space-y-6">
+                  {view.tournament.status === "IN_PROGRESS" && (
+                    <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
+                  )}
+                  {access}
+                </aside>
+              </>
+            ) : (
+              <>
+                <TeamManager teams={view.teams} actions={actions} />
+                <FormatPanel view={view} actions={actions} />
+                <StartPanel view={view} actions={actions} />
+                {access}
+              </>
+            )}
           </div>
         )}
       </div>
-
-      {token === undefined ? null : token === null ? (
-        <NoToken slug={slug} />
-      ) : (
-        <div className="mt-4 space-y-8">
-          {started ? (
-            <>
-              <ResultsPanel view={view} actions={actions} />
-              {view.tournament.status === "IN_PROGRESS" && (
-                <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
-              )}
-            </>
-          ) : (
-            <>
-              <TeamManager teams={view.teams} actions={actions} />
-              <StartPanel view={view} actions={actions} />
-            </>
-          )}
-          <TeamNames teams={view.teams} actions={actions} />
-          <DeviceAccess
-            slug={slug}
-            token={token}
-            actions={actions}
-            onForget={forget}
-            onReplace={replace}
-          />
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 

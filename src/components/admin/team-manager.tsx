@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/field";
 import type { PublicTeam } from "@/lib/public-view";
-import { moveItem, parseTeamList } from "@/lib/team-list";
+import { shuffle } from "@/engine/random";
+import { moveItem, parseTeams } from "@/lib/team-list";
 import { MAX_TEAMS } from "@/lib/tournament-config";
 import type { AdminActions } from "./admin-app";
 
@@ -18,7 +19,10 @@ interface Props {
 export function TeamManager({ teams, actions }: Props) {
   const [text, setText] = useState("");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const names = parseTeamList(text);
+  const names = parseTeams(text);
+  /** Top seeds that a shuffle leaves alone. */
+  const [keep, setKeep] = useState(0);
+  const rated = teams.some((t) => t.rating !== null);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -30,13 +34,26 @@ export function TeamManager({ teams, actions }: Props) {
     if (ok) setText("");
   }
 
-  async function reorder(from: number, to: number) {
-    if (from === to) return;
-    const order = moveItem(teams, from, to).map((t) => t.id);
+  async function saveOrder(order: readonly PublicTeam[], message = "Seeds updated") {
+    const teamIds = order.map((t) => t.id);
     await actions.run(
-      () => actions.api("teams/order", { method: "PUT", body: { teamIds: order } }),
-      "Seeds updated",
+      () => actions.api("teams/order", { method: "PUT", body: { teamIds } }),
+      message,
     );
+  }
+
+  async function reorder(from: number, to: number) {
+    if (from !== to) await saveOrder(moveItem(teams, from, to));
+  }
+
+  function shuffleSeeds() {
+    const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
+    const order = [...teams.slice(0, keep), ...shuffle(teams.slice(keep), seed)];
+    void saveOrder(order, "Seeds drawn at random");
+  }
+
+  function sortByRating() {
+    void saveOrder([...teams].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1)));
   }
 
   function onDrop(event: DragEvent, to: number) {
@@ -56,6 +73,13 @@ export function TeamManager({ teams, actions }: Props) {
             Paste a list, one team per line. Add them strongest first: the order becomes the
             seeding.
           </p>
+          <details className="text-sm text-slate-600 dark:text-slate-300">
+            <summary className="cursor-pointer py-2.5 font-medium">Add regions or ratings</summary>
+            <p className="pb-1">
+              Write them after the name, like this: Red Lions | North | 1500. A region can keep
+              teams apart in a draw, and a rating can decide the seeding.
+            </p>
+          </details>
           <textarea
             id="team-names"
             aria-describedby="team-names-hint"
@@ -81,6 +105,35 @@ export function TeamManager({ teams, actions }: Props) {
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Seed 1 is the strongest. Drag, or use the arrow buttons, to reorder.
         </p>
+        {teams.length > 2 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <Button size="sm" variant="secondary" disabled={actions.busy} onClick={shuffleSeeds}>
+              Shuffle
+            </Button>
+            <label className="flex items-center gap-2">
+              but keep
+              <select
+                value={keep}
+                onChange={(e) => setKeep(Number(e.target.value))}
+                className="h-10 rounded-md border border-slate-300 bg-white px-1.5 text-base sm:h-8 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value={0}>nobody in place</option>
+                {[1, 2, 4, 8, 16, 32]
+                  .filter((n) => n <= teams.length - 2)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      the top {n} in place
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {rated && (
+              <Button size="sm" variant="secondary" disabled={actions.busy} onClick={sortByRating}>
+                Sort by rating
+              </Button>
+            )}
+          </div>
+        )}
         {teams.length === 0 ? (
           <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">No teams yet.</p>
         ) : (
@@ -103,7 +156,14 @@ export function TeamManager({ teams, actions }: Props) {
                 <span className="w-8 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
                   {team.seed}
                 </span>
-                <span className="flex-1 truncate font-medium">{team.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{team.name}</span>
+                  {(team.region || team.rating !== null) && (
+                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {[team.region, team.rating].filter((x) => x !== null).join(", ")}
+                    </span>
+                  )}
+                </span>
                 <Button
                   size="sm"
                   variant="ghost"

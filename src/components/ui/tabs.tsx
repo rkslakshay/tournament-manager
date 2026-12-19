@@ -52,7 +52,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 border-b border-slate-200 dark:border-slate-800"
+        className="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800"
       >
         {tabs.map((tab, i) => {
           const selected = i === activeIndex;

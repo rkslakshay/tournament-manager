@@ -55,8 +55,8 @@ export function SchedulePanel({
         Assign open matches to venues and time slots. Teams get the rest you ask for, and later
         rounds wait for the matches that feed them.
       </p>
-      <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1 sm:row-span-2">
+      <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="space-y-1 sm:row-span-2 lg:row-span-1">
           <label htmlFor="venues" className="block text-sm font-medium">
             Venues (one per line)
           </label>
@@ -108,12 +108,12 @@ export function SchedulePanel({
         {error && (
           <p
             role="alert"
-            className="text-sm font-medium text-red-600 sm:col-span-2 dark:text-red-400"
+            className="text-sm font-medium text-red-600 sm:col-span-2 lg:col-span-1 dark:text-red-400"
           >
             {error}
           </p>
         )}
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-1">
           <Button type="submit" disabled={actions.busy}>
             Auto-schedule
           </Button>

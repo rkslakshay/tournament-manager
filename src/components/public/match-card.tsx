@@ -1,5 +1,6 @@
 import { KickOffTime } from "@/components/kick-off-time";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
+import { sportProfile, type SportProfile } from "@/lib/sports";
 import { isAutoDecided, slotText, type MatchInfo } from "@/lib/view-model";
 
 interface Props {
@@ -24,7 +25,11 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
     >
       <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span>{index.get(match.id)?.label}</span>
-        <StatusLabel match={match} walkover={walkover} />
+        <StatusLabel
+          match={match}
+          walkover={walkover}
+          sport={sportProfile(view.tournament.sport)}
+        />
       </div>
       {[
         { name: home, teamId: match.homeTeamId, score: match.homeScore },
@@ -46,18 +51,35 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
       {!compact && !finished && match.scheduledAt && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <KickOffTime iso={match.scheduledAt} />
-          {venue && ` · ${venue}`}
+          {venue && `, ${venue}`}
+        </p>
+      )}
+      {!compact && match.games && (
+        <p className="mt-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="sr-only">Game scores: </span>
+          {match.games.map((g) => `${g.home}–${g.away}`).join(", ")}
         </p>
       )}
     </div>
   );
 }
 
-function StatusLabel({ match, walkover }: { match: PublicMatch; walkover: boolean }) {
+function StatusLabel({
+  match,
+  walkover,
+  sport,
+}: {
+  match: PublicMatch;
+  walkover: boolean;
+  sport: SportProfile;
+}) {
   if (match.status === "LIVE") {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-500">
-        <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent-600" />
+        <span
+          aria-hidden
+          className="h-2 w-2 rounded-full motion-safe:animate-pulse bg-accent-600"
+        />
         Live
       </span>
     );
@@ -70,17 +92,30 @@ function StatusLabel({ match, walkover }: { match: PublicMatch; walkover: boolea
       </span>
     );
   }
+  if (match.decidedBy === "AWAY_GOALS") {
+    return (
+      <span>
+        <abbr title="Level on total score, won on goals scored away">Away goals</abbr>
+      </span>
+    );
+  }
   if (match.decidedBy === "EXTRA_TIME") {
     return (
       <span>
-        <abbr title="After extra time">AET</abbr>
+        <abbr title={`After ${(sport.extraTime ?? "extra time").toLowerCase()}`}>
+          {sport.extraTime === "Overtime" ? "OT" : "AET"}
+        </abbr>
       </span>
     );
   }
   if (match.decidedBy === "PENALTIES") {
     return (
       <span>
-        <abbr title="Won on penalties">Pens</abbr>
+        {sport.shootout === "Penalties" ? (
+          <abbr title="Won on penalties">Pens</abbr>
+        ) : (
+          sport.shootout
+        )}
       </span>
     );
   }

@@ -17,7 +17,7 @@ export function TeamNames({ teams, actions }: { teams: PublicTeam[]; actions: Ad
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Fix a spelling mistake at any time. Results and fixtures stay the same.
         </p>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
           {teams.map((team) => (
             <NameRow key={`${team.id}-${team.name}`} team={team} actions={actions} />
           ))}

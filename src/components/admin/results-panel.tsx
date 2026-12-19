@@ -1,15 +1,12 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { KickOffTime } from "@/components/kick-off-time";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
-import { decideResult, type PlayedDecision } from "@/lib/result-rules";
-import type { PublicMatch, PublicStage, PublicView } from "@/lib/public-view";
+import type { PublicMatch, PublicView } from "@/lib/public-view";
 import {
-  allowsDraws,
   indexMatches,
   isAutoDecided,
   roundsOf,
@@ -19,19 +16,13 @@ import {
   withOptimisticResult,
   type MatchInfo,
 } from "@/lib/view-model";
+import { sportProfile } from "@/lib/sports";
 import type { AdminActions } from "./admin-app";
+import { ResultRow, type ResultEntry } from "./result-row";
 
 /** What the organizer is saving for a match. */
 export type Submission =
-  | {
-      kind: "result";
-      homeScore: number;
-      awayScore: number;
-      decidedBy?: PlayedDecision;
-      winnerTeamId?: string;
-    }
-  | { kind: "forfeit"; teamId: string }
-  | { kind: "clear" };
+  ({ kind: "result" } & ResultEntry) | { kind: "forfeit"; teamId: string } | { kind: "clear" };
 
 interface PendingEdit {
   match: PublicMatch;
@@ -62,6 +53,8 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
   const [clearing, setClearing] = useState<PublicMatch | null>(null);
   // Matches still to play come first; once everything is played, show it all.
   const [picked, setPicked] = useState<Filter | null>(null);
+  const sport = sportProfile(view.tournament.sport);
+  const shootout = sport.shootout ?? "Penalties";
   const matches = view.stages.flatMap((s) => s.matches);
   const count = (f: Filter) => matches.filter(FILTER_TEST[f]).length;
   const filter = picked ?? (count("open") > 0 ? "open" : "all");
@@ -81,9 +74,9 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
     const winner = m.winnerTeamId === m.homeTeamId ? home : away;
     const how =
       m.decidedBy === "PENALTIES"
-        ? ` (${winner} won on penalties)`
+        ? ` (${winner} won ${shootout === "Penalties" ? "on penalties" : `the ${shootout.toLowerCase()}`})`
         : m.decidedBy === "EXTRA_TIME"
-          ? " (after extra time)"
+          ? ` (after ${(sport.extraTime ?? "extra time").toLowerCase()})`
           : m.decidedBy === "WALKOVER"
             ? ` (${winner} won by walkover)`
             : "";
@@ -105,7 +98,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
   async function save(match: PublicMatch, submission: Submission, confirmReset = false) {
     const before = view;
     setSavingId(match.id);
-    if (submission.kind === "result") {
+    if (submission.kind === "result" && submission.homeScore !== undefined) {
       actions.setView(
         withOptimisticResult(
           view,
@@ -179,9 +172,17 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
             </Button>
           ))}
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {count("done")} of {count("done") + count("open")} matches played
-        </p>
+        <div className="min-w-48">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {count("done")} of {count("done") + count("open")} matches played
+          </p>
+          <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-accent-600 transition-[width] duration-300 dark:bg-accent-500"
+              style={{ width: `${(100 * count("done")) / (count("done") + count("open") || 1)}%` }}
+            />
+          </div>
+        </div>
       </div>
       {stages.length === 0 && (
         <p className="text-sm text-slate-500 dark:text-slate-400">No matches here yet.</p>
@@ -196,7 +197,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                 key={round.key}
                 aria-label={`${stageTitle(stage, specOf(view, stage))}, ${round.title}`}
               >
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <h3 className="mb-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                   {round.title}
                 </h3>
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -304,234 +305,5 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
         )}
       </ConfirmDialog>
     </div>
-  );
-}
-
-interface RowProps {
-  view: PublicView;
-  index: Map<string, MatchInfo>;
-  info: MatchInfo;
-  stage: PublicStage;
-  saving: boolean;
-  onSave: (result: Omit<Extract<Submission, { kind: "result" }>, "kind">) => void;
-  onToggleLive: () => void;
-  onForfeit: () => void;
-  onClear: () => void;
-}
-
-function ResultRow({
-  view,
-  index,
-  info,
-  stage,
-  saving,
-  onSave,
-  onToggleLive,
-  onForfeit,
-  onClear,
-}: RowProps) {
-  const { match } = info;
-  const [home, setHome] = useState(match.homeScore?.toString() ?? "");
-  const [away, setAway] = useState(match.awayScore?.toString() ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const league = allowsDraws(view, stage);
-  const [decidedBy, setDecidedBy] = useState<PlayedDecision>(
-    match.decidedBy === "EXTRA_TIME" || match.decidedBy === "PENALTIES"
-      ? match.decidedBy
-      : "REGULAR",
-  );
-  const [penaltyWinner, setPenaltyWinner] = useState(
-    match.decidedBy === "PENALTIES" ? (match.winnerTeamId ?? "") : "",
-  );
-  const homeName = slotText(view, index, match, "home");
-  const awayName = slotText(view, index, match, "away");
-  const venue = view.venues.find((v) => v.id === match.venueId)?.name;
-  const ready = match.homeTeamId !== null && match.awayTeamId !== null && !isAutoDecided(match);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const h = Number(home);
-    const a = Number(away);
-    if (
-      home === "" ||
-      away === "" ||
-      !Number.isInteger(h) ||
-      !Number.isInteger(a) ||
-      h < 0 ||
-      a < 0
-    ) {
-      return setError("Enter both scores as whole numbers.");
-    }
-    const winnerTeamId = decidedBy === "PENALTIES" && penaltyWinner ? penaltyWinner : undefined;
-    const claim = {
-      homeScore: h,
-      awayScore: a,
-      decidedBy: league ? undefined : decidedBy,
-      winnerTeamId,
-    };
-    const decision = decideResult(claim, match, league);
-    if (!decision.ok) return setError(decision.message);
-    setError(null);
-    onSave(claim);
-  }
-
-  if (!ready) {
-    return (
-      <li className="flex items-center justify-between gap-3 py-2 text-sm text-slate-500 dark:text-slate-400">
-        <span className="truncate">
-          {homeName} vs {awayName}
-        </span>
-        <span className="shrink-0 text-xs">
-          {isAutoDecided(match)
-            ? match.winnerTeamId
-              ? "Advances on a bye"
-              : "Not needed"
-            : "Waiting"}
-        </span>
-      </li>
-    );
-  }
-
-  const done = match.status === "FINISHED";
-  return (
-    <li className="py-2">
-      <form
-        onSubmit={submit}
-        className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)_auto]"
-        aria-label={`${info.label}: ${homeName} vs ${awayName}`}
-      >
-        <div className="col-span-full flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>
-            {info.label}
-            {match.scheduledAt && (
-              <>
-                {" · "}
-                <KickOffTime iso={match.scheduledAt} />
-              </>
-            )}
-            {venue && ` · ${venue}`}
-            {match.decidedBy === "WALKOVER" && (
-              <span className="ml-2 font-semibold">
-                <abbr title="Walkover">W/O</abbr>
-              </span>
-            )}
-            {match.status === "LIVE" && (
-              <span className="ml-2 inline-flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-500">
-                <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent-600" />
-                Live
-              </span>
-            )}
-          </span>
-          <span className="flex gap-1">
-            {!done && (
-              <button
-                type="button"
-                onClick={onToggleLive}
-                disabled={saving}
-                className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800"
-              >
-                {match.status === "LIVE" ? "End live" : "Mark live"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onForfeit}
-              disabled={saving}
-              className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              Forfeit…
-            </button>
-            {done && (
-              <button
-                type="button"
-                onClick={onClear}
-                disabled={saving}
-                className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-800"
-              >
-                Clear…
-              </button>
-            )}
-          </span>
-        </div>
-        <span
-          className={`truncate text-right ${done && match.winnerTeamId === match.homeTeamId ? "font-bold" : ""}`}
-        >
-          {homeName}
-        </span>
-        <input
-          aria-label={`${homeName} score`}
-          inputMode="numeric"
-          type="number"
-          min={0}
-          max={999}
-          value={home}
-          onChange={(e) => setHome(e.target.value)}
-          className="h-11 w-14 rounded-md border border-slate-300 bg-white text-center text-base tabular-nums sm:h-9 sm:w-12 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
-        />
-        <span aria-hidden>–</span>
-        <input
-          aria-label={`${awayName} score`}
-          inputMode="numeric"
-          type="number"
-          min={0}
-          max={999}
-          value={away}
-          onChange={(e) => setAway(e.target.value)}
-          className="h-11 w-14 rounded-md border border-slate-300 bg-white text-center text-base tabular-nums sm:h-9 sm:w-12 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
-        />
-        <span
-          className={`truncate ${done && match.winnerTeamId === match.awayTeamId ? "font-bold" : ""}`}
-        >
-          {awayName}
-        </span>
-        <Button
-          type="submit"
-          size="sm"
-          variant={done ? "secondary" : "primary"}
-          disabled={saving}
-          className="col-span-full justify-self-end sm:col-span-1"
-        >
-          {saving ? "Saving…" : done ? "Update" : "Save"}
-        </Button>
-        {!league && (
-          <div className="col-span-full flex flex-wrap items-center gap-2 text-xs">
-            <label className="flex items-center gap-1">
-              Decided in
-              <select
-                value={decidedBy}
-                onChange={(e) => setDecidedBy(e.target.value as PlayedDecision)}
-                className="h-10 rounded border border-slate-300 bg-white px-1 text-base sm:h-7 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
-              >
-                <option value="REGULAR">Regular time</option>
-                <option value="EXTRA_TIME">Extra time</option>
-                <option value="PENALTIES">Penalties</option>
-              </select>
-            </label>
-            {decidedBy === "PENALTIES" && (
-              <label className="flex items-center gap-1">
-                Shoot-out winner
-                <select
-                  value={penaltyWinner}
-                  onChange={(e) => setPenaltyWinner(e.target.value)}
-                  className="h-10 rounded border border-slate-300 bg-white px-1 text-base sm:h-7 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <option value="">Choose…</option>
-                  <option value={match.homeTeamId ?? ""}>{homeName}</option>
-                  <option value={match.awayTeamId ?? ""}>{awayName}</option>
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="col-span-full text-xs font-medium text-red-600 dark:text-red-400"
-          >
-            {error}
-          </p>
-        )}
-      </form>
-    </li>
   );
 }

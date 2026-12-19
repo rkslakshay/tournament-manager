@@ -41,13 +41,13 @@ export function FixturesList({
       {stages.map(({ stage, rounds }) => (
         <section key={stage.id} aria-label={stageTitle(stage, specOf(view, stage))}>
           {multiStage && (
-            <h2 className="mb-3 text-lg font-bold">{stageTitle(stage, specOf(view, stage))}</h2>
+            <h2 className="mb-3 text-lg font-semibold">{stageTitle(stage, specOf(view, stage))}</h2>
           )}
           <div className="space-y-5">
             {rounds.map((round) => (
               <div key={round.key}>
                 <RoundHeading level={multiStage ? 3 : 2}>{round.title}</RoundHeading>
-                <ul className="grid gap-2 sm:grid-cols-2">
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {round.matches.map((match) => (
                     <li key={match.id}>
                       <MatchCard view={view} index={index} match={match} />
@@ -66,8 +66,6 @@ export function FixturesList({
 function RoundHeading({ level, children }: { level: 2 | 3; children: string }) {
   const Tag = level === 2 ? "h2" : "h3";
   return (
-    <Tag className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-      {children}
-    </Tag>
+    <Tag className="mb-2 text-sm font-medium text-slate-500 dark:text-slate-400">{children}</Tag>
   );
 }

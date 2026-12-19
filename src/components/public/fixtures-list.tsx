@@ -1,5 +1,5 @@
 import type { PublicView } from "@/lib/public-view";
-import { roundsOf, stageTitle, type MatchInfo } from "@/lib/view-model";
+import { roundsOf, specOf, stageTitle, type MatchInfo } from "@/lib/view-model";
 import { MatchCard } from "./match-card";
 
 /**
@@ -25,7 +25,7 @@ export function FixturesList({
   const stages = view.stages
     .map((stage) => ({
       stage,
-      rounds: roundsOf(stage)
+      rounds: roundsOf(view, stage)
         .map((round) => ({
           ...round,
           matches: round.matches.filter(
@@ -39,8 +39,10 @@ export function FixturesList({
   return (
     <div className="space-y-8">
       {stages.map(({ stage, rounds }) => (
-        <section key={stage.id} aria-label={stageTitle(stage)}>
-          {multiStage && <h2 className="mb-3 text-lg font-bold">{stageTitle(stage)}</h2>}
+        <section key={stage.id} aria-label={stageTitle(stage, specOf(view, stage))}>
+          {multiStage && (
+            <h2 className="mb-3 text-lg font-bold">{stageTitle(stage, specOf(view, stage))}</h2>
+          )}
           <div className="space-y-5">
             {rounds.map((round) => (
               <div key={round.key}>

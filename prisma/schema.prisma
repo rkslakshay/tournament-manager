@@ -40,6 +40,9 @@ model Team {
   nameKey      String
   seed         Int
   groupLabel   String?
+  /// Optional details for draws: teams of one region can be kept apart, ratings give an order.
+  region       String?
+  rating       Int?
 
   @@unique([tournamentId, nameKey])
   @@index([tournamentId])
@@ -76,7 +79,9 @@ model Match {
   homeScore    Int?
   awayScore    Int?
   winnerTeamId String?
-  /// How a finished result was decided: REGULAR | EXTRA_TIME | PENALTIES | WALKOVER. Null without a result.
+  /// Legs or games of a match played over several: [{"home":21,"away":18}, ...]
+  games        Json?
+  /// How a finished result was decided: REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | WALKOVER. Null without a result.
   decidedBy    String?
   scheduledAt  DateTime?
   venueId      String?

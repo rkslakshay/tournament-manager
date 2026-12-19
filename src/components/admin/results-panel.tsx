@@ -14,6 +14,7 @@ import {
   isAutoDecided,
   roundsOf,
   slotText,
+  specOf,
   stageTitle,
   withOptimisticResult,
   type MatchInfo,
@@ -67,7 +68,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
   const stages = view.stages
     .map((stage) => ({
       stage,
-      rounds: roundsOf(stage)
+      rounds: roundsOf(view, stage)
         .map((r) => ({ ...r, matches: r.matches.filter(FILTER_TEST[filter]) }))
         .filter((r) => r.matches.length > 0),
     }))
@@ -188,10 +189,13 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
 
       {stages.map(({ stage, rounds }) => (
         <Card key={stage.id}>
-          <h2 className="text-lg font-semibold">{stageTitle(stage)}</h2>
+          <h2 className="text-lg font-semibold">{stageTitle(stage, specOf(view, stage))}</h2>
           <div className="mt-3 space-y-5">
             {rounds.map((round) => (
-              <section key={round.key} aria-label={`${stageTitle(stage)}, ${round.title}`}>
+              <section
+                key={round.key}
+                aria-label={`${stageTitle(stage, specOf(view, stage))}, ${round.title}`}
+              >
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   {round.title}
                 </h3>
@@ -330,7 +334,7 @@ function ResultRow({
   const [home, setHome] = useState(match.homeScore?.toString() ?? "");
   const [away, setAway] = useState(match.awayScore?.toString() ?? "");
   const [error, setError] = useState<string | null>(null);
-  const league = allowsDraws(stage);
+  const league = allowsDraws(view, stage);
   const [decidedBy, setDecidedBy] = useState<PlayedDecision>(
     match.decidedBy === "EXTRA_TIME" || match.decidedBy === "PENALTIES"
       ? match.decidedBy

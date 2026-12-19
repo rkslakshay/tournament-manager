@@ -84,6 +84,10 @@ const view: PublicView = {
       pointsForWin: 3,
       pointsForDraw: 1,
       pointsForLoss: 0,
+      pointsForNarrowWin: null,
+      pointsForNarrowLoss: null,
+      allowDraws: true,
+      custom: null,
       tiebreakers: [],
       thirdPlaceMatch: false,
       grandFinalReset: true,
@@ -93,8 +97,8 @@ const view: PublicView = {
     createdAt: "2026-01-01T00:00:00.000Z",
   },
   teams: [
-    { id: "a", name: "Lions, FC", seed: 1, groupLabel: "A" },
-    { id: "b", name: "=Sharks", seed: 2, groupLabel: "A" },
+    { id: "a", name: "Lions, FC", seed: 1, groupLabel: "A", region: null, rating: null },
+    { id: "b", name: "=Sharks", seed: 2, groupLabel: "A", region: null, rating: null },
   ],
   venues: [{ id: "v", name: "Main Field" }],
   stages: [
@@ -102,6 +106,7 @@ const view: PublicView = {
       id: "g",
       order: 1,
       type: "GROUP",
+      specId: null,
       groupLabel: "A",
       standings: [
         {
@@ -143,6 +148,8 @@ const view: PublicView = {
           homeScore: 2,
           awayScore: 0,
           winnerTeamId: "a",
+          rule: { type: "SINGLE" },
+          games: null,
           decidedBy: "REGULAR",
           scheduledAt: "2026-06-06T10:00:00.000Z",
           venueId: "v",

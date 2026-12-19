@@ -37,6 +37,7 @@ const FORMAT_HELP: Record<Format, string> = {
   DOUBLE_ELIM: "Teams are out after two losses, with a losers bracket and grand final.",
   GROUP_KNOCKOUT: "Round-robin groups first, then the best teams play a knockout.",
   SWISS: "A few rounds where teams on similar scores meet. Nobody is knocked out; ideal for chess.",
+  CUSTOM: "Build your own from stages: groups, leagues, Swiss rounds and knockouts in any order.",
 };
 
 export function CreateWizard() {

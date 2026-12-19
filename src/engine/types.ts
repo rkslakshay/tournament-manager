@@ -131,6 +131,8 @@ export interface Stage {
   type: StageType;
   /** Group label for GROUP stages ("A", "B", ...), otherwise null. */
   groupLabel: string | null;
+  /** Custom formats: id of the `StageSpec` this belongs to. */
+  specId?: string | null;
   matches: Match[];
 }
 

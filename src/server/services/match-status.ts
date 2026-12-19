@@ -42,6 +42,13 @@ export async function setMatchStatus(
       );
     }
 
+    if (input.status === "SCHEDULED" && match.games !== null) {
+      throw new ServiceError(
+        "INVALID_STATE",
+        "This match is under way. Clear its games to start again",
+      );
+    }
+
     const { count } = await tx.match.updateMany({
       where: { id: matchId, version: match.version },
       data: { status: input.status, version: { increment: 1 } },

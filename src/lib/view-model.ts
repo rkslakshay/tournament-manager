@@ -1,5 +1,7 @@
-import type { BracketSide } from "@/engine/types";
-import { roundName, shortMatchLabel, sourceLabel } from "./match-labels";
+import type { StageSpec } from "@/engine/design";
+import { parseRankingKey } from "@/engine/design-play";
+import type { BracketSide, Source, StageType } from "@/engine/types";
+import { ordinal, roundName, shortMatchLabel, sourceLabel } from "./match-labels";
 import type { PublicMatch, PublicStage, PublicView } from "./public-view";
 import {
   isLeagueStageType,
@@ -23,8 +25,18 @@ export interface RoundGroup {
   matches: PublicMatch[];
 }
 
-/** Display title of a stage. */
-export function stageTitle(stage: PublicStage): string {
+/** What a stage of a custom format was designed as. */
+export function specOf(view: PublicView, stage: { specId?: string | null }): StageSpec | null {
+  return view.tournament.rules.custom?.stages.find((s) => s.id === stage.specId) ?? null;
+}
+
+/** Display title of a stage. `spec` is its design in a custom format. */
+export function stageTitle(
+  stage: { type: StageType; groupLabel: string | null },
+  spec: StageSpec | null = null,
+): string {
+  if (spec)
+    return stage.groupLabel === null ? spec.name : `${spec.name}, group ${stage.groupLabel}`;
   switch (stage.type) {
     case "GROUP":
       return `Group ${stage.groupLabel ?? ""}`.trim();
@@ -45,17 +57,55 @@ export function lastRound(stage: PublicStage, bracket: BracketSide | null): numb
   return rounds.length === 0 ? 0 : Math.max(...rounds);
 }
 
+/**
+ * Name of a round. In a custom format only the last stage ends in a "Final"; the rounds of other
+ * brackets are numbered, or take the stage's name when there is just one.
+ */
+export function roundTitle(view: PublicView, stage: PublicStage, match: PublicMatch): string {
+  const last = lastRound(stage, match.bracket);
+  const spec = plainBracket(view, stage);
+  if (!spec) return roundName(stage.type, match, last);
+  return last === 1 ? spec.name : `Round ${match.round}`;
+}
+
+function matchLabel(view: PublicView, stage: PublicStage, match: PublicMatch): string {
+  const last = lastRound(stage, match.bracket);
+  const spec = plainBracket(view, stage);
+  if (!spec) return shortMatchLabel(stage.type, match, last);
+  if (last > 1) return `${spec.name} R${match.round} M${match.position}`;
+  return stage.matches.length === 1 ? spec.name : `${spec.name} ${match.position}`;
+}
+
+/** The design of a knockout that is not the last stage, whose last round is not "the final". */
+function plainBracket(view: PublicView, stage: PublicStage): StageSpec | null {
+  const stages = view.tournament.rules.custom?.stages ?? [];
+  const spec = specOf(view, stage);
+  return spec?.kind === "KNOCKOUT" && spec.id !== stages[stages.length - 1]?.id ? spec : null;
+}
+
+/** Where a place of an earlier stage in a custom format comes from, e.g. "Pools group A 1st". */
+function rankLabel(view: PublicView, source: Extract<Source, { type: "groupRank" }>): string {
+  const { stage, group, bestOfPlace } = parseRankingKey(source.group);
+  const spec = specOf(view, { specId: stage });
+  if (!spec) return sourceLabel(source, String, String);
+  if (bestOfPlace !== null) return `Best ${ordinal(bestOfPlace)} place no. ${source.rank}`;
+  if (group !== null) return `${spec.name} group ${group} ${ordinal(source.rank)}`;
+  const one = spec.kind === "KNOCKOUT" && spec.survivors === 1;
+  if (one && source.rank === 1) return `${spec.name} winner`;
+  if (one && source.rank === 2) return `${spec.name} runner-up`;
+  return `${spec.name} ${ordinal(source.rank)}`;
+}
+
 /** Every match by id, labelled. */
 export function indexMatches(view: PublicView): Map<string, MatchInfo> {
   const index = new Map<string, MatchInfo>();
   for (const stage of view.stages) {
     for (const match of stage.matches) {
-      const last = lastRound(stage, match.bracket);
       index.set(match.id, {
         match,
         stage,
-        label: shortMatchLabel(stage.type, match, last),
-        roundName: roundName(stage.type, match, last),
+        label: matchLabel(view, stage, match),
+        roundName: roundTitle(view, stage, match),
       });
     }
   }
@@ -80,6 +130,7 @@ export function slotText(
   if (teamId !== null) return name(teamId);
   if (match.status === "FINISHED") return "Bye";
   const source = side === "home" ? match.homeSource : match.awaySource;
+  if (source?.type === "groupRank") return rankLabel(view, source);
   return sourceLabel(
     source,
     (id) => index.get(id)?.label ?? "an earlier match",
@@ -88,13 +139,12 @@ export function slotText(
 }
 
 /** Group a stage's matches by bracket side and round, in playing order. */
-export function roundsOf(stage: PublicStage): RoundGroup[] {
+export function roundsOf(view: PublicView, stage: PublicStage): RoundGroup[] {
   const sides: Array<BracketSide | null> =
     stage.type === "DOUBLE_ELIM" ? ["WINNERS", "LOSERS", "GRAND_FINAL"] : [null];
   return sides
     .flatMap((side) => {
       const matches = stage.matches.filter((m) => m.bracket === side);
-      const last = lastRound(stage, side);
       const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) => a - b);
       return rounds.map((round) => {
         const inRound = matches
@@ -103,7 +153,7 @@ export function roundsOf(stage: PublicStage): RoundGroup[] {
         const title =
           side === "GRAND_FINAL"
             ? "Grand final"
-            : roundName(stage.type, inRound[0] as PublicMatch, last);
+            : roundTitle(view, stage, inRound[0] as PublicMatch);
         return { key: `${side ?? "main"}-${round}`, title, matches: inRound };
       });
     })
@@ -135,6 +185,10 @@ export function configOf(view: PublicView): TournamentConfig {
     grandFinalReset: rules.grandFinalReset,
     groups: rules.groups ?? undefined,
     advancePerGroup: rules.advancePerGroup ?? undefined,
+    pointsForNarrowWin: rules.pointsForNarrowWin ?? undefined,
+    pointsForNarrowLoss: rules.pointsForNarrowLoss ?? undefined,
+    allowDraws: rules.allowDraws,
+    custom: rules.custom ?? undefined,
   });
 }
 
@@ -175,7 +229,7 @@ export function withOptimisticResult(
   };
 }
 
-/** Knockout stages need a winner, so draws are refused there. */
-export function allowsDraws(stage: PublicStage): boolean {
-  return isLeagueStageType(stage.type);
+/** Knockout stages need a winner, and so do leagues in some sports. */
+export function allowsDraws(view: PublicView, stage: PublicStage): boolean {
+  return isLeagueStageType(stage.type) && view.tournament.rules.allowDraws;
 }

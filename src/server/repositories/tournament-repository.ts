@@ -6,7 +6,15 @@ import type {
   Tournament as TournamentRow,
 } from "@prisma/client";
 import { z } from "zod";
-import type { BracketSide, Match, MatchStatus, Source, StageType, Team } from "@/engine/types";
+import type {
+  BracketSide,
+  Game,
+  Match,
+  MatchStatus,
+  Source,
+  StageType,
+  Team,
+} from "@/engine/types";
 import type { DecidedBy } from "@/lib/api-schemas";
 import {
   parseTournamentConfig,
@@ -30,6 +38,7 @@ export interface TournamentRecord {
 export interface StoredMatch extends Match {
   /** How the result was decided (null without a result). Not needed by the engine. */
   decidedBy: DecidedBy | null;
+  games: Game[] | null;
   version: number;
   scheduledAt: Date | null;
   venueId: string | null;
@@ -40,12 +49,19 @@ export interface StoredStage {
   order: number;
   type: StageType;
   groupLabel: string | null;
+  /** Custom formats: the `StageSpec` it belongs to. */
+  specId: string | null;
   matches: StoredMatch[];
+}
+
+export interface StoredTeam extends Team {
+  region: string | null;
+  rating: number | null;
 }
 
 export interface TournamentAggregate {
   tournament: TournamentRecord;
-  teams: Team[];
+  teams: StoredTeam[];
   stages: StoredStage[];
 }
 
@@ -58,8 +74,13 @@ const sourceSchema: z.ZodType<Source> = z.discriminatedUnion("type", [
 ]);
 
 const stageConfigSchema = z
-  .object({ groupLabel: z.string().nullable().default(null) })
+  .object({
+    groupLabel: z.string().nullable().default(null),
+    specId: z.string().nullable().default(null),
+  })
   .passthrough();
+
+const gamesSchema = z.array(z.object({ home: z.number(), away: z.number() }));
 
 export function toTournamentRecord(row: TournamentRow): TournamentRecord {
   return {
@@ -73,8 +94,15 @@ export function toTournamentRecord(row: TournamentRow): TournamentRecord {
   };
 }
 
-export function toTeam(row: TeamRow): Team {
-  return { id: row.id, name: row.name, seed: row.seed, groupLabel: row.groupLabel };
+export function toTeam(row: TeamRow): StoredTeam {
+  return {
+    id: row.id,
+    name: row.name,
+    seed: row.seed,
+    groupLabel: row.groupLabel,
+    region: row.region,
+    rating: row.rating,
+  };
 }
 
 export function toStoredMatch(row: MatchRow): StoredMatch {
@@ -93,6 +121,7 @@ export function toStoredMatch(row: MatchRow): StoredMatch {
     awayScore: row.awayScore,
     winnerTeamId: row.winnerTeamId,
     decidedBy: row.decidedBy as DecidedBy | null,
+    games: row.games === null ? null : gamesSchema.parse(row.games),
     version: row.version,
     scheduledAt: row.scheduledAt,
     venueId: row.venueId,
@@ -100,11 +129,13 @@ export function toStoredMatch(row: MatchRow): StoredMatch {
 }
 
 export function toStoredStage(row: StageRow & { matches: MatchRow[] }): StoredStage {
+  const { groupLabel, specId } = stageConfigSchema.parse(row.config);
   return {
     id: row.id,
     order: row.order,
     type: row.type as StageType,
-    groupLabel: stageConfigSchema.parse(row.config).groupLabel,
+    groupLabel,
+    specId,
     matches: [...row.matches].sort(compareMatches).map(toStoredMatch),
   };
 }
@@ -130,7 +161,8 @@ export function toMatchCreateData(match: Match): Prisma.MatchCreateManyInput {
 
 /**
  * Prisma data for the result-related fields of an existing match. A match without a result
- * (for example one that propagation just reset) never keeps a `decidedBy`.
+ * (for example one that propagation just reset) never keeps a `decidedBy`, and only keeps games
+ * while it is in progress.
  */
 export function toMatchResultData(
   match: Match & { decidedBy?: DecidedBy | null },
@@ -143,6 +175,7 @@ export function toMatchResultData(
     awayScore: match.awayScore,
     winnerTeamId: match.winnerTeamId,
     decidedBy: match.homeScore === null ? null : (match.decidedBy ?? "REGULAR"),
+    games: match.games ? match.games.map((g) => ({ ...g })) : Prisma.DbNull,
   };
 }
 

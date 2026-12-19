@@ -60,8 +60,14 @@ describe("tournament repository", () => {
     expect(aggregate.teams.map((x) => x.name)).toEqual(["Ants", "Bees", "Cats"]);
     expect(aggregate.stages).toHaveLength(1);
     const stored = aggregate.stages[0]!.matches.map(
-      ({ version, scheduledAt, venueId, decidedBy, ...m }) => {
-        expect([version, scheduledAt, venueId, decidedBy]).toEqual([0, null, null, null]);
+      ({ version, scheduledAt, venueId, decidedBy, games, ...m }) => {
+        expect([version, scheduledAt, venueId, decidedBy, games]).toEqual([
+          0,
+          null,
+          null,
+          null,
+          null,
+        ]);
         return m;
       },
     );

@@ -8,9 +8,12 @@ import {
   type ResultBody,
 } from "@/lib/api-schemas";
 import { resolveGroupRankings } from "@/engine/group-knockout";
+import { settleDesign } from "@/engine/design-play";
+import { tieRuleFor, walkoverScoreFor, type StageSpec } from "@/engine/design";
 import { isBye } from "@/engine/match";
 import { propagate } from "@/engine/propagation";
-import type { Match, MatchId, Stage } from "@/engine/types";
+import { decideTie, type TieRule } from "@/engine/tie";
+import type { Game, Match, MatchId, Stage } from "@/engine/types";
 import { decideResult } from "@/lib/result-rules";
 import {
   isLeagueStageType,
@@ -53,11 +56,12 @@ const RESULT_STATES: readonly TournamentStatus[] = ["IN_PROGRESS", "COMPLETED"];
 
 /** The new state of one match, computed once the match and its stage are loaded. */
 interface Outcome {
-  status: "FINISHED" | "SCHEDULED";
+  status: "FINISHED" | "SCHEDULED" | "LIVE";
   homeScore: number | null;
   awayScore: number | null;
   winnerTeamId: string | null;
   decidedBy: DecidedBy | null;
+  games: Game[] | null;
 }
 
 interface ApplyOptions {
@@ -79,6 +83,9 @@ interface ApplyOptions {
  * which case those results are cleared. The tournament becomes COMPLETED when every match is
  * finished, and returns to IN_PROGRESS if an edit re-opens matches. In a Swiss event, completing
  * a round pairs the next one in the same transaction.
+ *
+ * A match over several legs or games takes `games` instead of a score. Until they decide it, the
+ * match is LIVE and nobody advances.
  */
 export async function recordResult(
   db: Db,
@@ -89,17 +96,23 @@ export async function recordResult(
   const parsed = resultBody.safeParse(input);
   if (!parsed.success)
     throw new ServiceError("VALIDATION", "Invalid score", parsed.error.flatten());
-  const { homeScore, awayScore, decidedBy, winnerTeamId, confirmReset, expectedVersion } =
-    parsed.data;
+  const { games, decidedBy, winnerTeamId, confirmReset, expectedVersion } = parsed.data;
+  const { homeScore = 0, awayScore = 0 } = parsed.data;
 
   return applyResult(db, tournamentId, matchId, {
     expectedVersion,
     confirmReset,
-    decide: (match, stage) => {
+    decide: (match, stage, config) => {
+      const rule = tieRuleOf(match, stage, config);
+      if (rule.type !== "SINGLE") {
+        if (!games) throw new ServiceError("VALIDATION", "Enter the score of each leg or game");
+        return decideGames(rule, games, decidedBy === "EXTRA_TIME", winnerTeamId, match);
+      }
+      if (games) throw new ServiceError("VALIDATION", "This match is decided by a single score");
       const decision = decideResult(
         { homeScore, awayScore, decidedBy, winnerTeamId },
         match,
-        isLeagueStageType(stage.type),
+        isLeagueStageType(stage.type) && config.allowDraws !== false,
       );
       if (!decision.ok) throw new ServiceError("VALIDATION", decision.message);
       return {
@@ -108,6 +121,7 @@ export async function recordResult(
         awayScore,
         winnerTeamId: decision.winnerTeamId,
         decidedBy: decision.decidedBy,
+        games: null,
       };
     },
   });
@@ -133,11 +147,12 @@ export async function forfeitMatch(
   return applyResult(db, tournamentId, matchId, {
     expectedVersion,
     confirmReset,
-    decide: (match, _stage, config) => {
+    decide: (match, stage, config) => {
       if (teamId !== match.homeTeamId && teamId !== match.awayTeamId) {
         throw new ServiceError("VALIDATION", "That team is not playing in this match");
       }
-      const { winner, loser } = config.walkoverScore;
+      const rule = tieRuleOf(match, stage, config);
+      const { winner, loser } = walkoverScoreFor(rule, config.walkoverScore);
       const homeForfeits = teamId === match.homeTeamId;
       return {
         status: "FINISHED",
@@ -145,6 +160,7 @@ export async function forfeitMatch(
         awayScore: homeForfeits ? winner : loser,
         winnerTeamId: homeForfeits ? match.awayTeamId : match.homeTeamId,
         decidedBy: "WALKOVER",
+        games: null,
       };
     },
   });
@@ -164,7 +180,7 @@ export async function clearResult(
   return applyResult(db, tournamentId, matchId, {
     ...clearResultBody.parse(input),
     decide: (match) => {
-      if (match.homeScore === null) {
+      if (match.homeScore === null && match.games === null) {
         throw new ServiceError("INVALID_STATE", "This match has no result to clear");
       }
       return {
@@ -173,9 +189,47 @@ export async function clearResult(
         awayScore: null,
         winnerTeamId: null,
         decidedBy: null,
+        games: null,
       };
     },
   });
+}
+
+/** The design stage a stored stage belongs to, in a custom format. */
+function specOf(stage: StoredStage, config: TournamentConfig): StageSpec | undefined {
+  return config.custom?.stages.find((s) => s.id === stage.specId);
+}
+
+/** How a match is decided: one score, except where a custom format says otherwise. */
+export function tieRuleOf(match: Match, stage: StoredStage, config: TournamentConfig): TieRule {
+  const spec = specOf(stage, config);
+  if (!spec) return { type: "SINGLE" };
+  return tieRuleFor(spec, match, Math.max(...stage.matches.map((m) => m.round)));
+}
+
+function decideGames(
+  rule: Exclude<TieRule, { type: "SINGLE" }>,
+  games: Game[],
+  extraTime: boolean,
+  penaltiesWinnerId: string | undefined,
+  match: StoredMatch,
+): Outcome {
+  // `assertScorable` has made sure both teams are known.
+  const teams = { homeTeamId: match.homeTeamId as string, awayTeamId: match.awayTeamId as string };
+  const outcome = decideTie(rule, { games, extraTime, penaltiesWinnerId }, teams);
+  if (outcome.state === "INVALID") throw new ServiceError("VALIDATION", outcome.message);
+  if (outcome.state === "OPEN") {
+    return {
+      status: "LIVE",
+      homeScore: null,
+      awayScore: null,
+      winnerTeamId: null,
+      decidedBy: null,
+      games,
+    };
+  }
+  const { homeScore, awayScore, winnerTeamId, decidedBy } = outcome;
+  return { status: "FINISHED", homeScore, awayScore, winnerTeamId, decidedBy, games };
 }
 
 async function applyResult(
@@ -202,17 +256,17 @@ async function applyResult(
     const scored: StoredMatch = { ...match, ...options.decide(match, stage, tournament.config) };
     const before = aggregate.stages.flatMap((s) => s.matches);
     const withScore = before.map((m) => (m.id === matchId ? scored : m));
-    const { matches: after, invalidated } = propagate(withScore, {
-      groupRankings: groupRankings(aggregate, withScore),
-    });
+    const { after, added, removed, invalidated, complete } = settle(aggregate, withScore);
 
     if (invalidated.length > 0) {
       enforceEditPolicy(aggregate, invalidated, options.confirmReset === true);
     }
 
     const previous = new Map(before.map((m) => [m.id, m]));
-    const changed = (after as StoredMatch[]).filter((m) =>
-      resultChanged(previous.get(m.id) as StoredMatch, m),
+    if (removed.length > 0) await tx.match.deleteMany({ where: { id: { in: removed } } });
+    const isNew = new Set(added.map((m) => m.id));
+    const changed = (after as StoredMatch[]).filter(
+      (m) => !isNew.has(m.id) && resultChanged(previous.get(m.id) as StoredMatch, m),
     );
     for (const m of changed) {
       // The version condition catches a concurrent write that landed after we loaded the match.
@@ -222,16 +276,12 @@ async function applyResult(
       });
       if (count === 0) throw versionConflict(m.id);
     }
-    const nextRound = nextSwissRound(aggregate, after);
-    if (nextRound.length > 0) await tx.match.createMany({ data: nextRound.map(toMatchCreateData) });
-    const status = await updateCompletion(tx, tournamentId, tournament.status, [
-      ...after,
-      ...nextRound,
-    ]);
+    if (added.length > 0) await tx.match.createMany({ data: added.map(toMatchCreateData) });
+    const status = await updateCompletion(tx, tournamentId, tournament.status, complete);
     return {
       slug: tournament.slug,
       outcome: {
-        changedMatchIds: [...changed, ...nextRound].map((m) => m.id),
+        changedMatchIds: [...changed, ...added].map((m) => m.id),
         resetMatchIds: invalidated,
         status,
       },
@@ -239,6 +289,42 @@ async function applyResult(
   });
   eventHub.publish(slug, { type: "match_updated", matchIds: outcome.changedMatchIds });
   return outcome;
+}
+
+interface Settlement {
+  /** Every match that exists afterwards. */
+  after: Match[];
+  /** Those of them that have no row yet: Swiss rounds just paired. */
+  added: Match[];
+  removed: MatchId[];
+  invalidated: MatchId[];
+  complete: boolean;
+}
+
+/** Work out what a new set of results means for every other match. */
+function settle(aggregate: TournamentAggregate, withScore: StoredMatch[]): Settlement {
+  const { tournament, teams, stages } = aggregate;
+  const { custom } = tournament.config;
+  if (custom) {
+    const context = { design: custom, teams, standings: standingsConfigOf(tournament.config) };
+    const { matches, added, ...rest } = settleDesign(
+      context,
+      stages.map((s) => ({
+        ...s,
+        specId: s.specId ?? "",
+        matches: withScore.filter((m) => m.stageId === s.id),
+      })),
+    );
+    const isNew = new Set(added);
+    return { ...rest, after: matches, added: matches.filter((m) => isNew.has(m.id)) };
+  }
+  const { matches, invalidated } = propagate(withScore, {
+    groupRankings: groupRankings(aggregate, withScore),
+  });
+  const added = nextSwissRound(aggregate, matches);
+  const after = [...matches, ...added];
+  const complete = after.every((m) => m.status === "FINISHED");
+  return { after, added, removed: [], invalidated, complete };
 }
 
 /**
@@ -333,7 +419,8 @@ function resultChanged(before: StoredMatch, after: StoredMatch): boolean {
     before.awayTeamId !== after.awayTeamId ||
     before.homeScore !== after.homeScore ||
     before.awayScore !== after.awayScore ||
-    before.winnerTeamId !== after.winnerTeamId
+    before.winnerTeamId !== after.winnerTeamId ||
+    JSON.stringify(before.games) !== JSON.stringify(after.games ?? null)
   );
 }
 
@@ -341,11 +428,9 @@ async function updateCompletion(
   tx: Tx,
   tournamentId: string,
   current: TournamentStatus,
-  matches: readonly Match[],
+  complete: boolean,
 ): Promise<TournamentStatus> {
-  const next: TournamentStatus = matches.every((m) => m.status === "FINISHED")
-    ? "COMPLETED"
-    : "IN_PROGRESS";
+  const next: TournamentStatus = complete ? "COMPLETED" : "IN_PROGRESS";
   if (next !== current)
     await tx.tournament.update({ where: { id: tournamentId }, data: { status: next } });
   return next;

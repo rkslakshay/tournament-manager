@@ -1,8 +1,10 @@
+import { stageTable } from "@/engine/design-play";
 import { computeStandings } from "@/engine/standings";
 import { swissStandings } from "@/engine/swiss";
 import { championOf, type PublicMatch, type PublicStage, type PublicView } from "@/lib/public-view";
 import { isLeagueStageType, standingsConfigOf } from "@/lib/tournament-config";
 import type { Tx } from "../db";
+import { tieRuleOf } from "./results";
 import { ServiceError } from "../errors";
 import {
   loadAggregate,
@@ -45,11 +47,15 @@ export function toPublicView(
         pointsForWin: config.pointsForWin,
         pointsForDraw: config.pointsForDraw,
         pointsForLoss: config.pointsForLoss,
+        pointsForNarrowWin: config.pointsForNarrowWin ?? null,
+        pointsForNarrowLoss: config.pointsForNarrowLoss ?? null,
+        allowDraws: config.allowDraws ?? true,
         tiebreakers: [...config.tiebreakers],
         thirdPlaceMatch: config.thirdPlaceMatch,
         grandFinalReset: config.grandFinalReset,
         groups: config.groups ?? null,
         advancePerGroup: config.advancePerGroup ?? null,
+        custom: config.custom ?? null,
       },
       createdAt: tournament.createdAt.toISOString(),
     },
@@ -58,6 +64,8 @@ export function toPublicView(
       name: t.name,
       seed: t.seed,
       groupLabel: t.groupLabel ?? null,
+      region: t.region,
+      rating: t.rating,
     })),
     venues: venues.map((v) => ({ id: v.id, name: v.name })),
     stages,
@@ -66,25 +74,39 @@ export function toPublicView(
 }
 
 function toPublicStage(stage: StoredStage, aggregate: TournamentAggregate): PublicStage {
-  const members =
-    stage.type === "GROUP"
-      ? aggregate.teams.filter((t) => t.groupLabel === stage.groupLabel)
-      : aggregate.teams;
   return {
     id: stage.id,
     order: stage.order,
     type: stage.type,
     groupLabel: stage.groupLabel,
-    standings: !isLeagueStageType(stage.type)
-      ? null
-      : stage.type === "SWISS"
-        ? swissStandings(members, stage.matches, standingsConfigOf(aggregate.tournament.config))
-        : computeStandings(members, stage.matches, standingsConfigOf(aggregate.tournament.config)),
-    matches: stage.matches.map(toPublicMatch),
+    specId: stage.specId,
+    standings: standingsOf(stage, aggregate),
+    matches: stage.matches.map((m) =>
+      toPublicMatch(m, tieRuleOf(m, stage, aggregate.tournament.config)),
+    ),
   };
 }
 
-function toPublicMatch(m: StoredMatch): PublicMatch {
+function standingsOf(
+  stage: StoredStage,
+  { tournament, teams, stages }: TournamentAggregate,
+): PublicStage["standings"] {
+  if (!isLeagueStageType(stage.type)) return null;
+  const standings = standingsConfigOf(tournament.config);
+  const { custom } = tournament.config;
+  const spec = custom?.stages.find((s) => s.id === stage.specId);
+  if (custom && spec) {
+    const played = (s: StoredStage) => ({ ...s, specId: s.specId ?? "" });
+    const context = { design: custom, teams, standings };
+    return stageTable(spec, played(stage), context, stages.map(played));
+  }
+  if (stage.type === "SWISS") return swissStandings(teams, stage.matches, standings);
+  const members =
+    stage.type === "GROUP" ? teams.filter((t) => t.groupLabel === stage.groupLabel) : teams;
+  return computeStandings(members, stage.matches, standings);
+}
+
+function toPublicMatch(m: StoredMatch, rule: PublicMatch["rule"]): PublicMatch {
   return {
     id: m.id,
     round: m.round,
@@ -99,6 +121,8 @@ function toPublicMatch(m: StoredMatch): PublicMatch {
     awayScore: m.awayScore,
     winnerTeamId: m.winnerTeamId,
     decidedBy: m.decidedBy,
+    rule,
+    games: m.games,
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
     venueId: m.venueId,
     version: m.version,

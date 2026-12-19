@@ -1,5 +1,5 @@
 import type { PublicView } from "./public-view";
-import { indexMatches, roundsOf, slotText, stageTitle, teamNamer } from "./view-model";
+import { indexMatches, roundsOf, slotText, specOf, stageTitle, teamNamer } from "./view-model";
 
 type Cell = string | number | null | undefined;
 
@@ -50,7 +50,7 @@ export function standingsCsv(view: PublicView): string {
   for (const stage of view.stages) {
     for (const r of stage.standings ?? []) {
       rows.push([
-        stageTitle(stage),
+        stageTitle(stage, specOf(view, stage)),
         r.rank,
         name(r.teamId),
         r.played,
@@ -86,10 +86,10 @@ export function fixturesCsv(view: PublicView): string {
   ];
   const rows: Cell[][] = [header];
   for (const stage of view.stages) {
-    for (const round of roundsOf(stage)) {
+    for (const round of roundsOf(view, stage)) {
       for (const m of round.matches) {
         rows.push([
-          stageTitle(stage),
+          stageTitle(stage, specOf(view, stage)),
           round.title,
           index.get(m.id)?.label,
           slotText(view, index, m, "home"),

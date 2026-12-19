@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { designFromTemplate } from "@/lib/design-templates";
 import { planStages } from "@/lib/plan-stages";
 import type { PublicView } from "@/lib/public-view";
 import { parseTournamentConfig, type TournamentConfigInput } from "@/lib/tournament-config";
@@ -8,6 +9,7 @@ import {
   isAutoDecided,
   roundsOf,
   slotText,
+  specOf,
   stageTitle,
   teamNamer,
   withOptimisticResult,
@@ -35,6 +37,10 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
         pointsForWin: config.pointsForWin,
         pointsForDraw: config.pointsForDraw,
         pointsForLoss: config.pointsForLoss,
+        pointsForNarrowWin: config.pointsForNarrowWin ?? null,
+        pointsForNarrowLoss: config.pointsForNarrowLoss ?? null,
+        allowDraws: config.allowDraws ?? true,
+        custom: config.custom ?? null,
         tiebreakers: config.tiebreakers,
         thirdPlaceMatch: config.thirdPlaceMatch,
         grandFinalReset: config.grandFinalReset,
@@ -43,14 +49,22 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
       },
       createdAt: "2026-01-01T00:00:00.000Z",
     },
-    teams: teams.map((t) => ({ ...t, groupLabel: plan.groupOf[t.id] ?? null })),
+    teams: teams.map((t) => ({
+      ...t,
+      groupLabel: plan.groupOf[t.id] ?? null,
+      region: null,
+      rating: null,
+    })),
     venues: [],
     stages: plan.stages.map((s) => ({
       ...s,
+      specId: s.specId ?? null,
       standings: null,
       matches: s.matches.map((m) => ({
         ...m,
         decidedBy: null,
+        rule: { type: "SINGLE" as const },
+        games: null,
         scheduledAt: null,
         venueId: null,
         version: 0,
@@ -64,8 +78,8 @@ describe("view model", () => {
   it("labels single-elimination rounds and describes pending slots", () => {
     const view = viewFor({ format: "SINGLE_ELIM", thirdPlaceMatch: true }, 6);
     const stage = view.stages[0]!;
-    expect(stageTitle(stage)).toBe("Knockout");
-    expect(roundsOf(stage).map((r) => [r.title, r.matches.length])).toEqual([
+    expect(stageTitle(stage, specOf(view, stage))).toBe("Knockout");
+    expect(roundsOf(view, stage).map((r) => [r.title, r.matches.length])).toEqual([
       ["Quarter-finals", 4],
       ["Semi-finals", 2],
       ["Final", 2],
@@ -82,7 +96,7 @@ describe("view model", () => {
 
   it("orders double-elimination rounds: winners, losers, then one grand-final group", () => {
     const view = viewFor({ format: "DOUBLE_ELIM" }, 4);
-    const titles = roundsOf(view.stages[0]!).map((r) => r.title);
+    const titles = roundsOf(view, view.stages[0]!).map((r) => r.title);
     expect(titles).toEqual([
       "Winners semi-finals",
       "Winners final",
@@ -90,17 +104,17 @@ describe("view model", () => {
       "Losers round 2",
       "Grand final",
     ]);
-    expect(roundsOf(view.stages[0]!).at(-1)!.matches).toHaveLength(2);
+    expect(roundsOf(view, view.stages[0]!).at(-1)!.matches).toHaveLength(2);
     expect(stageTitle(view.stages[0]!)).toBe("Bracket");
   });
 
   it("titles groups and describes group-rank slots", () => {
     const view = viewFor({ format: "GROUP_KNOCKOUT", groups: 2, advancePerGroup: 2 }, 8);
-    expect(view.stages.map(stageTitle)).toEqual(["Group A", "Group B", "Knockout"]);
+    expect(view.stages.map((s) => stageTitle(s))).toEqual(["Group A", "Group B", "Knockout"]);
     const index = indexMatches(view);
     const ko = view.stages[2]!.matches[0]!;
     expect(slotText(view, index, ko, "home")).toBe("Group A 1st");
-    expect(roundsOf(view.stages[0]!)[0]!.title).toBe("Round 1");
+    expect(roundsOf(view, view.stages[0]!)[0]!.title).toBe("Round 1");
   });
 
   it("names teams and rebuilds the config", () => {
@@ -110,6 +124,40 @@ describe("view model", () => {
     expect(teamNamer(view)(null)).toBe("TBD");
     expect(teamNamer(view)("zz")).toBe("Unknown team");
     expect(configOf(view)).toMatchObject({ format: "ROUND_ROBIN", legs: 2, pointsForWin: 2 });
+  });
+});
+
+describe("custom formats", () => {
+  it("names stages, rounds and slots after the design", () => {
+    const view = viewFor({ format: "CUSTOM", custom: designFromTemplate("page-playoffs", 5) }, 5);
+    const index = indexMatches(view);
+    const byStage = (id: string) => view.stages.find((s) => s.specId === id)!;
+    expect(view.stages.map((s) => stageTitle(s, specOf(view, s)))).toEqual([
+      "League",
+      "Qualifier 1",
+      "Eliminator",
+      "Qualifier 2",
+      "Final",
+    ]);
+    const second = byStage("s4").matches[0]!;
+    expect(index.get(second.id)?.label).toBe("Qualifier 2");
+    expect(roundsOf(view, byStage("s4"))[0]?.title).toBe("Qualifier 2");
+    expect(slotText(view, index, second, "home")).toBe("Qualifier 1 runner-up");
+    expect(slotText(view, index, second, "away")).toBe("Eliminator winner");
+    expect(slotText(view, index, byStage("s2").matches[0]!, "home")).toBe("League 1st");
+    expect(roundsOf(view, byStage("s5"))[0]?.title).toBe("Final");
+  });
+
+  it("numbers the matches of a round that several teams survive", () => {
+    const view = viewFor(
+      { format: "CUSTOM", custom: designFromTemplate("qualifying-groups", 12) },
+      12,
+    );
+    const labels = [...indexMatches(view).values()]
+      .filter((i) => i.stage.specId === "s1")
+      .map((i) => i.label);
+    expect(labels).toContain("Qualifying round 2");
+    expect(labels).not.toContain("3rd place");
   });
 });
 
@@ -132,8 +180,10 @@ describe("withOptimisticResult", () => {
     expect(
       withOptimisticResult(view, target.id, 1, 1, "t9").stages[0]!.matches[0]!.winnerTeamId,
     ).toBe("t9");
-    expect(allowsDraws(view.stages[0]!)).toBe(true);
-    expect(allowsDraws(viewFor({ format: "SWISS" }, 4).stages[0]!)).toBe(true);
-    expect(allowsDraws(viewFor({ format: "SINGLE_ELIM" }, 2).stages[0]!)).toBe(false);
+    expect(allowsDraws(view, view.stages[0]!)).toBe(true);
+    const swiss = viewFor({ format: "SWISS" }, 4);
+    expect(allowsDraws(swiss, swiss.stages[0]!)).toBe(true);
+    const cup = viewFor({ format: "SINGLE_ELIM" }, 2);
+    expect(allowsDraws(cup, cup.stages[0]!)).toBe(false);
   });
 });

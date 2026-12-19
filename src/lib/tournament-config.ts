@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { StandingsConfig } from "@/engine/types";
+import { DEFAULT_TIEBREAKERS, type StandingsConfig, type Tiebreaker } from "@/engine/types";
+import { designSchema } from "./design-schema";
 
 export const FORMATS = [
   "ROUND_ROBIN",
@@ -7,6 +8,7 @@ export const FORMATS = [
   "DOUBLE_ELIM",
   "GROUP_KNOCKOUT",
   "SWISS",
+  "CUSTOM",
 ] as const;
 export type Format = (typeof FORMATS)[number];
 
@@ -16,17 +18,24 @@ export const FORMAT_LABELS: Record<Format, string> = {
   DOUBLE_ELIM: "Double elimination",
   GROUP_KNOCKOUT: "Groups + knockout",
   SWISS: "Swiss system",
+  CUSTOM: "Custom format",
 };
 
 export const TIEBREAKERS = [
   "points",
   "headToHead",
   "goalDifference",
+  "goalRatio",
   "goalsFor",
+  "awayGoals",
   "wins",
+  "awayWins",
+  "gamePointDifference",
+  "gamePointRatio",
+  "opponentsPoints",
   "seed",
   "alphabetical",
-] as const;
+] as const satisfies readonly Tiebreaker[];
 
 export const EDIT_POLICIES = ["RESET_DOWNSTREAM", "BLOCK_EDIT"] as const;
 export type EditPolicy = (typeof EDIT_POLICIES)[number];
@@ -53,17 +62,24 @@ export const tournamentConfigSchema = z
     pointsForWin: points.default(3),
     pointsForDraw: points.default(1),
     pointsForLoss: points.default(0),
+    /** For wins and losses in overtime, on penalties or by one game. Default: as any other. */
+    pointsForNarrowWin: points.optional(),
+    pointsForNarrowLoss: points.optional(),
+    /** False when every match needs a winner. Default true in leagues. */
+    allowDraws: z.boolean().optional(),
     tiebreakers: z
       .array(z.enum(TIEBREAKERS))
       .max(TIEBREAKERS.length)
       .refine((list) => new Set(list).size === list.length, "Tiebreakers must not repeat")
-      .default([...TIEBREAKERS]),
+      .default([...DEFAULT_TIEBREAKERS]),
     thirdPlaceMatch: z.boolean().default(false),
     grandFinalReset: z.boolean().default(true),
     groups: z.number().int().min(1).max(32).optional(),
     advancePerGroup: z.number().int().min(1).max(8).optional(),
     /** Swiss only: number of rounds. Default (at start) ceil(log2 teams). */
     swissRounds: z.number().int().min(1).max(127).optional(),
+    /** Custom format only: the stages. */
+    custom: designSchema.optional(),
     editPolicy: z.enum(EDIT_POLICIES).default("RESET_DOWNSTREAM"),
     /** Score awarded when a team forfeits a match (winner–loser). */
     walkoverScore: z
@@ -78,7 +94,11 @@ export const tournamentConfigSchema = z
       message: "Groups + knockout needs `groups` and `advancePerGroup`",
       path: ["groups"],
     },
-  );
+  )
+  .refine((c) => c.format !== "CUSTOM" || c.custom !== undefined, {
+    message: "A custom format needs its stages",
+    path: ["custom"],
+  });
 
 export type TournamentConfig = z.infer<typeof tournamentConfigSchema>;
 export type TournamentConfigInput = z.input<typeof tournamentConfigSchema>;
@@ -94,6 +114,8 @@ export function standingsConfigOf(config: TournamentConfig): StandingsConfig {
     pointsForWin: config.pointsForWin,
     pointsForDraw: config.pointsForDraw,
     pointsForLoss: config.pointsForLoss,
+    pointsForNarrowWin: config.pointsForNarrowWin,
+    pointsForNarrowLoss: config.pointsForNarrowLoss,
     tiebreakers: [...config.tiebreakers],
   };
 }

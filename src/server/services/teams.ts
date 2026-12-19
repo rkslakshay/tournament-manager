@@ -1,5 +1,6 @@
 import type { Team } from "@/engine/types";
-import { teamName } from "@/lib/api-schemas";
+import { teamBody, teamName } from "@/lib/api-schemas";
+import type { z } from "zod";
 import { MAX_TEAMS, type TournamentStatus } from "@/lib/tournament-config";
 import type { Db, Tx } from "../db";
 import { ServiceError } from "../errors";
@@ -16,17 +17,18 @@ const RENAMABLE: readonly TournamentStatus[] = [...TEAM_EDITABLE, "IN_PROGRESS",
 /**
  * Add teams (in order) with the next free seeds. Names are trimmed. Duplicates, compared
  * case-insensitively within the batch and against existing teams, are rejected. Only allowed
- * before the tournament starts.
+ * before the tournament starts. A team can also come with a region and a rating, for draws.
  */
 export async function addTeams(
   db: Db,
   tournamentId: string,
-  names: readonly string[],
+  names: ReadonlyArray<string | z.input<typeof teamBody>>,
 ): Promise<Team[]> {
-  const cleaned = names.map((n) => teamName.safeParse(n));
+  const cleaned = names.map((n) => teamBody.safeParse(typeof n === "string" ? { name: n } : n));
   const invalid = cleaned.findIndex((r) => !r.success);
   if (invalid !== -1) throw new ServiceError("VALIDATION", `Team name #${invalid + 1} is invalid`);
-  const newNames = cleaned.map((r) => r.data as string);
+  const newTeams = cleaned.map((r) => r.data as z.output<typeof teamBody>);
+  const newNames = newTeams.map((t) => t.name);
   if (newNames.length === 0) throw new ServiceError("VALIDATION", "Provide at least one team");
 
   return withTeamChange(db, tournamentId, async (tx) => {
@@ -42,9 +44,11 @@ export async function addTeams(
     }
     const nextSeed = existing.length + 1;
     await tx.team.createMany({
-      data: newNames.map((name, i) => ({
+      data: newTeams.map(({ name, region, rating }, i) => ({
         tournamentId,
         name,
+        region: region || null,
+        rating: rating ?? null,
         nameKey: nameKey(name),
         seed: nextSeed + i,
       })),

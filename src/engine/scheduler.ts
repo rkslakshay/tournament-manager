@@ -7,8 +7,8 @@ export interface ScheduleOptions {
   slots: number;
   /** Slots a team must sit out between two of its matches (0 = back-to-back allowed). */
   minRestSlots: number;
-  /** Group label to GROUP stage id, so knockout `groupRank` sources wait for their whole group. */
-  groupStageIds?: Readonly<Record<string, StageId>>;
+  /** Stages behind each `groupRank` key, so matches wait for the whole group or stage. */
+  groupStageIds?: Readonly<Record<string, StageId | readonly StageId[]>>;
 }
 
 export interface Assignment {
@@ -170,8 +170,8 @@ function dependenciesOf(match: Match, all: readonly Match[], options: ScheduleOp
     if (source === null) return [];
     if (source.type === "winner" || source.type === "loser") return [source.matchId];
     if (source.type === "groupRank") {
-      const stageId = options.groupStageIds?.[source.group];
-      return all.filter((m) => m.stageId === stageId).map((m) => m.id);
+      const stageIds = [options.groupStageIds?.[source.group] ?? []].flat();
+      return all.filter((m) => stageIds.includes(m.stageId)).map((m) => m.id);
     }
     return [];
   });

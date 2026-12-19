@@ -4,7 +4,7 @@ import type { Game, TeamId } from "./types";
 export type TieRule =
   | { type: "SINGLE" }
   | { type: "TWO_LEGS"; awayGoals: boolean }
-  | { type: "BEST_OF"; games: number };
+  | { type: "BEST_OF"; games: 3 | 5 | 7 | 9 };
 
 export interface TieClaim {
   games: readonly Game[];

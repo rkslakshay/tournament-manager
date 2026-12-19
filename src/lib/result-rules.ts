@@ -1,7 +1,7 @@
 import type { DecidedBy } from "./api-schemas";
 
 /** Ways an organizer can say a played match was decided (walkovers have their own action). */
-export type PlayedDecision = Exclude<DecidedBy, "WALKOVER">;
+export type PlayedDecision = Exclude<DecidedBy, "WALKOVER" | "AWAY_GOALS">;
 
 export interface ResultClaim {
   homeScore: number;
@@ -17,8 +17,8 @@ export type ResultDecision =
 /**
  * Who won a played match, and how, or why the claim is invalid.
  *
- * - League stages (round robin, groups): regular time only; a level score is a draw.
- * - Knockout stages: the higher score wins (`REGULAR` or `EXTRA_TIME`). A level score needs
+ * - Where draws are allowed (most leagues): regular time only; a level score is a draw.
+ * - Where a winner is needed (knockouts, some leagues): the higher score wins (`REGULAR` or `EXTRA_TIME`). A level score needs
  *   `PENALTIES` plus the winner, who must be one of the two teams. A winner that contradicts the
  *   score is rejected.
  *
@@ -29,7 +29,7 @@ export type ResultDecision =
 export function decideResult(
   claim: ResultClaim,
   teams: { homeTeamId: string | null; awayTeamId: string | null },
-  league: boolean,
+  drawsAllowed: boolean,
 ): ResultDecision {
   const { homeScore, awayScore, winnerTeamId } = claim;
   const decidedBy =
@@ -38,7 +38,7 @@ export function decideResult(
   const byScore =
     homeScore > awayScore ? teams.homeTeamId : awayScore > homeScore ? teams.awayTeamId : null;
 
-  if (league) {
+  if (drawsAllowed) {
     if (decidedBy !== "REGULAR" || winnerTeamId !== undefined) {
       return {
         ok: false,
@@ -62,7 +62,7 @@ export function decideResult(
   if (level) {
     return {
       ok: false,
-      message: "Knockout matches need a winner: draws are not allowed unless decided on penalties",
+      message: "This match needs a winner: draws are not allowed unless decided on penalties",
     };
   }
   if (winnerTeamId !== undefined && winnerTeamId !== byScore) {

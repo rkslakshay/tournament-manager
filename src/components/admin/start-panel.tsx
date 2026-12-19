@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { planStages } from "@/lib/plan-stages";
 import type { PublicView } from "@/lib/public-view";
 import { MIN_TEAMS } from "@/lib/tournament-config";
-import { configOf, stageTitle } from "@/lib/view-model";
+import { configOf, specOf, stageTitle } from "@/lib/view-model";
 import type { AdminActions } from "./admin-app";
 
 type Preview =
@@ -117,7 +117,7 @@ function buildPreview(view: PublicView): Preview {
             return `${home} vs ${away}`;
           });
         return {
-          title: stageTitle({ ...stage, standings: null, matches: [] }),
+          title: stageTitle(stage, specOf(view, stage)),
           matches: real.length,
           rounds: new Set(stage.matches.map((m) => `${m.bracket}-${m.round}`)).size,
           firstRound: firstRound

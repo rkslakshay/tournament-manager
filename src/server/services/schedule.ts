@@ -1,10 +1,15 @@
+import { parseRankingKey } from "@/engine/design-play";
 import { scheduleMatches } from "@/engine/scheduler";
 import type { MatchId } from "@/engine/types";
 import type { ScheduleBody } from "@/lib/api-schemas";
 import type { Db } from "../db";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
-import { loadAggregate } from "../repositories/tournament-repository";
+import {
+  loadAggregate,
+  type StoredStage,
+  type TournamentAggregate,
+} from "../repositories/tournament-repository";
 
 export interface ScheduleOutcome {
   scheduled: number;
@@ -14,7 +19,8 @@ export interface ScheduleOutcome {
 /**
  * Run the auto-scheduler: replace the tournament's venues, assign every open match a start time
  * (`startTime + slot * slotMinutes`) and a venue, and clear the schedule of matches that do not
- * fit. Finished and live matches keep their schedule. Runs in one transaction.
+ * fit. Finished and live matches keep their schedule. Matches that follow a Swiss stage with
+ * rounds still to be paired are left for a later run. Runs in one transaction.
  */
 export async function scheduleTournament(
   db: Db,
@@ -36,17 +42,18 @@ export async function scheduleTournament(
 
     const matches = aggregate.stages.flatMap((s) => s.matches);
     const open = matches.filter((m) => m.status !== "FINISHED" && m.status !== "LIVE");
-    const groupStageIds = Object.fromEntries(
-      aggregate.stages
-        .filter((s) => s.groupLabel !== null)
-        .map((s) => [s.groupLabel as string, s.id]),
-    );
-    const { assignments, unscheduled } = scheduleMatches(matches, {
+    const tooEarly = stagesAfterOpenSwiss(aggregate);
+    const ready = matches.filter((m) => !tooEarly.has(m.stageId));
+    const { assignments, unscheduled: noRoom } = scheduleMatches(ready, {
       venues: venues.map((v) => v.id),
       slots: open.length * (input.minRestSlots + 1) + 1,
       minRestSlots: input.minRestSlots,
-      groupStageIds,
+      groupStageIds: rankingStages(aggregate.stages),
     });
+    const unscheduled = [
+      ...noRoom,
+      ...open.filter((m) => tooEarly.has(m.stageId)).map((m) => m.id),
+    ];
 
     const start = new Date(input.startTime).getTime();
     for (const a of assignments) {
@@ -70,4 +77,36 @@ export async function scheduleTournament(
   });
   eventHub.publish(slug, { type: "tournament_updated" });
   return outcome;
+}
+
+/** The stages behind every `groupRank` source, by its key. */
+function rankingStages(stages: readonly StoredStage[]): Record<string, string[]> {
+  const keys = stages
+    .flatMap((s) => s.matches)
+    .flatMap((m) => [m.homeSource, m.awaySource])
+    .flatMap((source) => (source?.type === "groupRank" ? [source.group] : []));
+  return Object.fromEntries(
+    [...new Set(keys)].map((key) => {
+      const { stage, group } = parseRankingKey(key);
+      const behind = stages.filter((s) =>
+        s.specId === null
+          ? s.groupLabel === key
+          : s.specId === stage && (group === null || s.groupLabel === group),
+      );
+      return [key, behind.map((s) => s.id)];
+    }),
+  );
+}
+
+/** Stages that cannot be timed yet, because a Swiss stage before them still has rounds to pair. */
+function stagesAfterOpenSwiss({ tournament, stages }: TournamentAggregate): Set<string> {
+  const waiting = new Set<string>();
+  for (const spec of tournament.config.custom?.stages ?? []) {
+    const after = spec.entries.some((e) => e.from !== "SEEDS" && waiting.has(e.stage));
+    const own = stages.filter((s) => s.specId === spec.id);
+    const paired = Math.max(0, ...own.flatMap((s) => s.matches.map((m) => m.round)));
+    if (after || (spec.kind === "SWISS" && paired < spec.rounds)) waiting.add(spec.id);
+    if (after) own.forEach((s) => waiting.add(s.id));
+  }
+  return waiting;
 }

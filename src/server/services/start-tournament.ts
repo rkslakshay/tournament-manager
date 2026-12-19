@@ -1,6 +1,8 @@
+import { randomInt } from "node:crypto";
 import { defaultSwissRounds } from "@/engine/swiss";
 import { MIN_TEAMS } from "@/lib/tournament-config";
 import { planStages, type StagePlan } from "@/lib/plan-stages";
+import type { Prisma } from "@prisma/client";
 import type { Db } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
@@ -15,11 +17,13 @@ import {
  * Generate fixtures and lock the teams: runs the generator for the configured format,
  * persists stages and matches, stores group labels and moves the tournament to IN_PROGRESS,
  * all in one transaction. Swiss events get round 1 now and their round count fixed; later
- * rounds are paired as results come in (see `recordResult`).
+ * rounds are paired as results come in (see `recordResult`). A custom format makes its random
+ * draws now: their seed is stored, so anyone can reproduce the draw.
  */
 export async function startTournament(db: Db, tournamentId: string): Promise<TournamentAggregate> {
   const started = await db.$transaction(async (tx) => {
     const { tournament, teams } = await loadAggregate(tx, tournamentId);
+    let { config } = tournament;
     assertTransition(tournament.status, "IN_PROGRESS");
     if (teams.length < MIN_TEAMS) {
       throw new ServiceError("VALIDATION", `At least ${MIN_TEAMS} teams are needed to start`);
@@ -34,13 +38,13 @@ export async function startTournament(db: Db, tournamentId: string): Promise<Tou
         );
       }
       // Fix the round count now, so later pairing knows when the event ends.
-      await tx.tournament.update({
-        where: { id: tournamentId },
-        data: { config: { ...tournament.config, swissRounds: rounds } },
-      });
+      config = { ...config, swissRounds: rounds };
+    }
+    if (config.custom) {
+      config = { ...config, custom: { ...config.custom, drawSeed: randomInt(2 ** 31) } };
     }
 
-    const plan = generatePlan(() => planStages(tournament.config, teams, `${tournament.id}-`));
+    const plan = generatePlan(() => planStages(config, teams, `${tournament.id}-`));
     for (const stage of plan.stages) {
       await tx.stage.create({
         data: {
@@ -48,7 +52,7 @@ export async function startTournament(db: Db, tournamentId: string): Promise<Tou
           tournamentId,
           order: stage.order,
           type: stage.type,
-          config: { groupLabel: stage.groupLabel },
+          config: { groupLabel: stage.groupLabel, specId: stage.specId ?? null },
         },
       });
       await tx.match.createMany({ data: stage.matches.map(toMatchCreateData) });
@@ -56,7 +60,10 @@ export async function startTournament(db: Db, tournamentId: string): Promise<Tou
     for (const [teamId, groupLabel] of Object.entries(plan.groupOf)) {
       await tx.team.update({ where: { id: teamId }, data: { groupLabel } });
     }
-    await tx.tournament.update({ where: { id: tournamentId }, data: { status: "IN_PROGRESS" } });
+    await tx.tournament.update({
+      where: { id: tournamentId },
+      data: { status: "IN_PROGRESS", config: config as Prisma.InputJsonValue },
+    });
     return loadAggregate(tx, tournamentId);
   });
   eventHub.publish(started.tournament.slug, { type: "tournament_updated" });

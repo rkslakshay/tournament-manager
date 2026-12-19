@@ -1,5 +1,8 @@
+import type { Design } from "@/engine/design";
+import type { TieRule } from "@/engine/tie";
 import type {
   BracketSide,
+  Game,
   MatchStatus,
   Source,
   StageType,
@@ -22,11 +25,16 @@ export interface PublicView {
       pointsForWin: number;
       pointsForDraw: number;
       pointsForLoss: number;
+      pointsForNarrowWin: number | null;
+      pointsForNarrowLoss: number | null;
+      allowDraws: boolean;
       tiebreakers: string[];
       thirdPlaceMatch: boolean;
       grandFinalReset: boolean;
       groups: number | null;
       advancePerGroup: number | null;
+      /** The stages of a custom format. */
+      custom: Design | null;
     };
     createdAt: string;
   };
@@ -44,6 +52,8 @@ export interface PublicTeam {
   name: string;
   seed: number;
   groupLabel: string | null;
+  region: string | null;
+  rating: number | null;
 }
 
 export interface PublicStage {
@@ -51,6 +61,8 @@ export interface PublicStage {
   order: number;
   type: StageType;
   groupLabel: string | null;
+  /** Custom formats: the stage of the design it belongs to. */
+  specId: string | null;
   /** League table for ROUND_ROBIN and GROUP stages, derived from results; null otherwise. */
   standings: PublicStandingRow[] | null;
   matches: PublicMatch[];
@@ -71,6 +83,9 @@ export interface PublicMatch {
   winnerTeamId: TeamId | null;
   /** How the result was decided; null until there is a result. */
   decidedBy: DecidedBy | null;
+  /** How the match is decided, and the legs or games so far if there are several. */
+  rule: TieRule;
+  games: Game[] | null;
   scheduledAt: string | null;
   venueId: string | null;
   version: number;

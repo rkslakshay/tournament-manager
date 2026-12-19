@@ -8,7 +8,7 @@ import { useLiveView, type LiveMode } from "@/components/use-live-view";
 import type { PublicView } from "@/lib/public-view";
 import { Select } from "@/components/ui/field";
 import { FORMAT_LABELS } from "@/lib/tournament-config";
-import { indexMatches, stageTitle, teamNamer, type MatchInfo } from "@/lib/view-model";
+import { indexMatches, specOf, stageTitle, teamNamer, type MatchInfo } from "@/lib/view-model";
 import { fixturesCsv, standingsCsv } from "@/lib/csv";
 import { Bracket } from "./bracket";
 import { DownloadCsv } from "./download-csv";
@@ -44,7 +44,7 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
             {leagueStages.map((stage) => (
               <StandingsTable
                 key={stage.id}
-                title={stageTitle(stage)}
+                title={stageTitle(stage, specOf(view, stage))}
                 rows={stage.standings ?? []}
                 teamName={(id) => name(id)}
                 qualifyingPlaces={

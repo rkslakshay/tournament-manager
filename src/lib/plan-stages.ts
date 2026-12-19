@@ -1,3 +1,5 @@
+import { checkDesign } from "@/engine/design";
+import { planDesign, type DesignTeam } from "@/engine/design-play";
 import { generateDoubleElimination } from "@/engine/double-elimination";
 import { generateGroupKnockout } from "@/engine/group-knockout";
 import { propagate } from "@/engine/propagation";
@@ -24,9 +26,10 @@ export interface StagePlan {
  */
 export function planStages(
   config: TournamentConfig,
-  teams: readonly Team[],
+  teams: readonly DesignTeam[],
   idPrefix: string,
 ): StagePlan {
+  if (config.format === "CUSTOM") return customPlan(config, teams, idPrefix);
   const bySeed = orderBySeed(teams);
   const plan = rawPlan(config, bySeed, idPrefix);
   const all = propagate(plan.stages.flatMap((s) => s.matches)).matches;
@@ -37,8 +40,26 @@ export function planStages(
   };
 }
 
+function customPlan(
+  config: TournamentConfig,
+  teams: readonly DesignTeam[],
+  prefix: string,
+): StagePlan {
+  const design = config.custom;
+  if (!design) throw new Error("A custom format needs its stages");
+  const problem = checkDesign(design, teams.length).problems[0];
+  if (problem) {
+    const stage = design.stages.find((s) => s.id === problem.stage);
+    throw new Error(stage ? `${stage.name}: ${problem.message}` : problem.message);
+  }
+  const context = { design, teams, standings: standingsConfigOf(config) };
+  return { stages: planDesign(context, prefix), groupOf: {} };
+}
+
 function rawPlan(config: TournamentConfig, teams: Team[], prefix: string): StagePlan {
   switch (config.format) {
+    case "CUSTOM":
+      throw new Error("Custom formats are planned from their design");
     case "ROUND_ROBIN": {
       const stageId = `${prefix}rr`;
       const matches = roundRobinMatches(

@@ -40,7 +40,7 @@ describe("clearResult", () => {
     const { id } = await makeTournament(t.db, { format: "SINGLE_ELIM" }, 4);
     const names = await teamIds(t.db, id);
     await forfeitMatch(t.db, id, `${id}-r1m1`, { teamId: names.T1! });
-    await clearResult(t.db, id, `${id}-r1m1`, {});
+    await clearResult(t.db, id, `${id}-r1m1`, { expectedVersion: 1 });
     const matches = await matchesOf(t.db, id);
     expect(matches.r1m1).toMatchObject({ ...CLEARED, homeTeamId: names.T1 });
     expect(matches.r2m1).toMatchObject({ homeTeamId: null, status: "PENDING" });
@@ -50,11 +50,16 @@ describe("clearResult", () => {
     const { id } = await makeTournament(t.db, { format: "SINGLE_ELIM" }, 4);
     for (const m of ["r1m1", "r1m2", "r2m1"])
       await recordResult(t.db, id, `${id}-${m}`, { homeScore: 2, awayScore: 0 });
-    await expect(clearResult(t.db, id, `${id}-r1m1`, {})).rejects.toMatchObject({
-      code: "CONFIRMATION_REQUIRED",
-    });
+    await expect(clearResult(t.db, id, `${id}-r1m1`, { expectedVersion: 1 })).rejects.toMatchObject(
+      {
+        code: "CONFIRMATION_REQUIRED",
+      },
+    );
     expect((await matchesOf(t.db, id)).r1m1).toMatchObject({ homeScore: 2 });
-    const outcome = await clearResult(t.db, id, `${id}-r1m1`, { confirmReset: true });
+    const outcome = await clearResult(t.db, id, `${id}-r1m1`, {
+      expectedVersion: 1,
+      confirmReset: true,
+    });
     expect(outcome.resetMatchIds).toEqual([`${id}-r2m1`]);
     expect((await matchesOf(t.db, id)).r2m1).toMatchObject({ homeScore: null, status: "PENDING" });
   });
@@ -71,7 +76,7 @@ describe("clearResult", () => {
     const final = () =>
       t.db.match.findFirstOrThrow({ where: { stage: { tournamentId: id, type: "SINGLE_ELIM" } } });
     expect((await final()).status).toBe("SCHEDULED");
-    await clearResult(t.db, id, groupMatches[0]!.id, {});
+    await clearResult(t.db, id, groupMatches[0]!.id, { expectedVersion: 1 });
     expect((await final()).status).toBe("PENDING");
   });
 
@@ -81,19 +86,23 @@ describe("clearResult", () => {
     for (const m of round1) await recordResult(t.db, id, m.id, { homeScore: 1, awayScore: 0 });
     const paired = Object.keys(await matchesOf(t.db, id)).sort();
     expect(paired).toHaveLength(4);
-    await clearResult(t.db, id, round1[0]!.id, {});
+    await clearResult(t.db, id, round1[0]!.id, { expectedVersion: 1 });
     await recordResult(t.db, id, round1[0]!.id, { homeScore: 0, awayScore: 1 });
     expect(Object.keys(await matchesOf(t.db, id)).sort()).toEqual(paired);
   });
 
   it("rejects matches without a result, byes and stale versions", async () => {
     const { id } = await makeTournament(t.db, { format: "SINGLE_ELIM" }, 3);
-    await expect(clearResult(t.db, id, `${id}-r1m2`, {})).rejects.toMatchObject({
-      code: "INVALID_STATE",
-    });
-    await expect(clearResult(t.db, id, `${id}-r1m1`, {})).rejects.toMatchObject({
-      code: "INVALID_STATE",
-    });
+    await expect(clearResult(t.db, id, `${id}-r1m2`, { expectedVersion: 0 })).rejects.toMatchObject(
+      {
+        code: "INVALID_STATE",
+      },
+    );
+    await expect(clearResult(t.db, id, `${id}-r1m1`, { expectedVersion: 0 })).rejects.toMatchObject(
+      {
+        code: "INVALID_STATE",
+      },
+    );
     await recordResult(t.db, id, `${id}-r1m2`, { homeScore: 1, awayScore: 0 });
     await expect(clearResult(t.db, id, `${id}-r1m2`, { expectedVersion: 0 })).rejects.toMatchObject(
       { code: "VERSION_CONFLICT" },

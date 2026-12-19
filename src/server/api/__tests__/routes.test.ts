@@ -560,4 +560,13 @@ describe("POST /api/t/:slug/matches/:matchId/clear", () => {
     });
     expect(await errorOf(await clear())).toEqual({ status: 409, code: "VERSION_CONFLICT" });
   });
+
+  it("refuses to clear without saying which version of the result is meant", async () => {
+    const { slug, adminToken: token, view } = await started(["A", "B"]);
+    const matchId = view.stages[0]!.matches[0]!.id;
+    const params = ctx({ slug, matchId });
+    await resultRoute(request("PUT", { body: { homeScore: 1, awayScore: 0 }, token, ip }), params);
+    const response = await clearRoute(request("POST", { body: {}, token, ip }), params);
+    expect(await errorOf(response)).toEqual({ status: 400, code: "VALIDATION" });
+  });
 });

@@ -66,7 +66,8 @@ export const forfeitBody = z.object({
 /** Remove a result entered by mistake; the match can be played again. */
 export const clearResultBody = z.object({
   confirmReset: z.boolean().optional(),
-  expectedVersion: z.number().int().min(0).optional(),
+  /** Required: clearing destroys a result, so the caller must have seen the one it means. */
+  expectedVersion: z.number().int().min(0),
 });
 
 export type CreateTournamentBody = z.infer<typeof createTournamentBody>;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
 import { Field, Select, TextInput } from "@/components/ui/field";
@@ -428,14 +428,11 @@ function Created({ slug, url }: { slug: string; url: string }) {
         <Link
           // Without the code when this browser has it already: links end up in the history.
           href={managedSlugs().includes(slug) ? `/t/${slug}/admin` : url.slice(url.indexOf("/t/"))}
-          className="rounded-md bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-900"
+          className={buttonClass()}
         >
           Open admin page
         </Link>
-        <Link
-          href={`/t/${slug}`}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium dark:border-slate-700"
-        >
+        <Link href={`/t/${slug}`} className={buttonClass("secondary")}>
           View public page
         </Link>
       </div>

@@ -1,13 +1,36 @@
 @import "tailwindcss";
 
-/* One accent colour (emerald). Dark mode follows the OS via Tailwind's default `dark:` variant. */
+/*
+ * Podium's palette. The `slate` scale is replaced by navy-tinted neutrals from chalk white to night
+ * navy; `accent` is court blue, for links and selection; `gold` marks who leads or advances, and
+ * nothing else. Dark mode follows the OS via Tailwind's default `dark:` variant.
+ */
 @theme {
-  --color-accent-50: oklch(97.9% 0.021 166.113);
-  --color-accent-100: oklch(95% 0.052 163.051);
-  --color-accent-500: oklch(69.6% 0.17 162.48);
-  --color-accent-600: oklch(59.6% 0.145 163.225);
-  --color-accent-700: oklch(50.8% 0.118 165.612);
-  --color-accent-900: oklch(37.8% 0.077 168.94);
+  --color-slate-50: #f6f7f5;
+  --color-slate-100: #eaedef;
+  --color-slate-200: #d8dee4;
+  --color-slate-300: #b9c3ce;
+  --color-slate-400: #8c99a9;
+  --color-slate-500: #566476;
+  --color-slate-600: #414e62;
+  --color-slate-700: #2c3a50;
+  --color-slate-800: #1c2a43;
+  --color-slate-900: #132038;
+  --color-slate-950: #0b1526;
+
+  --color-accent-50: #edf2fa;
+  --color-accent-100: #d7e3f5;
+  --color-accent-500: #86abe3;
+  --color-accent-600: #2f62b5;
+  --color-accent-700: #1f4a94;
+  --color-accent-900: #14315f;
+
+  --color-gold-100: #f7ebcb;
+  --color-gold-500: #cf9c2c;
+  --color-gold-700: #7d5a10;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -15,9 +38,14 @@
 }
 
 body {
-  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+}
+
+h1,
+.font-display {
+  font-stretch: 118%;
 }
 
 :focus-visible {
-  @apply outline-2 outline-offset-2 outline-accent-600;
+  @apply outline-2 outline-offset-2 outline-accent-600 dark:outline-accent-500;
 }

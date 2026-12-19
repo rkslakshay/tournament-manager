@@ -1,4 +1,4 @@
-# Tournament Manager: Project Context for Claude Code
+# Podium: Project Context for Claude Code
 
 This file is read automatically at the start of every session. Keep it accurate.
 

@@ -21,7 +21,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
   const name = view?.tournament.name ?? "Tournament";
   const subtitle = view
     ? `${view.tournament.sport} · ${FORMAT_LABELS[view.tournament.format]} · ${view.teams.length} teams`
-    : "Tournament Manager";
+    : "Run any tournament";
   const status = view ? STATUS_TEXT[view.tournament.status] : "";
 
   return new ImageResponse(
@@ -33,7 +33,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        background: "#0b1120",
+        background: "#0E1B33",
         color: "#f8fafc",
         fontFamily: "sans-serif",
       }}
@@ -41,8 +41,11 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
       <div
         style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 32, color: "#94a3b8" }}
       >
-        <div style={{ width: 24, height: 24, background: "#059669", transform: "rotate(45deg)" }} />
-        Tournament Manager
+        <svg width="40" height="42" viewBox="3 3 33 35" fill="none" strokeWidth="5.5">
+          <path stroke="#F6F7F5" d="M6.75 37V6.75H24A8 8 0 0 1 24 22.75H14" />
+          <path stroke="#D9A93A" d="M14 34.25H33" />
+        </svg>
+        Podium
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ fontSize: 80, fontWeight: 800, lineHeight: 1.05 }}>{name}</div>
@@ -55,8 +58,8 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
             alignSelf: "flex-start",
             padding: "10px 24px",
             borderRadius: 999,
-            background: "#065f46",
-            color: "#d1fae5",
+            background: "#D9A93A",
+            color: "#0E1B33",
             fontSize: 30,
             fontWeight: 700,
           }}

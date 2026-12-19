@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
 import { MyTournaments } from "@/components/my-tournaments";
 import { StandingsTable } from "@/components/public/standings-table";
 import { DEMO_TOURNAMENTS } from "@/lib/demo";
@@ -51,15 +52,12 @@ export default function HomePage() {
             brackets update themselves. Share one link so players and fans can follow along live.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/new"
-              className="rounded-md bg-accent-700 px-5 py-3 font-semibold text-white hover:bg-accent-900"
-            >
+            <Link href="/new" className={buttonClass("primary", "lg")}>
               Create a tournament
             </Link>
             <Link
               href={`/t/${DEMO_TOURNAMENTS[0].slug}`}
-              className="rounded-md border border-slate-300 px-5 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
+              className={buttonClass("secondary", "lg")}
             >
               See a demo
             </Link>

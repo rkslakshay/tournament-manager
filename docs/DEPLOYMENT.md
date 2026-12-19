@@ -28,7 +28,7 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
 
 1. Go to https://console.neon.tech and choose **Sign up** (signing in with GitHub is easiest).
 2. Create a project:
-   - Name: `tournament-manager`
+   - Name: `podium`
    - Postgres version: leave the default
    - Region: **AWS Asia Pacific (Singapore)**. This must match the website's region, which
      `vercel.json` sets to Singapore (`sin1`). The region cannot be changed later. (Players mostly
@@ -61,7 +61,7 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
 
 5. Click **Deploy** and wait 2 to 4 minutes. The build creates the database tables itself.
 6. Open the project page and copy the address under **Domains**, for example
-   `https://tournament-manager-abc.vercel.app`. Use this one, not the longer per-deployment
+   `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
    address, which can ask visitors to log in.
 
 ## Step 4. Tell the site its own address

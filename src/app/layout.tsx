@@ -1,37 +1,46 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/logo";
+import { buttonClass } from "@/components/ui/button";
 import "./globals.css";
 
+// Self-hosted (SIL Open Font License), so pages never call a font service.
+const archivo = localFont({
+  src: "../fonts/archivo.woff2",
+  weight: "100 900",
+  variable: "--font-archivo",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+});
+
 export const metadata: Metadata = {
-  title: { default: "Tournament Manager", template: "%s · Tournament Manager" },
-  description: "Create tournaments, generate fixtures and follow live standings and brackets.",
+  title: { default: "Podium: run any tournament", template: "%s | Podium" },
+  applicationName: "Podium",
+  description:
+    "Design and run any tournament: leagues, groups, knockouts, Swiss or your own mix of stages, with live standings and brackets.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="flex min-h-screen flex-col antialiased">
+    <html lang="en" className={archivo.variable}>
+      <body className="flex min-h-screen flex-col font-sans antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded focus:bg-white focus:px-3 focus:py-2 dark:focus:bg-slate-900"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 dark:focus:bg-slate-900"
         >
           Skip to content
         </a>
         <header className="border-b border-slate-200 dark:border-slate-800">
           <nav
-            className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3"
+            className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"
             aria-label="Main"
           >
-            <Link href="/" className="flex items-center gap-2 font-bold tracking-tight">
-              <span aria-hidden className="inline-block h-3 w-3 rotate-45 bg-accent-600" />
-              Tournament Manager
+            <Link href="/" aria-label="Podium, home">
+              <Logo />
             </Link>
-            <Link
-              href="/new"
-              className="rounded-md bg-accent-700 px-3 py-2.5 text-sm sm:py-1.5 font-medium text-white hover:bg-accent-900"
-            >
+            <Link href="/new" className={buttonClass()}>
               Create tournament
             </Link>
           </nav>
@@ -39,8 +48,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" className="flex-1">
           {children}
         </main>
-        <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          Fixtures, standings and brackets, updated live.
+        <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          Podium runs tournaments of any shape, for free.
         </footer>
       </body>
     </html>

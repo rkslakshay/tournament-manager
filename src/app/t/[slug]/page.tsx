@@ -25,7 +25,7 @@ export async function generateMetadata({
       description,
       type: "website",
       url: `/t/${slug}`,
-      siteName: "Tournament Manager",
+      siteName: "Podium",
     },
     twitter: { card: "summary_large_image", title: name, description },
   };

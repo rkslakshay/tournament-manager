@@ -32,7 +32,7 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 ## 30-second pitch
 
-"Tournament Manager lets anyone run a tournament from a single link: paste in teams, pick round
+"Podium lets anyone run a tournament from a single link: paste in teams, pick round
 robin, knockout, double elimination, groups or Swiss, and it draws the fixtures. Each result
 instantly updates the standings and brackets, and fans see it live on a public page. The core is a
 pure TypeScript engine that treats a bracket as a graph. Every match says where its players come
@@ -61,7 +61,7 @@ thousands of random tournaments."
 
 ## LinkedIn project description
 
-I built Tournament Manager, a full-stack web app for running sports and esports tournaments.
+I built Podium, a full-stack web app for running sports and esports tournaments.
 Organizers create an event from one link, add teams and choose round robin, single or double
 elimination, groups + knockout, or Swiss. The app draws the fixtures, keeps standings and brackets
 up to date as results come in, and streams changes live to a public page for players and fans. It

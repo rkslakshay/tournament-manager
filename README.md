@@ -1,4 +1,4 @@
-# Tournament Manager
+# Podium
 
 Run a tournament in minutes, for any sport. An organizer creates a tournament, pastes in the
 teams and picks a format: round robin, single or double elimination, groups + knockout, or Swiss.

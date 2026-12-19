@@ -6,7 +6,7 @@ The app draws the fixtures, and every result immediately updates standings and b
 byes, losers brackets, group qualifiers and edits made after the fact. Players and fans follow
 along on a public page that updates live, with no sign-up and no reloads.
 
-**Live demo:** not deployed yet (see [NEEDS_YOU.md](NEEDS_YOU.md)). Locally, `npm run db:seed`
+**Live demo:** not deployed yet (see the [deployment guide](docs/DEPLOYMENT.md)). Locally, `npm run db:seed`
 creates four demo tournaments: `/t/demo-league`, `/t/demo-cup`, `/t/demo-world-cup` and
 `/t/demo-swiss`.
 
@@ -125,13 +125,13 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 305 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 306 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **305 tests passing, 10/10 E2E runs, engine coverage 99.9% of lines
+Measured on the final code: **306 tests passing, 12/12 E2E runs, engine coverage 99.9% of lines
 and 96.3% of branches** (all code: 97.6% lines). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -195,6 +195,7 @@ JSON over REST. Write endpoints need `Authorization: Bearer <adminToken>`. Error
 
 Plain statements, so nobody overclaims:
 
+- See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) for costs, safety gaps and free-tier limits.
 - **Not deployed yet.** The Vercel + Neon configuration exists but has never run in production.
 - **Live updates across serverless instances need Redis.** Without `REDIS_URL`, viewers on another
   instance catch up within about 30 seconds. The Redis adapter is tested with `ioredis-mock`, not
@@ -204,8 +205,8 @@ Plain statements, so nobody overclaims:
   colours are balanced only by home-game count. The shoot-out score itself is not stored, only
   its winner.
 - **Accounts are not built.** Losing the admin link means losing admin access.
-- `npm audit` reports advisories in build-time tooling (Next's bundled PostCSS, the Prisma CLI); the
-  fix requires Next 16.
+- `npm audit` still reports advisories (Next's bundled PostCSS, the Prisma CLI, zod 3); the fixes need
+  major upgrades. See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 
 ## Roadmap
 

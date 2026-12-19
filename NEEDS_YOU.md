@@ -1,66 +1,15 @@
 # Needs you
 
-The code is published at https://github.com/rkslakshay/tournament-manager. Everything left needs
-your accounts, so it could not be done automatically. Total time: about 15 minutes.
+Everything left needs your own accounts. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) in order;
+it has every click and command.
 
-## 1. Create the database (Neon, free)
-Go to https://console.neon.tech, create a project, and copy two connection strings from
-**Connect**:
-- **pooled**: host contains `-pooler`; add `&pgbouncer=true` at the end. This is `DATABASE_URL`.
-- **direct**: pooling switched off. This is `DIRECT_URL`.
+1. Push the latest code and wait for the green tick (step 1).
+2. Create a free Neon database in Singapore (step 2).
+3. Import the repository into Vercel with two secrets, Production only (step 3).
+4. Set the site address and redeploy (step 4).
+5. Load the demos (step 5, optional) and check the live site (step 6).
+6. Run [REAL_TOURNAMENT_TEST.md](REAL_TOURNAMENT_TEST.md) before any real event.
+7. Replace "not deployed yet" in `README.md` with your address.
 
-## 2. (Optional) Create Redis for instant live updates (Upstash, free)
-Go to https://console.upstash.com, create a Redis database, and copy its `rediss://` URL as
-`REDIS_URL`. Without it, viewers on another server instance catch up within about 30 seconds.
-
-## 3. Deploy on Vercel
-From the project folder:
-
-```bash
-npx vercel login
-```
-
-```bash
-npx vercel link
-```
-
-Add the variables (paste each value when asked; repeat for `preview` if you want preview deploys):
-
-```bash
-npx vercel env add DATABASE_URL production
-```
-
-```bash
-npx vercel env add DIRECT_URL production
-```
-
-```bash
-npx vercel env add REDIS_URL production
-```
-
-```bash
-npx vercel deploy --prod
-```
-
-The build runs the database migrations itself. Note the URL it prints.
-
-## 4. Point the app at its own URL, and seed the demos
-Use the URL from step 3 (for example `https://tournament-manager.vercel.app`):
-
-```bash
-npx vercel env add NEXT_PUBLIC_SITE_URL production
-```
-
-```bash
-npx vercel deploy --prod
-```
-
-Then load the demo tournaments into the production database. In PowerShell, using the
-**direct** URL from step 1:
-
-```powershell
-$env:DATABASE_URL="<direct url>"; npx prisma generate --schema prisma/postgres/schema.prisma; npx tsx prisma/seed.ts; npx prisma generate
-```
-
-## 5. Show it off
-Replace "not deployed yet" at the top of `README.md` with your URL, then commit and push.
+Never paste a connection string or an admin link into a chat. Skip Redis for the trial: the site
+works without it, with updates up to about 30 seconds late.

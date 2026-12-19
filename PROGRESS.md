@@ -1,5 +1,16 @@
 # Progress Log
 
+## Deployment preparation (2026-12-20)
+
+- Not a feature phase: audit, blocker fixes and guides. New: PRODUCTION_READINESS.md, REAL_TOURNAMENT_TEST.md; rewritten: docs/DEPLOYMENT.md, NEEDS_YOU.md.
+- Fixed, each reproduced by a failing test first: transactions aborted after 5 s on a remote database (`src/server/db.ts`; the seed now shares that client); live match times rendered in the server's time zone (`match-card.tsx`, `e2e/timezone.spec.ts`, with the E2E server now in UTC).
+- Config: functions pinned to `sin1`; `.gitignore` covers `.env*`; `npm audit fix` without majors (Next 15.5.31).
+- The double-elimination idempotence test took 4.1 s of its 5 s limit on the unchanged code and timed out under load; its limit is now 20 s, same assertions.
+- Measured: 306 unit/integration tests, 125 server tests on PostgreSQL 17, 12/12 E2E, engine 99.9% lines / 96.3% branches. CI was green on `443fbf5`; these changes have not run in CI yet.
+- Windows can reserve port 54329; `npm run test:pg` then fails to start. Set `TEST_PG_PORT` (25431 worked).
+- Assumption: Singapore is the closest region shared by Neon and Vercel for an organizer in India.
+- Still not deployed: needs the owner's Neon and Vercel accounts.
+
 ## Phase 7 final summary (2026-10-22)
 
 **Tasks completed (19 of 20):**

@@ -98,7 +98,7 @@ async function journey(browser, base, brokenBase, device) {
   await shot("14-result-cleared");
   await button(/^To play/).click();
   await save(await enter("Red Lions", "Golden Baers", 2, 1));
-  await page.getByText("Edit team names").click();
+  await page.getByText("Edit or withdraw teams").click();
   await page.getByLabel("New name for Golden Baers").fill("Golden Bears");
   await page.locator("details").evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot("15-edit-team-names");

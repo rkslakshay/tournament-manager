@@ -57,6 +57,7 @@ export interface StoredStage {
 export interface StoredTeam extends Team {
   region: string | null;
   rating: number | null;
+  withdrawn: boolean;
 }
 
 export interface TournamentAggregate {
@@ -102,6 +103,7 @@ export function toTeam(row: TeamRow): StoredTeam {
     groupLabel: row.groupLabel,
     region: row.region,
     rating: row.rating,
+    withdrawn: row.withdrawn,
   };
 }
 
@@ -156,6 +158,7 @@ export function toMatchCreateData(match: Match): Prisma.MatchCreateManyInput {
     homeScore: match.homeScore,
     awayScore: match.awayScore,
     winnerTeamId: match.winnerTeamId,
+    decidedBy: match.homeScore === null ? null : match.decidedBy,
   };
 }
 

@@ -28,6 +28,7 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
   const { view, mode } = useLiveView(initialView);
   const index = useMemo(() => indexMatches(view), [view]);
   const name = teamNamer(view);
+  const withdrawn = new Set(view.teams.filter((t) => t.withdrawn).map((t) => t.id));
   const leagueStages = view.stages.filter((s) => s.standings !== null);
 
   /** Fixtures filter: one team's matches, or all of them when empty. */
@@ -54,6 +55,7 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
                 title={stageTitle(stage, specOf(view, stage))}
                 rows={stage.standings ?? []}
                 teamName={(id) => name(id)}
+                withdrawn={withdrawn}
                 places={placesOf(view, stage)}
                 draws={view.tournament.rules.allowDraws}
               />

@@ -32,6 +32,7 @@ import {
   toMatchResultData,
   type StoredMatch,
   type StoredStage,
+  type StoredTeam,
   type TournamentAggregate,
 } from "../repositories/tournament-repository";
 
@@ -67,7 +68,12 @@ interface Outcome {
 interface ApplyOptions {
   expectedVersion?: number;
   confirmReset?: boolean;
-  decide: (match: StoredMatch, stage: StoredStage, config: TournamentConfig) => Outcome;
+  decide: (
+    match: StoredMatch,
+    stage: StoredStage,
+    config: TournamentConfig,
+    teams: readonly StoredTeam[],
+  ) => Outcome;
 }
 
 /**
@@ -151,19 +157,62 @@ export async function forfeitMatch(
       if (teamId !== match.homeTeamId && teamId !== match.awayTeamId) {
         throw new ServiceError("VALIDATION", "That team is not playing in this match");
       }
-      const rule = tieRuleOf(match, stage, config);
-      const { winner, loser } = walkoverScoreFor(rule, config.walkoverScore);
-      const homeForfeits = teamId === match.homeTeamId;
-      return {
-        status: "FINISHED",
-        homeScore: homeForfeits ? loser : winner,
-        awayScore: homeForfeits ? winner : loser,
-        winnerTeamId: homeForfeits ? match.awayTeamId : match.homeTeamId,
-        decidedBy: "WALKOVER",
-        games: null,
-      };
+      return walkover(match, stage, config, teamId);
     },
   });
+}
+
+/** The result when `teamId` does not play: its opponent wins with the walkover score. */
+function walkover(
+  match: Match,
+  stage: StoredStage,
+  config: TournamentConfig,
+  teamId: string,
+): Outcome {
+  const { winner, loser } = walkoverScoreFor(tieRuleOf(match, stage, config), config.walkoverScore);
+  const homeForfeits = teamId === match.homeTeamId;
+  return {
+    status: "FINISHED",
+    homeScore: homeForfeits ? loser : winner,
+    awayScore: homeForfeits ? winner : loser,
+    winnerTeamId: homeForfeits ? match.awayTeamId : match.homeTeamId,
+    decidedBy: "WALKOVER",
+    games: null,
+  };
+}
+
+/**
+ * Take a team out of a running tournament, or let it back in. Results it already has stay. All
+ * its open matches become walkovers, and so does every match it would get later: the next round of
+ * a bracket, or a Swiss round still to be paired. Letting it back in affects matches from then
+ * on; a walkover it should play after all can be cleared.
+ */
+export async function setWithdrawn(
+  db: Db,
+  tournamentId: string,
+  teamId: string,
+  withdrawn: boolean,
+): Promise<ResultOutcome> {
+  const { slug, outcome } = await db.$transaction(async (tx) => {
+    const aggregate = await loadAggregate(tx, tournamentId);
+    assertStatus(
+      aggregate.tournament.status,
+      ["IN_PROGRESS"],
+      "A team can withdraw while the tournament is running",
+    );
+    const { count } = await tx.team.updateMany({
+      where: { id: teamId, tournamentId },
+      data: { withdrawn },
+    });
+    if (count === 0) throw new ServiceError("NOT_FOUND", "Team not found");
+    const teams = aggregate.teams.map((t) => (t.id === teamId ? { ...t, withdrawn } : t));
+    return {
+      slug: aggregate.tournament.slug,
+      outcome: await saveResults(tx, { ...aggregate, teams }, new Map(), false),
+    };
+  });
+  eventHub.publish(slug, { type: "tournament_updated" });
+  return outcome;
 }
 
 /**
@@ -179,7 +228,16 @@ export async function clearResult(
 ): Promise<ResultOutcome> {
   return applyResult(db, tournamentId, matchId, {
     ...clearResultBody.parse(input),
-    decide: (match) => {
+    decide: (match, _stage, _config, teams) => {
+      const absent = teams.find(
+        (t) => t.withdrawn && (t.id === match.homeTeamId || t.id === match.awayTeamId),
+      );
+      if (absent) {
+        throw new ServiceError(
+          "INVALID_STATE",
+          `${absent.name} has withdrawn. Let the team back in before clearing this result`,
+        );
+      }
       if (match.homeScore === null && match.games === null) {
         throw new ServiceError("INVALID_STATE", "This match has no result to clear");
       }
@@ -256,61 +314,107 @@ async function applyResult(
     assertCurrentVersion(match, options.expectedVersion);
     assertScorable(match);
 
-    const scored: StoredMatch = { ...match, ...options.decide(match, stage, tournament.config) };
-    const before = aggregate.stages.flatMap((s) => s.matches);
-    const withScore = before.map((m) => (m.id === matchId ? scored : m));
-    const { after, added, removed, invalidated, complete } = settle(aggregate, withScore);
-
-    if (invalidated.length > 0) {
-      enforceEditPolicy(aggregate, invalidated, options.confirmReset === true);
-    }
-
-    const previous = new Map(before.map((m) => [m.id, m]));
-    if (removed.length > 0) await tx.match.deleteMany({ where: { id: { in: removed } } });
-    const isNew = new Set(added.map((m) => m.id));
-    const changed = (after as StoredMatch[]).filter(
-      (m) => !isNew.has(m.id) && resultChanged(previous.get(m.id) as StoredMatch, m),
-    );
-    for (const m of changed) {
-      // The version condition catches a concurrent write that landed after we loaded the match.
-      const { count } = await tx.match.updateMany({
-        where: { id: m.id, version: (previous.get(m.id) as StoredMatch).version },
-        data: { ...toMatchResultData(m), version: { increment: 1 } },
-      });
-      if (count === 0) throw versionConflict(m.id);
-    }
-    if (added.length > 0) await tx.match.createMany({ data: added.map(toMatchCreateData) });
-    const status = await updateCompletion(tx, tournamentId, tournament.status, complete);
+    const result = options.decide(match, stage, tournament.config, aggregate.teams);
     return {
       slug: tournament.slug,
-      outcome: {
-        changedMatchIds: [...changed, ...added].map((m) => m.id),
-        resetMatchIds: invalidated,
-        status,
-      },
+      outcome: await saveResults(
+        tx,
+        aggregate,
+        new Map([[matchId, result]]),
+        options.confirmReset === true,
+      ),
     };
   });
   eventHub.publish(slug, { type: "match_updated", matchIds: outcome.changedMatchIds });
   return outcome;
 }
 
+/** Work out what new results mean for every match, and store all that changed. */
+async function saveResults(
+  tx: Tx,
+  aggregate: TournamentAggregate,
+  results: ReadonlyMap<MatchId, Outcome>,
+  confirmReset: boolean,
+): Promise<ResultOutcome> {
+  const { tournament } = aggregate;
+  const before = aggregate.stages.flatMap((s) => s.matches);
+  const previous = new Map(before.map((m) => [m.id, m]));
+  let settled = settle(
+    aggregate,
+    before.map((m) => ({ ...m, ...results.get(m.id) })),
+  );
+  const invalidated = new Set(settled.invalidated);
+  // A walkover can create the withdrawn team's next match, so go on until there is none.
+  for (;;) {
+    const walkovers = walkoversOf(aggregate, settled.after);
+    if (walkovers.size === 0) break;
+    settled = settle(
+      aggregate,
+      settled.after.map((m) => ({ ...m, ...walkovers.get(m.id) })),
+    );
+    settled.invalidated.forEach((id) => invalidated.add(id));
+  }
+  const { after, complete } = settled;
+  const lost = [...invalidated].filter((id) => previous.has(id));
+  if (lost.length > 0) enforceEditPolicy(aggregate, lost, confirmReset);
+
+  const kept = new Set(after.map((m) => m.id));
+  const removed = before.filter((m) => !kept.has(m.id)).map((m) => m.id);
+  if (removed.length > 0) await tx.match.deleteMany({ where: { id: { in: removed } } });
+  const added = after.filter((m) => !previous.has(m.id));
+  const changed = (after as StoredMatch[]).filter((m) => {
+    const old = previous.get(m.id);
+    return old !== undefined && resultChanged(old, m);
+  });
+  for (const m of changed) {
+    // The version condition catches a concurrent write that landed after we loaded the match.
+    const { count } = await tx.match.updateMany({
+      where: { id: m.id, version: (previous.get(m.id) as StoredMatch).version },
+      data: { ...toMatchResultData(m), version: { increment: 1 } },
+    });
+    if (count === 0) throw versionConflict(m.id);
+  }
+  if (added.length > 0) await tx.match.createMany({ data: added.map(toMatchCreateData) });
+  return {
+    changedMatchIds: [...changed, ...added].map((m) => m.id),
+    resetMatchIds: lost,
+    status: await updateCompletion(tx, tournament.id, tournament.status, complete),
+  };
+}
+
+/** Walkovers for every match that could be played now but has a withdrawn team in it. */
+function walkoversOf(
+  { teams, stages, tournament }: TournamentAggregate,
+  matches: readonly Match[],
+): Map<MatchId, Outcome> {
+  const gone = new Set(teams.filter((t) => t.withdrawn).map((t) => t.id));
+  const walkovers = new Map<MatchId, Outcome>();
+  if (gone.size === 0) return walkovers;
+  const stageOf = new Map(stages.map((s) => [s.id, s]));
+  for (const m of matches) {
+    const stage = stageOf.get(m.stageId);
+    if (!stage || (m.status !== "SCHEDULED" && m.status !== "LIVE")) continue;
+    // With both teams gone the away team loses: somebody has to take the place in a bracket.
+    const loser = [m.awayTeamId, m.homeTeamId].find((id) => id !== null && gone.has(id));
+    if (loser) walkovers.set(m.id, walkover(m, stage, tournament.config, loser));
+  }
+  return walkovers;
+}
+
 interface Settlement {
   /** Every match that exists afterwards. */
   after: Match[];
-  /** Those of them that have no row yet: Swiss rounds just paired. */
-  added: Match[];
-  removed: MatchId[];
   invalidated: MatchId[];
   complete: boolean;
 }
 
 /** Work out what a new set of results means for every other match. */
-function settle(aggregate: TournamentAggregate, withScore: StoredMatch[]): Settlement {
+function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement {
   const { tournament, teams, stages } = aggregate;
   const { custom } = tournament.config;
   if (custom) {
     const context = { design: custom, teams, standings: standingsConfigOf(tournament.config) };
-    const { matches, added, ...rest } = settleDesign(
+    const { matches, invalidated, complete } = settleDesign(
       context,
       stages.map((s) => ({
         ...s,
@@ -318,16 +422,14 @@ function settle(aggregate: TournamentAggregate, withScore: StoredMatch[]): Settl
         matches: withScore.filter((m) => m.stageId === s.id),
       })),
     );
-    const isNew = new Set(added);
-    return { ...rest, after: matches, added: matches.filter((m) => isNew.has(m.id)) };
+    return { after: matches, invalidated, complete };
   }
   const { matches, invalidated } = propagate(withScore, {
     groupRankings: groupRankings(aggregate, withScore),
   });
-  const added = nextSwissRound(aggregate, matches);
-  const after = [...matches, ...added];
+  const after = [...matches, ...nextSwissRound(aggregate, matches)];
   const complete = after.every((m) => m.status === "FINISHED");
-  return { after, added, removed: [], invalidated, complete };
+  return { after, invalidated, complete };
 }
 
 /**

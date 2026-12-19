@@ -30,6 +30,9 @@ export const addTeamsBody = z.object({
 /** Correct a team's name, also after the start. */
 export const renameTeamBody = z.object({ name: teamName });
 
+/** Take a team out of a running tournament, or let it back in. */
+export const withdrawnBody = z.object({ withdrawn: z.boolean() });
+
 export const reorderTeamsBody = z.object({
   teamIds: z.array(z.string().min(1)).min(1).max(MAX_TEAMS),
 });

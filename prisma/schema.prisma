@@ -43,6 +43,8 @@ model Team {
   /// Optional details for draws: teams of one region can be kept apart, ratings give an order.
   region       String?
   rating       Int?
+  /// Left after the start: every open match becomes a walkover for the opponent.
+  withdrawn    Boolean    @default(false)
 
   @@unique([tournamentId, nameKey])
   @@index([tournamentId])

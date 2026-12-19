@@ -58,6 +58,7 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
       groupLabel: plan.groupOf[t.id] ?? null,
       region: null,
       rating: null,
+      withdrawn: false,
     })),
     venues: [],
     stages: plan.stages.map((s) => ({

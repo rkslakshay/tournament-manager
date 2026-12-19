@@ -69,6 +69,7 @@ export function toPublicView(
       groupLabel: t.groupLabel ?? null,
       region: t.region,
       rating: t.rating,
+      withdrawn: t.withdrawn,
     })),
     venues: venues.map((v) => ({ id: v.id, name: v.name })),
     stages,

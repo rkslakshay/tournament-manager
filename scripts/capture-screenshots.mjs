@@ -91,7 +91,7 @@ try {
     fullPage: false,
   });
   const openNames = async (page) => {
-    await page.getByText("Edit team names").click();
+    await page.getByText("Edit or withdraw teams").click();
     await page.locator("details").evaluate((el) => el.scrollIntoView());
   };
   await shoot(browser, "team-names", league, { act: openNames, fullPage: false });

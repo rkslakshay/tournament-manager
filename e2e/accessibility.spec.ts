@@ -84,7 +84,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await check("create: review");
     await page.goto(adminUrl);
-    await page.getByText("Edit team names").click();
+    await page.getByText("Edit or withdraw teams").click();
     await check("admin");
     const form = page.getByRole("form", { name: /Bees vs Cats|Cats vs Bees/ });
     await form.getByLabel("Bees score").fill("2");

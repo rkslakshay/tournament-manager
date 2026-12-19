@@ -100,8 +100,24 @@ const view: PublicView = {
     createdAt: "2026-01-01T00:00:00.000Z",
   },
   teams: [
-    { id: "a", name: "Lions, FC", seed: 1, groupLabel: "A", region: null, rating: null },
-    { id: "b", name: "=Sharks", seed: 2, groupLabel: "A", region: null, rating: null },
+    {
+      id: "a",
+      name: "Lions, FC",
+      seed: 1,
+      groupLabel: "A",
+      region: null,
+      rating: null,
+      withdrawn: false,
+    },
+    {
+      id: "b",
+      name: "=Sharks",
+      seed: 2,
+      groupLabel: "A",
+      region: null,
+      rating: null,
+      withdrawn: false,
+    },
   ],
   venues: [{ id: "v", name: "Main Field" }],
   stages: [

@@ -7,6 +7,8 @@ interface Props {
   teamName: (teamId: string) => string;
   /** What places lead to, from `placesOf`. */
   places?: readonly FlowRow[];
+  /** Teams that left the tournament. */
+  withdrawn?: ReadonlySet<string>;
   /** Leave out the column for draws where there are none. */
   draws?: boolean;
 }
@@ -35,7 +37,14 @@ const BARS: Record<FlowRow["tone"], string> = {
 };
 
 /** League table. Places that lead somewhere have a bar, explained in words under the table. */
-export function StandingsTable({ title, rows, teamName, places = [], draws = true }: Props) {
+export function StandingsTable({
+  title,
+  rows,
+  teamName,
+  places = [],
+  withdrawn,
+  draws = true,
+}: Props) {
   const withBuchholz = rows.some((r) => r.buchholz !== undefined);
   const columns = COLUMNS.filter((c) => draws || c.key !== "drawn");
   return (
@@ -97,6 +106,11 @@ export function StandingsTable({ title, rows, teamName, places = [], draws = tru
                   </td>
                   <th scope="row" className="px-2 py-2.5 text-left font-medium whitespace-nowrap">
                     {teamName(row.teamId)}
+                    {withdrawn?.has(row.teamId) && (
+                      <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                        withdrawn
+                      </span>
+                    )}
                     {place && <span className="sr-only"> ({place.text})</span>}
                   </th>
                   {columns.map((c) => (

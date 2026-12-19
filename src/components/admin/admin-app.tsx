@@ -121,7 +121,11 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
 
   const access = token && (
     <>
-      <TeamNames teams={view.teams} actions={actions} />
+      <TeamNames
+        teams={view.teams}
+        running={view.tournament.status === "IN_PROGRESS"}
+        actions={actions}
+      />
       <DeviceAccess
         slug={slug}
         token={token}

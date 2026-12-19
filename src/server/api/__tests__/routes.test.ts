@@ -8,6 +8,7 @@ import {
   DELETE as removeTeamRoute,
   PATCH as renameTeamRoute,
 } from "@/app/api/t/[slug]/teams/[teamId]/route";
+import { PUT as withdrawnRoute } from "@/app/api/t/[slug]/teams/[teamId]/withdrawn/route";
 import { PUT as reorderRoute } from "@/app/api/t/[slug]/teams/order/route";
 import { PUT as formatRoute } from "@/app/api/t/[slug]/format/route";
 import { POST as startRoute } from "@/app/api/t/[slug]/start/route";
@@ -31,6 +32,7 @@ const TESTED_ROUTES = [
   "t/[slug]/route.ts",
   "t/[slug]/teams/route.ts",
   "t/[slug]/teams/[teamId]/route.ts",
+  "t/[slug]/teams/[teamId]/withdrawn/route.ts",
   "t/[slug]/teams/order/route.ts",
   "t/[slug]/format/route.ts",
   "t/[slug]/start/route.ts",
@@ -230,8 +232,12 @@ describe("admin authentication", () => {
         request("PATCH", { body: { name: "C" }, ip }),
         ctx({ slug, teamId: teams[0]!.id }),
       ),
+      withdrawnRoute(
+        request("PUT", { body: { withdrawn: true }, ip }),
+        ctx({ slug, teamId: teams[0]!.id }),
+      ),
     ]);
-    expect(responses.map((r) => r.status)).toEqual(Array(9).fill(401));
+    expect(responses.map((r) => r.status)).toEqual(Array(10).fill(401));
   });
 });
 
@@ -566,6 +572,27 @@ describe("PATCH /api/t/:slug/teams/:teamId", () => {
     expect(await ok.json()).toMatchObject({ teams: [{ name: "Lions" }, { name: "Sharks" }] });
     expect(await errorOf(await rename("SHARKS"))).toEqual({ status: 409, code: "DUPLICATE" });
     expect(await errorOf(await rename(" "))).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("PUT /api/t/:slug/teams/:teamId/withdrawn", () => {
+  it("withdraws a team, shows it, and rejects anything but true or false", async () => {
+    const { slug, adminToken: token, teams } = await started(["A", "B", "C"]);
+    const put = (body: unknown) =>
+      withdrawnRoute(request("PUT", { body, token, ip }), ctx({ slug, teamId: teams[0]!.id }));
+    const ok = await put({ withdrawn: true });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).changedMatchIds).toHaveLength(2);
+    const view = await (await getViewRoute(request("GET", { ip }), ctx({ slug }))).json();
+    expect(view.teams.map((x: { withdrawn: boolean }) => x.withdrawn)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(await errorOf(await put({ withdrawn: "yes" }))).toEqual({
+      status: 400,
+      code: "VALIDATION",
+    });
   });
 });
 

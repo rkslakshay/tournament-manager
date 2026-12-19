@@ -58,6 +58,8 @@ export interface PublicTeam {
   groupLabel: string | null;
   region: string | null;
   rating: number | null;
+  /** Left the tournament: its open matches are walkovers. */
+  withdrawn: boolean;
 }
 
 export interface PublicStage {

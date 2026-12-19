@@ -13,9 +13,8 @@ test-results
 .tmp
 
 # local env and databases (never commit)
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 prisma/*.db
 prisma/*.db-journal
 

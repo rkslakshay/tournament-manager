@@ -27,7 +27,8 @@ Teams cannot sign themselves up: collect names yourself (form, chat, paper).
 - [ ] Paste 8 teams, one per line, strongest first. Include a long name and an accented one.
 - [ ] Add a duplicate with different capitals: it is refused with a clear message.
 - [ ] Remove a team, add it back, and reorder with the arrows on a phone.
-- [ ] **Read every name aloud.** Names and teams are locked after the start. **(must)**
+- [ ] **Read every name aloud.** Spelling can be fixed later, but teams cannot be added or removed
+      after the start. **(must)**
 
 ## 2. Fixtures
 
@@ -81,6 +82,7 @@ On a real Android phone and a real iPhone:
 
 - [ ] Someone with no account opens the public link on mobile data. **(must)**
 - [ ] A saved result reaches every phone within about 30 seconds. **(must)**
+- [ ] A player picks their team under **Fixtures → Show** and sees only their matches.
 - [ ] The public page has no edit buttons, and `/admin` without the link says "Admin link needed".
       **(must)**
 - [ ] Share only the **public** link in the group chat; the preview shows the name.
@@ -89,23 +91,27 @@ On a real Android phone and a real iPhone:
 
 Practise these on purpose.
 
-- [ ] **Wrong group score:** change it and press **Update**. Standings correct themselves. **(must)**
+- [ ] **Wrong group score:** open **Finished**, change it and press
+      **Update**. Standings correct themselves. **(must)**
 - [ ] **Wrong knockout winner after the next match was played:** change it. The app lists the
       results it will clear and asks first. Cancel: nothing changed. Repeat and confirm, then
       re-enter the cleared match. **(must)**
+- [ ] **Score on the wrong match:** under **Finished**, use **Clear…**. It returns to **To play** and
+      the standings drop the points. **(must)**
 - [ ] **Closed the admin page:** open the saved admin link on another device. **(must)**
 - [ ] **Internet drops while saving:** an error appears. Reconnect, check the score, save again.
 
-| Mistake                                    | What to do                                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Saved a score on a match not yet played    | It cannot be cleared. Enter the real score when it is played; tell viewers meanwhile    |
-| Forfeited the wrong team                   | Enter the real score and press **Update**, or use **Forfeit…** again for the other team |
-| Wrong name or missing team after the start | Create a new tournament. Practical only before many results exist                       |
-| Started with the wrong format              | Create a new tournament and share the new link                                          |
-| Auto-scheduled with wrong times            | Run **Schedule** again; finished and live matches keep their slots                      |
-| Lost or leaked the admin link              | "Lost or leaked admin link" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)                 |
-| Data badly damaged                         | Neon restore (last 6 hours) or your branch. It rewinds **all** tournaments              |
-| Site down                                  | Carry on with your paper copy and enter the results later                               |
+| Mistake                          | What to do                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| Saved a score on the wrong match | **Finished** → **Clear…** on that match, then enter the score on the right one          |
+| Forfeited the wrong team         | Enter the real score and press **Update**, or use **Forfeit…** again for the other team |
+| Wrong team name after the start  | **Edit team names** at the bottom of the admin page                                     |
+| Missing team after the start     | Create a new tournament. Practical only before many results exist                       |
+| Started with the wrong format    | Create a new tournament and share the new link                                          |
+| Auto-scheduled with wrong times  | Run **Schedule** again; finished and live matches keep their slots                      |
+| Lost or leaked the admin link    | "Lost or leaked admin link" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)                 |
+| Data badly damaged               | Neon restore (last 6 hours) or your branch. It rewinds **all** tournaments              |
+| Site down                        | Carry on with your paper copy and enter the results later                               |
 
 ## 10. Afterwards
 

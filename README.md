@@ -30,6 +30,9 @@ creates four demo tournaments: `/t/demo-league`, `/t/demo-cup`, `/t/demo-world-c
 - **Live public page.** Standings, fixtures and a bracket view with connector lines, a "Live now"
   strip, Server-Sent Events with polling fallback, mobile-first layout, dark mode, and link
   previews for chat apps.
+- **Built for match day.** The organizer sees the matches still to play first, with court and time,
+  can clear a wrong result or correct a team name at any time, and players can filter the fixtures
+  to their own team.
 - **No sign-up.** Creating a tournament returns a private admin link; only a SHA-256 hash of the
   token is stored.
 - **Extras.** An auto-scheduler for venues and time slots (rest gaps, bracket order), and CSV export
@@ -125,13 +128,13 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 306 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 316 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **306 tests passing, 12/12 E2E runs, engine coverage 99.9% of lines
+Measured on the final code: **316 tests passing, 16/16 E2E runs, engine coverage 99.9% of lines
 and 96.3% of branches** (all code: 97.6% lines). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -170,10 +173,12 @@ JSON over REST. Write endpoints need `Authorization: Bearer <adminToken>`. Error
 | GET    | `/api/t/:slug/events`                   | none                | Server-Sent Events: `match_updated`, `tournament_updated`                              |
 | POST   | `/api/t/:slug/teams`                    | admin               | Add teams `{ names: [] }`                                                              |
 | DELETE | `/api/t/:slug/teams/:teamId`            | admin               | Remove a team (before start)                                                           |
+| PATCH  | `/api/t/:slug/teams/:teamId`            | admin               | Correct a team name `{ name }`, also after the start                                   |
 | PUT    | `/api/t/:slug/teams/order`              | admin               | Reseed `{ teamIds: [] }`                                                               |
 | POST   | `/api/t/:slug/start`                    | admin               | Generate fixtures and lock teams                                                       |
 | PUT    | `/api/t/:slug/matches/:matchId/result`  | admin               | `{ homeScore, awayScore, decidedBy?, winnerTeamId?, expectedVersion?, confirmReset? }` |
 | PUT    | `/api/t/:slug/matches/:matchId/forfeit` | admin               | `{ teamId }` forfeits; the opponent wins by walkover                                   |
+| POST   | `/api/t/:slug/matches/:matchId/clear`   | admin               | Remove a result entered by mistake `{ expectedVersion?, confirmReset? }`               |
 | PUT    | `/api/t/:slug/matches/:matchId/status`  | admin               | Mark a match `LIVE` or back to `SCHEDULED`                                             |
 | POST   | `/api/t/:slug/schedule`                 | admin               | Auto-schedule `{ venues, startTime, slotMinutes, minRestSlots }`                       |
 
@@ -204,7 +209,8 @@ Plain statements, so nobody overclaims:
 - **Swiss pairing is Monrad-style** (neighbours in the ranking), not the FIDE Dutch system;
   colours are balanced only by home-game count. The shoot-out score itself is not stored, only
   its winner.
-- **Accounts are not built.** Losing the admin link means losing admin access.
+- **Accounts are not built.** The home page lists your tournaments on the device you used; elsewhere
+  you need the admin link. The database owner can replace a lost one.
 - `npm audit` still reports advisories (Next's bundled PostCSS, the Prisma CLI, zod 3); the fixes need
   major upgrades. See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 

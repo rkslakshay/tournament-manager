@@ -12,7 +12,7 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 - Built a full-stack tournament manager (Next.js, TypeScript, Prisma, PostgreSQL) that generates
   fixtures for 5 formats, derives live standings and brackets, and pushes updates to viewers over
-  Server-Sent Events. 305 automated tests.
+  Server-Sent Events. 316 automated tests.
 
 **Technical**
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 Work top to bottom. Mark `[x]` only when the task's tests pass and it is committed.
-Each phase ends with a **gate**: all checks green, `PROGRESS.md` updated, README accurate.
+Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, README accurate.
 
 ## Phase 0: Setup
 
@@ -117,3 +117,16 @@ Each phase ends with a **gate**: all checks green, `PROGRESS.md` updated, README
 - [x] 7.18 docs/INTERVIEW_NOTES.md expanded to 25+ questions with honest limitations
 - [x] 7.19 docs/RESUME.md
 - [x] 7.20 docs/STUDY_GUIDE.md
+
+## Phase 8: Ready for a real match day
+
+- [x] 8.1 Deployment audit, blocker fixes, beginner guide, trial checklist
+- [x] 8.2 Admin: list matches to play first, with court and time; messages stay in view
+- [x] 8.3 Fix mistakes: clear a result, correct a team name after the start
+- [x] 8.4 Players: show one team's fixtures
+- [x] 8.5 "Your tournaments" on the home page (this device only); friendly error page
+- [x] 8.6 Fix: draws in Swiss matches could not be entered on the admin page
+- [ ] 8.7 Deploy (needs the owner's accounts and approval to push)
+- [ ] 8.8 Run REAL_TOURNAMENT_TEST.md with real people on the live site
+- [ ] 8.9 Withdraw a team: forfeit all its remaining matches at once
+- [ ] 8.10 Court and time for later Swiss rounds (they are paired after scheduling)

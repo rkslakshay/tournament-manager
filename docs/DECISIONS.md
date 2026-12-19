@@ -1,0 +1,17 @@
+# Decisions
+
+Why things are the way they are. Newest first. Earlier decisions are in the task entries of
+[PROGRESS.md](PROGRESS.md) and in "Design decisions" in the [README](../README.md).
+
+| Date       | Decision                                                         | Why                                                                                                        | Cost or alternative                                                                    |
+| ---------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 2026-12-20 | The admin page opens on "To play"                                | On match day the next match matters; finished ones pushed it far down                                      | Correcting a result takes one more click ("Finished")                                  |
+| 2026-12-20 | Clearing a result is allowed, with a confirmation                | Scores get typed on the wrong match. It uses the same edit policy and version check as any other edit      | A Swiss round already paired stays paired                                              |
+| 2026-12-20 | Only a team's name can change after the start                    | Results refer to teams by id, so a rename is safe. Adding or removing a team would invalidate the fixtures | A missing team still means starting again                                              |
+| 2026-12-20 | "Your tournaments" lives in the browser, not in accounts         | Covers the common case (same phone or laptop) with no sign-up, no new data and no cost                     | Other devices need the admin link. On a shared computer, the next user could manage it |
+| 2026-12-20 | The admin link is remembered as soon as a tournament is created  | Closing the page too early used to lose the tournament for good                                            | Same shared-computer caveat                                                            |
+| 2026-12-20 | Clearing is `POST .../clear`, not `DELETE` with a body           | Some proxies drop the body of a `DELETE`, and the version check is sent in it                              | Slightly less textbook                                                                 |
+| 2026-12-20 | Transactions may run 60 s; server and database both in Singapore | Prisma's 5 s default aborted larger writes over a network. Being close together is what keeps them quick   | Organizers far from Asia should change the region                                      |
+| 2026-12-20 | Kick-off times are drawn in the browser only                     | The server cannot know the viewer's time zone                                                              | Without JavaScript the time is blank                                                   |
+| 2026-12-20 | Security patches without major upgrades                          | Next 16, Prisma 7 and zod 4 are separate, riskier jobs                                                     | Advisories remain, see [PRODUCTION_READINESS](../PRODUCTION_READINESS.md)              |
+| 2026-12-20 | User accounts stay out                                           | They need a sign-in provider, recovery and privacy choices that are the owner's                            | Roadmap S.4                                                                            |

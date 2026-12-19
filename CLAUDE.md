@@ -10,7 +10,8 @@ A full-stack tournament management app. Organizers create tournaments, add teams
 - `docs/DESIGN.md`: UX, pages, API contract, edge cases
 - `docs/TECHSTACK.md`: chosen tools and conventions
 - `docs/ROADMAP.md`: ordered task checklist (source of truth for what to do next)
-- `PROGRESS.md`: running log of what has been done
+- `docs/PROGRESS.md`: running log of what has been done
+- `docs/DECISIONS.md`, `docs/TEST_REPORT.md`, `docs/VISUAL_CHANGELOG.md`: update with every milestone
 - `BLOCKERS.md`: problems that need a human
 
 ## Non-negotiable principles

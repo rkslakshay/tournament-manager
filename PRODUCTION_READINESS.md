@@ -52,12 +52,12 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 | ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Admin access     | 256-bit random token; only its SHA-256 hash stored; constant-time check; sent in a header  | One shared link per tournament, no accounts or expiry. The link is in the address on first open, so it can appear in your Vercel logs |
 | Lost/leaked link | Owner can replace it with one database command (tested)                                    | No button for it in the app                                                                                                           |
-| Wrong edits      | Transactions, version checks for simultaneous edits, confirmation before resetting results | No undo or history of who changed what; a saved result can be corrected but not cleared                                               |
+| Wrong edits      | Transactions, version checks for simultaneous edits, confirmation before resetting results | No history of who changed what                                                                                                        |
 | Backups          | Dump and restore tested; Neon keeps 6 hours of history                                     | **Nothing automatic beyond 6 hours.** Take one before each event                                                                      |
 | Migrations       | Applied in order; tested on PostgreSQL 17; result matches the schema exactly               | No automatic rollback of database changes                                                                                             |
 | Rate limiting    | 10 new tournaments/hour and 120 admin actions/minute per network address                   | Counted per server instance, so looser on Vercel. Public pages are not limited. Shared venue Wi-Fi counts as one address              |
 | Open creation    | All input validated and size-limited                                                       | Anyone who finds the site can create tournaments and use your allowance                                                               |
-| Errors           | API failures give a generic message, no internals (tested with the database stopped)       | If the database is down, pages show the framework's plain error screen; no alerts are sent                                            |
+| Errors           | API failures give a generic message, no internals (tested with the database stopped)       | If the database is down, pages show a plain "could not load" message with a retry button; no alerts are sent                          |
 | Uptime           | Vercel Instant Rollback to the previous version                                            | No guarantee on free plans. First visit after a quiet spell is slower while Neon wakes                                                |
 
 ### Dependencies
@@ -72,19 +72,18 @@ upgrade, so they were not forced in here:
 
 ## Not built
 
-Team self-registration, renaming or removing a team after the start, undoing the start, clearing
-a result, and deleting a tournament. Workarounds are in
+Team self-registration, removing a team after the start, undoing the start, deleting a tournament,
+and times for Swiss rounds after the first. Workarounds are in
 [REAL_TOURNAMENT_TEST.md](REAL_TOURNAMENT_TEST.md).
 
 ## What was checked
 
 On this computer, with a real PostgreSQL 17 and the exact build command Vercel will run:
 
-- Unit and integration tests: 306 passed. Engine coverage 99.9% lines, 96.3% branches.
-- Server tests on PostgreSQL: 125 passed.
-- Browser tests: 12 passed (6 scenarios, desktop and mobile), against a server set to UTC.
-- The 5 scenarios that existed before this audit also passed, desktop and mobile, on the
-  PostgreSQL production build.
+- Unit and integration tests: 316 passed. Engine coverage 99.9% lines, 96.3% branches.
+- Server tests on PostgreSQL: 135 passed.
+- Browser tests: 16 passed (8 scenarios, desktop and mobile) on SQLite with a server set to UTC, and
+  16 passed on the PostgreSQL production build.
 - Demo loading at 200 ms per round trip: crashed before the fix, completes after (4 minutes).
 - Backup restored into an empty database: match data identical.
 - Admin link replacement: old link refused, new link accepted.

@@ -1,0 +1,88 @@
+# Visual changelog
+
+Every picture is the running app with demo data, taken by `npm run screenshots` (except `error.png`,
+taken by hand with the database missing).
+
+## See it yourself
+
+```powershell
+npm run dev
+```
+
+Open http://localhost:3000. To load the demos and print their admin links, run this in a second
+window:
+
+```powershell
+npm run db:seed
+```
+
+Loading them again resets the demos and replaces their admin links.
+
+### Five-minute walkthrough
+
+1. Open the admin link printed for `demo-league`. Only the 8 matches still to play are listed, with
+   court and time.
+2. Open http://localhost:3000/t/demo-league in a second window next to it.
+3. In the admin window type a score and press **Save**. The table in the other window changes by
+   itself.
+4. Press **Finished**, then **Clear…** on that match, and confirm. The points disappear again.
+5. At the bottom, open **Edit team names** and rename a team. The public page follows.
+6. On the public page open **Fixtures** and choose a team under **Show**.
+7. Go to the home page: the league is under **Your tournaments**.
+8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
+
+## Milestone 8: match day (2026-12-20)
+
+**What changed and why**
+
+| Screen         | Before                                             | Now                                              |
+| -------------- | -------------------------------------------------- | ------------------------------------------------ |
+| Admin          | Scroll past all finished matches; no court or time | "To play" first, with court, time and progress   |
+| Admin messages | At the top, off screen on a phone                  | Stay in view; confirmations fade after 5 seconds |
+| Wrong match    | A saved score could never be removed               | **Clear…**, with a confirmation                  |
+| Misspelt team  | Locked after the start                             | **Edit team names**, at any time                 |
+| Swiss draws    | Refused on the admin page (a bug)                  | Accepted                                         |
+| Fixtures       | All matches, always                                | Choose one team                                  |
+| Home           | Empty right half; no way back to your tournament   | Example table; **Your tournaments**              |
+| Database down  | Bare framework error                               | A clear message with **Try again**               |
+
+### Admin
+
+| Desktop                         | Phone                                         |
+| ------------------------------- | --------------------------------------------- |
+| ![Admin](screenshots/admin.png) | ![Admin, phone](screenshots/admin-mobile.png) |
+
+### Clearing a wrong result
+
+| Desktop                                | Phone                                                |
+| -------------------------------------- | ---------------------------------------------------- |
+| ![Clear](screenshots/clear-result.png) | ![Clear, phone](screenshots/clear-result-mobile.png) |
+
+### One team's fixtures
+
+| Desktop                                         | Phone                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| ![Team fixtures](screenshots/team-fixtures.png) | ![Team fixtures, phone](screenshots/team-fixtures-mobile.png) |
+
+### Home
+
+| Desktop                                               | Phone                                       |
+| ----------------------------------------------------- | ------------------------------------------- |
+| ![Your tournaments](screenshots/your-tournaments.png) | ![Home, phone](screenshots/home-mobile.png) |
+
+### Others
+
+| Edit team names                           | Create a tournament               |
+| ----------------------------------------- | --------------------------------- |
+| ![Team names](screenshots/team-names.png) | ![Create](screenshots/create.png) |
+
+| Database unreachable                 | Bracket on a phone                                |
+| ------------------------------------ | ------------------------------------------------- |
+| ![Error page](screenshots/error.png) | ![Bracket, phone](screenshots/bracket-mobile.png) |
+
+Unchanged screens (standings, brackets, Swiss, dark mode) are in the [README](../README.md).
+
+**Working or placeholder?** Everything shown works against the database. The only illustration is the
+"Saturday League" table on the home page, which is labelled "Example". There are no placeholder
+buttons. Not built: accounts, team self-registration, removing a team after the start, deleting a
+tournament.

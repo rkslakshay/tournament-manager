@@ -1,8 +1,18 @@
 # Progress Log
 
+## Milestone 8: match day (2026-12-20)
+
+- **Built:** admin filters with court, time and progress; messages that stay in view; clear a result; rename a team at any time; one-team fixtures; "Your tournaments"; error page; example table on the home page.
+- **Fixed:** draws in Swiss matches were refused on the admin page (`allowsDraws` ignored SWISS).
+- **Files:** `services/results.ts`, `services/teams.ts`, routes `matches/[matchId]/clear` and `teams/[teamId]`; `results-panel`, `admin-app`, `team-names`, `my-tournaments`, `share-button`, `kick-off-time`, `fixtures-list`, `error.tsx`, home page; tests `clear-result`, `teams`, `routes`, `view-model`, `e2e/match-day`.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). **Screenshots and walkthrough:** [VISUAL_CHANGELOG.md](VISUAL_CHANGELOG.md). **Reasons:** [DECISIONS.md](DECISIONS.md).
+- **Known limits:** Swiss rounds after the first have no court or time; a withdrawn team needs one forfeit per match; on a shared computer "Your tournaments" is visible to the next user; opening an admin link with a wrong code replaces the remembered one.
+- This log moved from the project root to `docs/`. No new dependencies.
+- Not pushed, not deployed.
+
 ## Deployment preparation (2026-12-20)
 
-- Not a feature phase: audit, blocker fixes and guides. New: PRODUCTION_READINESS.md, REAL_TOURNAMENT_TEST.md; rewritten: docs/DEPLOYMENT.md, NEEDS_YOU.md.
+- Not a feature phase: audit, blocker fixes and guides. New: PRODUCTION_READINESS.md, REAL_TOURNAMENT_TEST.md; rewritten: DEPLOYMENT.md, NEEDS_YOU.md.
 - Fixed, each reproduced by a failing test first: transactions aborted after 5 s on a remote database (`src/server/db.ts`; the seed now shares that client); live match times rendered in the server's time zone (`match-card.tsx`, `e2e/timezone.spec.ts`, with the E2E server now in UTC).
 - Config: functions pinned to `sin1`; `.gitignore` covers `.env*`; `npm audit fix` without majors (Next 15.5.31).
 - The double-elimination idempotence test took 4.1 s of its 5 s limit on the unchanged code and timed out under load; its limit is now 20 s, same assertions.

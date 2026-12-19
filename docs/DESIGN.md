@@ -42,6 +42,8 @@ PUT    /api/t/:slug/teams/order              (admin) reseed
 POST   /api/t/:slug/start                    (admin) generate fixtures
 PUT    /api/t/:slug/matches/:id/result       (admin) record or edit result
 PUT    /api/t/:slug/matches/:id/status       (admin) mark LIVE or back to SCHEDULED
+POST   /api/t/:slug/matches/:id/clear        (admin) remove a result entered by mistake
+PATCH  /api/t/:slug/teams/:id                (admin) { name } correct a name, at any time
 PUT    /api/t/:slug/matches/:id/forfeit      (admin) { teamId } forfeits; opponent wins by walkover
 POST   /api/t/:slug/schedule                 (admin) run auto-scheduler
 ```

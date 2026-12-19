@@ -27,14 +27,13 @@
 
 ## Dependencies policy
 
-Prefer few, well-known dependencies. Any new dependency needs a one-line justification in `PROGRESS.md`.
+Prefer few, well-known dependencies. Any new dependency needs a one-line justification in `docs/PROGRESS.md`.
 
 ## Folder structure
 
 ```
 tournament-manager/
 ├── CLAUDE.md
-├── PROGRESS.md
 ├── BLOCKERS.md
 ├── docs/
 ├── prisma/

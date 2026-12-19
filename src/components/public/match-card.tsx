@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
 import { isAutoDecided, slotText, type MatchInfo } from "@/lib/view-model";
 
@@ -44,7 +45,7 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
       })}
       {!compact && !finished && match.scheduledAt && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          <time dateTime={match.scheduledAt}>{formatTime(match.scheduledAt)}</time>
+          <KickOffTime iso={match.scheduledAt} />
           {venue && ` · ${venue}`}
         </p>
       )}
@@ -85,6 +86,18 @@ function StatusLabel({ match, walkover }: { match: PublicMatch; walkover: boolea
   }
   if (match.status === "FINISHED") return <span>FT</span>;
   return null;
+}
+
+const neverChanges = () => () => {};
+
+/** Kick-off in the viewer's time zone. Left blank by the server, which cannot know the zone. */
+function KickOffTime({ iso }: { iso: string }) {
+  const inBrowser = useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
+  return <time dateTime={iso}>{inBrowser ? formatTime(iso) : ""}</time>;
 }
 
 function formatTime(iso: string): string {

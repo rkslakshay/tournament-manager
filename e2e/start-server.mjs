@@ -11,6 +11,8 @@ const env = {
   RATE_LIMIT_CREATE_PER_HOUR: "1000",
   RATE_LIMIT_WRITES_PER_MINUTE: "10000",
   NEXT_TELEMETRY_DISABLED: "1",
+  // Like Vercel, so time-zone differences between server and viewer show up here.
+  TZ: "UTC",
 };
 
 rmSync("prisma/e2e.db", { force: true });

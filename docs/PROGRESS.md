@@ -4,7 +4,7 @@
 
 - **Built:** withdraw a team and let it back in; designer sentences, "Fix" marks and refitting to the real team count; size limit for requests.
 - **Audited:** 150 random designs in the normal test run (3,000 once); seven real competitions by match count; a season in each of 16 sports with a restart in the middle; diagram against played matches.
-- **Fixed:** replacing who plays in a match left how it was decided; one 2 MB request could use 800 MB of memory; a wrong entry was also reported as a wrong number of teams; crowded buttons when editing team names.
+- **Fixed:** replacing who plays in a match left how it was decided; one 2 MB request could use 800 MB of memory; a wrong entry was also reported as a wrong number of teams; the diagram called every team of a plate "stage winner"; crowded buttons when editing team names.
 - **Research:** 30 entries verified (17 before), 14 queued with the reason. Method and status: [RESEARCH_CATALOGUE.md](RESEARCH_CATALOGUE.md).
 - **Documentation** rewritten for custom formats. Results: [TEST_REPORT.md](TEST_REPORT.md).
 - **Known limits:** [TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md#not-supported). The beginner review of the designer was done by Claude in the running app, not by a real beginner.

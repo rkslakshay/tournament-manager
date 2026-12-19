@@ -84,7 +84,7 @@ and times for Swiss rounds after the first. Workarounds are in
 
 On this computer, with a real PostgreSQL 17 and the exact build command Vercel will run:
 
-- Unit and integration tests: 481 passed. Engine coverage 99.9% lines, 96.99% branches.
+- Unit and integration tests: 483 passed. Engine coverage 99.9% lines, 96.99% branches.
 - Server tests on PostgreSQL: 189 passed.
 - Browser tests: 38 passed (19 scenarios, desktop and mobile) on SQLite with a server set to UTC. An earlier
   version also passed its 16 on the PostgreSQL production build.

@@ -8,7 +8,7 @@ Vercel or Neon account.
 | Check                            | Command                                  | Result                                                                |
 | -------------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
 | Lint, types, production build    | `npm run lint`, `typecheck`, `build`     | Clean                                                                 |
-| Unit and integration             | `npm run test:cov`                       | 481 passed; engine 99.9% lines, 96.99% branches; all code 98.6% lines |
+| Unit and integration             | `npm run test:cov`                       | 483 passed; engine 99.9% lines, 96.99% branches; all code 98.6% lines |
 | Server on PostgreSQL 17          | `npm run test:pg` (`TEST_PG_PORT=25431`) | 189 passed                                                            |
 | Browser, SQLite production build | `npm run test:e2e`                       | 38 of 38 (19 scenarios, desktop and emulated Pixel 7)                 |
 | Accessibility                    | part of `test:e2e`                       | No axe-core violations on the pages it visits, light and dark         |

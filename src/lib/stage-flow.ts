@@ -215,7 +215,15 @@ function nextText(
   return [
     ...sentences,
     ...zones,
-    ...(ends ? [isMatch ? "The loser is out." : "The rest are out."] : []),
+    ...(ends
+      ? [
+          isMatch
+            ? "The loser is out."
+            : exits[0]?.to === null
+              ? "The rest finish here."
+              : "The rest are out.",
+        ]
+      : []),
   ];
 }
 
@@ -261,8 +269,16 @@ function rowsOf(
       const name = names.get(exit.to) ?? "";
       const text = exit.best === null ? name : `best ${exit.best} to ${name}`;
       rows.push({ ...range, text, to: exit.to, tone: "THROUGH" });
-    } else if (last && exit.first === 1) {
-      rows.push({ first: 1, last: 1, places: "1st", text: "Champion", to: null, tone: "WINNER" });
+    } else if (exit.first === 1 && (last || (!grouped && summary.exits.length === 1))) {
+      // The end of the tournament, or of a side stage such as a plate.
+      rows.push({
+        first: 1,
+        last: 1,
+        places: "1st",
+        text: last ? "Champion" : "Stage winner",
+        to: null,
+        tone: last ? "WINNER" : "OUT",
+      });
       if (exit.last > 1 && spec.zones.length === 0)
         rows.push({
           first: 2,
@@ -275,7 +291,7 @@ function rowsOf(
     } else if (spec.zones.length === 0) {
       rows.push({
         ...range,
-        text: exit.first === 1 ? "Stage winner" : grouped || summary.exits.length > 1 ? "Out" : "",
+        text: exit.first === 1 ? "Finish here" : "Out",
         to: null,
         tone: "OUT",
       });

@@ -121,6 +121,23 @@ describe("stageFlow", () => {
     expect(flow.nodes[4]?.rows[0]).toMatchObject({ text: "Champion", tone: "WINNER" });
   });
 
+  it("gives a side stage one winner, and never calls several places the winner", () => {
+    const rows = (d: Design, id: string) =>
+      stageFlow(d, 8)
+        .nodes.find((n) => n.id === id)
+        ?.rows.map((r) => `${r.places}: ${r.text}`);
+    const design = designFromTemplate("cup-and-plate", 8);
+    const plate = design.stages[1]?.id as string;
+    expect(rows(design, plate)).toEqual(["1st: Stage winner", "2 to 4: Final places"]);
+
+    // Without the cup nobody takes the top two of each pool.
+    const pools = design.stages[0]?.id as string;
+    expect(rows({ ...design, stages: design.stages.slice(0, 2) }, pools)).toEqual([
+      "1 to 2: Finish here",
+      "3 to 4: Plate",
+    ]);
+  });
+
   it("draws every template without boxes on top of each other", () => {
     for (const { id, typicalTeams } of DESIGN_TEMPLATES) {
       const flow = stageFlow(designFromTemplate(id, typicalTeams), typicalTeams);

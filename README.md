@@ -136,13 +136,13 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 481 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 483 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **481 unit and integration tests, 189 server tests on PostgreSQL 17 and
+Measured on the final code: **483 unit and integration tests, 189 server tests on PostgreSQL 17 and
 38 browser runs passing; engine coverage 99.9% of lines and 96.99% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 

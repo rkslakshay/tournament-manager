@@ -223,3 +223,11 @@ describe("rules of a match", () => {
     expect(walkoverScoreFor({ type: "SINGLE" }, fallback)).toBe(fallback);
   });
 });
+
+it("reports a wrong entry once, not the empty stage that follows from it", () => {
+  const { problems } = checkDesign(
+    design(groups({ groups: 2 }), knockout({ entries: [places("s1", 5, 6)] })),
+    8,
+  );
+  expect(problems.filter((p) => p.stage === "s2")).toHaveLength(1);
+});

@@ -41,7 +41,7 @@ async function shoot(
   browser,
   name,
   url,
-  { device, colorScheme = "light", tab, fullPage = true } = {},
+  { device, colorScheme = "light", tab, act, fullPage = true } = {},
 ) {
   const context = await browser.newContext({
     ...(device ?? { viewport: { width: 1280, height: 860 } }),
@@ -50,6 +50,7 @@ async function shoot(
   const page = await context.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   if (tab) await page.getByRole("tab", { name: tab }).click();
+  if (act) await act(page);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
   await context.close();
@@ -75,6 +76,52 @@ try {
   });
   await shoot(browser, "admin", server.adminUrls["demo-league"], { fullPage: false });
   await shoot(browser, "dark-mode", `${base}/t/demo-cup`, { colorScheme: "dark", tab: "Bracket" });
+  const phone = devices["Pixel 7"];
+  const league = server.adminUrls["demo-league"];
+  await shoot(browser, "home-mobile", `${base}/`, { device: phone, fullPage: false });
+  await shoot(browser, "admin-mobile", league, { device: phone, fullPage: false });
+  const openClear = async (page) => {
+    await page.getByRole("button", { name: /^Finished/ }).click();
+    await page.getByRole("button", { name: "Clear…" }).first().click();
+  };
+  await shoot(browser, "clear-result", league, { act: openClear, fullPage: false });
+  await shoot(browser, "clear-result-mobile", league, {
+    device: phone,
+    act: openClear,
+    fullPage: false,
+  });
+  const openNames = async (page) => {
+    await page.getByText("Edit team names").click();
+    await page.locator("details").evaluate((el) => el.scrollIntoView());
+  };
+  await shoot(browser, "team-names", league, { act: openNames, fullPage: false });
+  const pickTeam = (page) => page.getByLabel("Show").selectOption({ label: "Blue Sharks" });
+  await shoot(browser, "team-fixtures", `${base}/t/demo-league`, {
+    tab: "Fixtures",
+    act: pickTeam,
+    fullPage: false,
+  });
+  await shoot(browser, "team-fixtures-mobile", `${base}/t/demo-league`, {
+    device: phone,
+    tab: "Fixtures",
+    act: pickTeam,
+    fullPage: false,
+  });
+  await shoot(browser, "bracket-mobile", `${base}/t/demo-cup`, { device: phone, fullPage: false });
+  await shoot(browser, "create", `${base}/new`, {
+    act: async (page) => {
+      await page.getByLabel("Tournament name").fill("Summer Cup 2027");
+      await page.getByLabel("Sport").fill("Football");
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    },
+  });
+  // The admin link is opened first, so the home page remembers the tournament.
+  await shoot(browser, "your-tournaments", league, {
+    act: async (page) => {
+      await page.goto(`${base}/`);
+      await page.getByRole("heading", { name: "Your tournaments" }).waitFor();
+    },
+  });
   await browser.close();
 } catch (error) {
   console.error(error);

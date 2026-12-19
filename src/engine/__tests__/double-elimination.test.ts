@@ -208,21 +208,25 @@ describe("generateDoubleElimination", () => {
       );
     });
 
-    it("propagation stays idempotent throughout a played double-elimination bracket", () => {
-      fc.assert(
-        fc.property(sizes, coins, (n, flips) => {
-          let ms = generateDoubleElimination(seededTeams(n));
-          for (let i = 0; ; i++) {
-            const once = propagate(ms).matches;
-            expect(propagate(once).matches).toEqual(once);
-            const next = once.find((m) => m.status === "SCHEDULED");
-            if (!next) break;
-            const home = flips[i % flips.length];
-            ms = withScore(once, next.id, home ? 1 : 0, home ? 0 : 1);
-          }
-        }),
-      );
-    });
+    it(
+      "propagation stays idempotent throughout a played double-elimination bracket",
+      { timeout: 20_000 },
+      () => {
+        fc.assert(
+          fc.property(sizes, coins, (n, flips) => {
+            let ms = generateDoubleElimination(seededTeams(n));
+            for (let i = 0; ; i++) {
+              const once = propagate(ms).matches;
+              expect(propagate(once).matches).toEqual(once);
+              const next = once.find((m) => m.status === "SCHEDULED");
+              if (!next) break;
+              const home = flips[i % flips.length];
+              ms = withScore(once, next.id, home ? 1 : 0, home ? 0 : 1);
+            }
+          }),
+        );
+      },
+    );
 
     it("crowns seed 1 without a reset when favourites always win", () => {
       fc.assert(

@@ -152,14 +152,15 @@ and 96.3% of branches** (all code: 97.6% lines). Highlights:
 
 ## Other scripts
 
-| Command                | What it does                                                    |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm run db:migrate`   | Apply Prisma migrations in development                          |
-| `npm run db:seed`      | Create or replace the demo tournaments                          |
-| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one |
-| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)            |
-| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data            |
-| `npm run demo-gif`     | Re-record `docs/demo.gif`                                       |
+| Command                | What it does                                                      |
+| ---------------------- | ----------------------------------------------------------------- |
+| `npm run db:migrate`   | Apply Prisma migrations in development                            |
+| `npm run db:seed`      | Create or replace the demo tournaments                            |
+| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one   |
+| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)              |
+| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data              |
+| `npm run inspection`   | Photograph every page, desktop and phone, into `docs/inspection/` |
+| `npm run demo-gif`     | Re-record `docs/demo.gif`                                         |
 
 ## API
 

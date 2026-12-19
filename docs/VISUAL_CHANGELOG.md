@@ -31,6 +31,17 @@ Loading them again resets the demos and replaces their admin links.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
 
+## Milestone 9: visual inspection (2026-12-20)
+
+All pages, desktop and phone, with a step-by-step walkthrough: [INSPECTION.md](INSPECTION.md).
+
+| Screen       | Before                                   | Now                             |
+| ------------ | ---------------------------------------- | ------------------------------- |
+| Everywhere   | White on light green, hard to read       | Darker green                    |
+| Phone        | Buttons 28–38 px tall, small score boxes | At least 40 px, larger boxes    |
+| Clear result | "Result cleared", gone after 5 seconds   | Names the old score and stays   |
+| Admin        | No way to make a computer forget         | **Admin access on this device** |
+
 ## Milestone 8: match day (2026-12-20)
 
 **What changed and why**

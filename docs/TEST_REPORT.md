@@ -3,6 +3,23 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Milestone 9: visual inspection (2026-12-20)
+
+| Check                                 | Command                                  | Result                                                     |
+| ------------------------------------- | ---------------------------------------- | ---------------------------------------------------------- |
+| Lint, types                           | `npm run lint`, `npm run typecheck`      | Clean                                                      |
+| Unit and integration                  | `npm run test:cov`                       | 317 passed in 44 files; engine 99.9% lines, 96.3% branches |
+| Server on PostgreSQL 17               | `npm run test:pg` (`TEST_PG_PORT=25431`) | 136 passed                                                 |
+| Browser, SQLite production build      | `npm run test:e2e`                       | 26 of 26 (13 scenarios, desktop and emulated Pixel 7)      |
+| Abuse attempts over HTTP              | one-off script                           | See [INSPECTION](INSPECTION.md)                            |
+| Admin code in browser history         | one-off script, Chromium                 | Address bar clean, **history keeps the opened link**       |
+| Browser on PostgreSQL, GitHub Actions |                                          | **Not run** on this milestone                              |
+
+Changed on purpose: the messages after clearing and renaming are longer, and the reset dialog shows
+scores, so three browser assertions were updated. Tests that clear a result now send a version.
+
+On Windows, stop the app before `npm run test:pg`: it locks a file the tests must replace.
+
 ## Milestone 8: match day (2026-12-20)
 
 | Check                                     | Command                                  | Result                                                            |

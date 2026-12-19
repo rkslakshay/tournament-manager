@@ -1,12 +1,22 @@
 # Progress Log
 
+## Milestone 9: visual inspection (2026-12-20)
+
+- **Built:** `npm run inspection` (46 screenshots of one tournament from creation to standings); accessibility fixes; "Admin access on this device" (copy the link, remove it); undo details after clearing or renaming.
+- **Fixed:** button and text contrast, small phone controls, Enter confirming destructive dialogs, a wrong admin link replacing a good one, clearing without a version, the admin code entering the browser history through "Open admin page".
+- **Files:** `device-access.tsx`, `use-admin-token.ts`, `admin-app.tsx`, `results-panel.tsx`, `ui/*`, `api-schemas.ts`; `e2e/accessibility`, `e2e/device-access`, `scripts/capture-inspection.mjs`.
+- **Dependency:** `axe-core` (dev only), to check accessibility in the browser tests. ESLint already installed the same version.
+- **Findings, pictures, walkthrough:** [INSPECTION.md](INSPECTION.md). **Results:** [TEST_REPORT.md](TEST_REPORT.md).
+- **Known limits:** an exposed admin link can only be replaced by hand in the database; browser history keeps an opened admin link; no history of changes.
+- Not pushed, not deployed.
+
 ## Milestone 8: match day (2026-12-20)
 
 - **Built:** admin filters with court, time and progress; messages that stay in view; clear a result; rename a team at any time; one-team fixtures; "Your tournaments"; error page; example table on the home page.
 - **Fixed:** draws in Swiss matches were refused on the admin page (`allowsDraws` ignored SWISS).
 - **Files:** `services/results.ts`, `services/teams.ts`, routes `matches/[matchId]/clear` and `teams/[teamId]`; `results-panel`, `admin-app`, `team-names`, `my-tournaments`, `share-button`, `kick-off-time`, `fixtures-list`, `error.tsx`, home page; tests `clear-result`, `teams`, `routes`, `view-model`, `e2e/match-day`.
 - **Results:** [TEST_REPORT.md](TEST_REPORT.md). **Screenshots and walkthrough:** [VISUAL_CHANGELOG.md](VISUAL_CHANGELOG.md). **Reasons:** [DECISIONS.md](DECISIONS.md).
-- **Known limits:** Swiss rounds after the first have no court or time; a withdrawn team needs one forfeit per match; on a shared computer "Your tournaments" is visible to the next user; opening an admin link with a wrong code replaces the remembered one.
+- **Known limits:** Swiss rounds after the first have no court or time; a withdrawn team needs one forfeit per match; on a shared computer "Your tournaments" is visible to the next user; opening an admin link with a wrong code replaces the remembered one (fixed in milestone 9).
 - This log moved from the project root to `docs/`. No new dependencies.
 - Not pushed, not deployed.
 

@@ -108,6 +108,9 @@ async function journey(browser, base, brokenBase, device) {
     .getByRole("button", { name: "Rename" })
     .click();
   await page.getByRole("status").filter({ hasText: "Renamed" }).waitFor();
+  await button("Withdraw Green Eagles").click();
+  await shot("24-withdraw-team");
+  await button("Cancel").click();
   await button("Remove from this device").click();
   await shot("16-remove-from-device");
   await button("Cancel").click();
@@ -126,9 +129,28 @@ async function journey(browser, base, brokenBase, device) {
   await publicShot("18-fixtures-one-team");
   await viewer.goto(`${base}/t/demo-cup`, { waitUntil: "networkidle" });
   await publicShot("19-bracket");
+  await viewer.goto(`${base}/t/demo-premier-t20`, { waitUntil: "networkidle" });
+  await viewer.getByRole("tab", { name: "Format" }).click();
+  await publicShot("25-format-in-pictures-and-words");
   await viewer.goto(base, { waitUntil: "networkidle" });
   await viewer.getByRole("heading", { name: "Your tournaments" }).waitFor();
   await publicShot("20-your-tournaments");
+
+  // The designer
+  await viewer.goto(`${base}/new`);
+  await viewer.getByLabel("Tournament name").fill("Sunday Cup");
+  await viewer.getByLabel("Sport").fill("Football");
+  await viewer.getByRole("button", { name: "Next", exact: true }).click();
+  await viewer.getByRole("radio", { name: /Custom format/ }).check();
+  await viewer.screenshot({ path: `${OUT}/${device}/26-ready-made-formats.png`, fullPage: true });
+  await viewer.getByRole("button", { name: "Use Cup and plate" }).click();
+  await viewer.waitForTimeout(350);
+  await viewer.screenshot({ path: `${OUT}/${device}/27-designer.png`, fullPage: true });
+  await viewer.getByRole("button", { name: /^Cup/ }).click();
+  await viewer.getByLabel("To place").first().fill("6");
+  await viewer.waitForTimeout(350);
+  await viewer.screenshot({ path: `${OUT}/${device}/28-designer-problem.png`, fullPage: true });
+  console.log(`  ${device}/26 to 28`);
 
   // When something is wrong
   const stranger = await browser.newContext({ ...DEVICES[device], colorScheme: "light" });

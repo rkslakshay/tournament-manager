@@ -88,6 +88,7 @@ function NameRow({
   children: ReactNode;
 }) {
   const [name, setName] = useState(team.name);
+  const changed = name.trim() !== "" && name.trim() !== team.name;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -100,23 +101,23 @@ function NameRow({
 
   return (
     <li>
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+      <form onSubmit={submit} className="flex items-center gap-2">
         <TextInput
-          className="min-w-32 flex-1"
+          className="min-w-0 flex-1"
           aria-label={`New name for ${team.name}`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           required
         />
-        <Button
-          type="submit"
-          variant="secondary"
-          disabled={actions.busy || name.trim() === "" || name.trim() === team.name}
-        >
-          Rename
-        </Button>
-        {children}
+        {/* One button fits beside the name in the narrow column. */}
+        {changed || !children ? (
+          <Button type="submit" variant="secondary" disabled={actions.busy || !changed}>
+            Rename
+          </Button>
+        ) : (
+          children
+        )}
       </form>
     </li>
   );

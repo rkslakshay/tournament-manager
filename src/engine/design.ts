@@ -107,6 +107,7 @@ export function checkDesign(design: Design, teamCount: number): DesignCheck {
     if (summaries.has(spec.id)) problem("Two stages have the same id");
     if (spec.entries.length === 0) problem("Choose which teams play in this stage");
 
+    const before = problems.length;
     let entrants = 0;
     for (const entry of spec.entries) {
       if (entry.from === "SEEDS") {
@@ -155,7 +156,8 @@ export function checkDesign(design: Design, teamCount: number): DesignCheck {
       { length: groups },
       (_, g) => Math.floor(entrants / groups) + (g < entrants % groups ? 1 : 0),
     );
-    stageProblems(spec, entrants, groupSizes).forEach(problem);
+    // Wrong entries make every other number wrong too, so report only those first.
+    if (problems.length === before) stageProblems(spec, entrants, groupSizes).forEach(problem);
     summaries.set(spec.id, {
       id: spec.id,
       entrants,

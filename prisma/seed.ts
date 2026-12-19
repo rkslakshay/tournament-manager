@@ -2,11 +2,11 @@
  * `npm run db:seed`: creates the three demo tournaments linked from the landing page and prints
  * their admin links. Safe to re-run: earlier demo copies are replaced.
  */
-import { PrismaClient } from "@prisma/client";
+import { getDb } from "../src/server/db";
 import { seedDemo } from "../src/server/seed";
 
 async function main(): Promise<void> {
-  const db = new PrismaClient();
+  const db = getDb();
   try {
     const demos = await seedDemo(db);
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";

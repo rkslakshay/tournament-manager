@@ -164,7 +164,8 @@ current state. To load a backup file, create a new empty Neon project and run `p
 ## Lost or leaked admin link
 
 Only a fingerprint of each admin link is stored, so a lost link cannot be looked up, but as owner
-of the database you can replace it. This also makes the old link stop working.
+of the database you can replace it. (If you still have the link, use **Replace admin link…** on the
+admin page instead.) This also makes the old link stop working.
 
 1. Make a new secret code (stays on your computer):
 
@@ -182,7 +183,7 @@ of the database you can replace it. This also makes the old link stop working.
 
    The slug is the part after `/t/` in the public address. It must report exactly 1 row.
 
-3. The new admin link is `https://YOUR-SITE/t/YOUR-SLUG/admin?token=NEW-CODE`. Afterwards, delete
+3. The new admin link is `https://YOUR-SITE/t/YOUR-SLUG/admin#token=NEW-CODE`. Afterwards, delete
    the query from the SQL Editor's history.
 
 ## Reference

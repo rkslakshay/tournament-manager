@@ -14,6 +14,11 @@ import { PUT as resultRoute } from "@/app/api/t/[slug]/matches/[matchId]/result/
 import { POST as scheduleRoute } from "@/app/api/t/[slug]/schedule/route";
 import { PUT as forfeitRoute } from "@/app/api/t/[slug]/matches/[matchId]/forfeit/route";
 import { POST as clearRoute } from "@/app/api/t/[slug]/matches/[matchId]/clear/route";
+import {
+  GET as checkLinkRoute,
+  POST as prepareLinkRoute,
+  PUT as activateLinkRoute,
+} from "@/app/api/t/[slug]/admin-link/route";
 import { PUT as statusRoute } from "@/app/api/t/[slug]/matches/[matchId]/status/route";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
 import type { TestDb } from "@/server/__tests__/test-db";
@@ -32,6 +37,7 @@ const TESTED_ROUTES = [
   "t/[slug]/matches/[matchId]/forfeit/route.ts",
   "t/[slug]/matches/[matchId]/clear/route.ts",
   "t/[slug]/schedule/route.ts",
+  "t/[slug]/admin-link/route.ts",
   // Covered in events-route.test.ts.
   "t/[slug]/events/route.ts",
 ];
@@ -568,5 +574,54 @@ describe("POST /api/t/:slug/matches/:matchId/clear", () => {
     await resultRoute(request("PUT", { body: { homeScore: 1, awayScore: 0 }, token, ip }), params);
     const response = await clearRoute(request("POST", { body: {}, token, ip }), params);
     expect(await errorOf(response)).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("/api/t/:slug/admin-link", () => {
+  it("replaces the link: afterwards every admin route refuses the old code", async () => {
+    const { slug, adminToken: old, teams, view } = await started(["A", "B"]);
+    const at = ctx({ slug });
+    const match = ctx({ slug, matchId: view.stages[0]!.matches[0]!.id });
+    const prepared = await prepareLinkRoute(request("POST", { token: old, ip }), at);
+    expect(prepared.status).toBe(201);
+    expect(prepared.headers.get("cache-control")).toBe("no-store");
+    const { adminToken: token } = (await prepared.json()) as { adminToken: string };
+    expect((await checkLinkRoute(request("GET", { token, ip }), at)).status).toBe(401);
+    expect((await activateLinkRoute(request("PUT", { token, ip }), at)).status).toBe(204);
+    expect((await checkLinkRoute(request("GET", { token, ip }), at)).status).toBe(204);
+
+    const result = { homeScore: 1, awayScore: 0 };
+    const send = (method: string, body?: unknown) => request(method, { token: old, ip, body });
+    const attempts = [
+      checkLinkRoute(send("GET"), at),
+      prepareLinkRoute(send("POST"), at),
+      activateLinkRoute(send("PUT"), at),
+      addTeamsRoute(send("POST", { names: ["C"] }), at),
+      reorderRoute(send("PUT", { teamIds: teams.map((x) => x.id) }), at),
+      removeTeamRoute(send("DELETE"), ctx({ slug, teamId: teams[0]!.id })),
+      renameTeamRoute(send("PATCH", { name: "Z" }), ctx({ slug, teamId: teams[0]!.id })),
+      startRoute(send("POST"), at),
+      scheduleRoute(send("POST", {}), at),
+      resultRoute(send("PUT", result), match),
+      forfeitRoute(send("PUT", { teamId: teams[0]!.id }), match),
+      clearRoute(send("POST", { expectedVersion: 0 }), match),
+      statusRoute(send("PUT", { status: "LIVE" }), match),
+    ];
+    for (const response of await Promise.all(attempts))
+      expect(await errorOf(response)).toEqual({ status: 401, code: "UNAUTHORIZED" });
+    expect((await resultRoute(request("PUT", { token, ip, body: result }), match)).status).toBe(
+      200,
+    );
+  });
+
+  it("slows down guessing, also on activation", async () => {
+    const { slug } = await create();
+    const statuses: number[] = [];
+    for (let i = 0; i < 122; i++)
+      statuses.push(
+        (await activateLinkRoute(request("PUT", { token: `g${i}`, ip }), ctx({ slug }))).status,
+      );
+    expect(statuses[0]).toBe(401);
+    expect(statuses.at(-1)).toBe(429);
   });
 });

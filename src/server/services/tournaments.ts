@@ -76,6 +76,37 @@ export async function authorizeAdmin(
   return toTournamentRecord(row);
 }
 
+/**
+ * First half of replacing the admin link: make a new code without changing who has access. The
+ * organizer saves it, then proves it works with `activateAdminLink`. Returned once, stored hashed.
+ */
+export async function prepareAdminLink(db: Db, tournamentId: string): Promise<string> {
+  const token = generateAdminToken();
+  await db.tournament.update({
+    where: { id: tournamentId },
+    data: { pendingTokenHash: hashToken(token) },
+  });
+  return token;
+}
+
+/**
+ * Second half, authorized by the new code itself: every earlier code stops working at once.
+ * Safe to repeat, so a lost reply cannot lock the organizer out.
+ */
+export async function activateAdminLink(
+  db: Db,
+  slug: string,
+  token: string | null | undefined,
+): Promise<void> {
+  const pendingTokenHash = hashToken(token ?? "");
+  // One conditional write: of two racing replacements, only the latest prepared one matches.
+  const { count } = await db.tournament.updateMany({
+    where: { slug, pendingTokenHash },
+    data: { adminTokenHash: pendingTokenHash, pendingTokenHash: null },
+  });
+  if (count === 0) await authorizeAdmin(db, slug, token);
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }

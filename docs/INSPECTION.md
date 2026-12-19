@@ -114,8 +114,8 @@ Done now, at no cost:
 - **Open admin page** after creating no longer puts the code in the history.
 - A wrong or old admin link no longer overwrites a good one.
 
-**Recommended next: a "Replace admin link" button.** It makes a new code and stops every old one, so
-whatever was left in a history, chat or other computer becomes useless. Needs no accounts, service or
-money. Until it exists, an exposed link can only be replaced by hand in the database ([DEPLOYMENT](DEPLOYMENT.md)).
+**Since then: "Replace admin link…"** on the admin page makes a new code and stops every old one, so
+whatever was left in a history, chat or other computer becomes useless. The new link is shown and must be
+confirmed as saved before the old ones stop.
 
-**Until then:** on a computer that is not yours, use a guest or private window and close it afterwards.
+**Still good practice:** on a computer that is not yours, use a guest or private window and close it afterwards.

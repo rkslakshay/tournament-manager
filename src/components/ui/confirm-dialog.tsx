@@ -8,6 +8,7 @@ interface Props {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   tone?: "primary" | "danger";
   onConfirm: () => void;
   onCancel: () => void;
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  confirmDisabled,
   tone = "primary",
   onConfirm,
   onCancel,
@@ -55,7 +57,12 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel} autoFocus={tone === "danger"}>
             Cancel
           </Button>
-          <Button variant={tone} onClick={onConfirm} autoFocus={tone !== "danger"}>
+          <Button
+            variant={tone}
+            onClick={onConfirm}
+            disabled={confirmDisabled}
+            autoFocus={tone !== "danger"}
+          >
             {confirmLabel}
           </Button>
         </div>

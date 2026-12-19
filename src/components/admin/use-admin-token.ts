@@ -35,7 +35,7 @@ function readAdminToken(slug: string): string | null {
 }
 
 /**
- * The admin token for a tournament. A `?token=` from the admin link is moved into localStorage
+ * The admin token for a tournament. The code in the admin link is moved into localStorage
  * and removed from the address bar, so it does not linger in history or get shared by accident.
  * If this device already holds a different token, that one is kept until the new one has worked
  * (`confirm`), so a wrong link cannot lock the organizer out.
@@ -47,6 +47,8 @@ export function useAdminToken(slug: string): {
   confirm: () => void;
   /** The server refused the token. Returns true if this device had another one to go back to. */
   reject: () => boolean;
+  /** The admin link was replaced: use and remember the new token. */
+  replace: (token: string) => void;
   /** Remove the token from this device. */
   forget: () => void;
 } {
@@ -55,18 +57,26 @@ export function useAdminToken(slug: string): {
   const pathname = usePathname();
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const fromUrl = url.searchParams.get("token");
-    if (fromUrl) {
+    const read = () => {
+      const url = new URL(window.location.href);
+      // Links made before codes moved to the fragment carry `?token=`; they still work.
+      const fromUrl =
+        new URLSearchParams(url.hash.slice(1)).get("token") ?? url.searchParams.get("token");
+      if (!fromUrl) {
+        setToken((current) => current ?? readAdminToken(slug));
+        return;
+      }
       if (readAdminToken(slug) === null) saveAdminToken(slug, fromUrl);
       url.searchParams.delete("token");
       // Through the router: a raw history.replaceState here is undone when the App Router
       // records its own initial history entry after child effects have run.
       router.replace(`${pathname}${url.search}`, { scroll: false });
       setToken(fromUrl);
-      return;
-    }
-    setToken((current) => current ?? readAdminToken(slug));
+    };
+    read();
+    // Opening another link for the same page only changes the fragment; nothing reloads.
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
   }, [slug, router, pathname]);
 
   const confirm = useCallback(() => {
@@ -92,5 +102,13 @@ export function useAdminToken(slug: string): {
     return true;
   }, [slug, token, forget]);
 
-  return { token, confirm, reject, forget };
+  const replace = useCallback(
+    (next: string) => {
+      saveAdminToken(slug, next);
+      setToken(next);
+    },
+    [slug],
+  );
+
+  return { token, confirm, reject, replace, forget };
 }

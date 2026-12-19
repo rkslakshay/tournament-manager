@@ -57,7 +57,7 @@ describe("helpers", () => {
 
   it("builds the admin URL with an encoded token", () => {
     expect(adminUrl("https://x.test", "cup-1", "a+b/c")).toBe(
-      "https://x.test/t/cup-1/admin?token=a%2Bb%2Fc",
+      "https://x.test/t/cup-1/admin#token=a%2Bb%2Fc",
     );
   });
 });

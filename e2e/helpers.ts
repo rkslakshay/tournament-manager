@@ -17,5 +17,5 @@ export async function startedTournament(
     headers,
     data: { venues: ["Court 1"], startTime: "2027-01-10T04:30:00Z", slotMinutes: 30 },
   });
-  return { slug, adminUrl: `/t/${slug}/admin?token=${encodeURIComponent(adminToken)}` };
+  return { slug, adminUrl: `/t/${slug}/admin#token=${encodeURIComponent(adminToken)}` };
 }

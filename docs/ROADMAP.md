@@ -127,7 +127,7 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 8.5 "Your tournaments" on the home page (this device only); friendly error page
 - [x] 8.6 Fix: draws in Swiss matches could not be entered on the admin page
 - [x] 8.11 Visual inspection package, accessibility checks, forget a tournament on a shared computer
-- [ ] 8.12 "Replace admin link": a new code that stops every old one
+- [x] 8.12 "Replace admin link": a new code that stops every old one
 - [ ] 8.7 Deploy (needs the owner's accounts and approval to push)
 - [ ] 8.8 Run REAL_TOURNAMENT_TEST.md with real people on the live site
 - [ ] 8.9 Withdraw a team: forfeit all its remaining matches at once

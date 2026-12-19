@@ -14,7 +14,7 @@ async function main(): Promise<void> {
       console.log(`${demo.slug}`);
       console.log(`  public: ${site}/t/${demo.slug}`);
       console.log(
-        `  admin:  ${site}/t/${demo.slug}/admin?token=${encodeURIComponent(demo.adminToken)}`,
+        `  admin:  ${site}/t/${demo.slug}/admin#token=${encodeURIComponent(demo.adminToken)}`,
       );
     }
   } finally {

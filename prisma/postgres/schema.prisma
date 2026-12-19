@@ -15,17 +15,19 @@ datasource db {
 }
 
 model Tournament {
-  id             String   @id @default(cuid())
-  slug           String   @unique
-  name           String
-  sport          String
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  sport            String
   /// DRAFT | REGISTRATION | IN_PROGRESS | COMPLETED | ARCHIVED
-  status         String   @default("REGISTRATION")
-  adminTokenHash String
+  status           String   @default("REGISTRATION")
+  adminTokenHash   String
+  /// Hash of a prepared replacement code. It can do nothing but activate itself.
+  pendingTokenHash String?
   /// TournamentConfig (format, points, tiebreakers, ...), validated with zod.
-  config         Json
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  config           Json
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   teams  Team[]
   stages Stage[]

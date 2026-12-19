@@ -38,7 +38,7 @@ export interface AdminActions {
 
 export function AdminApp({ initialView }: { initialView: PublicView }) {
   const slug = initialView.tournament.slug;
-  const { token, confirm, reject, forget } = useAdminToken(slug);
+  const { token, confirm, reject, replace, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
   const { view, setView } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
@@ -67,13 +67,28 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           error.status,
           error.code,
           reject()
-            ? "That admin link is not valid. Switched back to the one saved on this device; please try again."
+            ? "That admin link is not valid. Using the one saved on this device instead."
             : "This admin link is not valid, or it was replaced. Open the newest one.",
         );
       }
     },
     [slug, token, confirm, reject],
   );
+
+  // Turn away a replaced link as soon as the page opens or is looked at again, not on first use.
+  useEffect(() => {
+    if (!token) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      api("admin-link").catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === "UNAUTHORIZED")
+          notify(error.message, "error");
+      });
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [token, api, notify]);
 
   const refresh = useCallback(async () => {
     setView(await apiFetch<PublicView>(`/api/t/${slug}`));
@@ -160,7 +175,13 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
             </>
           )}
           <TeamNames teams={view.teams} actions={actions} />
-          <DeviceAccess slug={slug} token={token} onForget={forget} />
+          <DeviceAccess
+            slug={slug}
+            token={token}
+            actions={actions}
+            onForget={forget}
+            onReplace={replace}
+          />
         </div>
       )}
     </div>

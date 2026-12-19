@@ -112,7 +112,10 @@ export function buildCreateRequest(
   return { ok: false, errors };
 }
 
-/** The organizer's private admin URL. */
+/**
+ * The organizer's private admin URL. The code is in the fragment, which browsers never send to a
+ * server, so it stays out of hosting logs and `Referer` headers.
+ */
 export function adminUrl(origin: string, slug: string, token: string): string {
-  return `${origin}/t/${slug}/admin?token=${encodeURIComponent(token)}`;
+  return `${origin}/t/${slug}/admin#token=${encodeURIComponent(token)}`;
 }

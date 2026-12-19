@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <header className="border-b border-slate-200 dark:border-slate-800">
+        <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
           <nav
             className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"
             aria-label="Main"
@@ -48,8 +48,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" className="flex-1">
           {children}
         </main>
-        <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          Podium runs tournaments of any shape, for free.
+        <footer className="border-t border-slate-200 dark:border-slate-800">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-600 dark:text-slate-300">
+            <p>Podium runs tournaments of any shape, for free.</p>
+            <p>
+              <a
+                href="https://github.com/rkslakshay/tournament-manager"
+                className="underline underline-offset-2 hover:text-accent-700 dark:hover:text-accent-500"
+              >
+                Source code
+              </a>
+            </p>
+          </div>
         </footer>
       </body>
     </html>

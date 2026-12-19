@@ -69,13 +69,13 @@ describe("checkDesign", () => {
       "seeds that do not exist",
       design(groups({ groups: 1, entries: [{ from: "SEEDS", first: 1, last: 20 }] })),
       8,
-      /seeds 1 to 20, but there are 8 teams/,
+      /numbers 1 to 20 of the team list, but there are 8 teams/,
     ],
     [
       "forgotten seeds",
       design(groups({ groups: 1, entries: [{ from: "SEEDS", first: 1, last: 5 }] })),
       8,
-      /No stage starts with seeds 6 to 8/,
+      /No stage takes number 6 to 8 of the team list/,
     ],
     [
       "a team in two stages",
@@ -84,7 +84,7 @@ describe("checkDesign", () => {
         knockout({ entries: [places("s1", 1, 2), { from: "SEEDS", first: 1, last: 1 }] }),
       ),
       8,
-      /More than one stage starts with 1/,
+      /More than one stage takes number 1 of the team list/,
     ],
     ["a later stage as origin", design(knockout(), groups()), 16, /must be played before/],
     [

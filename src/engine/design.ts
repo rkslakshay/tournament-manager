@@ -113,7 +113,7 @@ export function checkDesign(design: Design, teamCount: number): DesignCheck {
         const last = entry.last ?? teamCount;
         if (entry.first > last || last > teamCount) {
           problem(
-            `It starts with seeds ${entry.first} to ${entry.last ?? "the last"}, but there are ${count(teamCount, "team")}`,
+            `It starts with numbers ${entry.first} to ${entry.last ?? "the last"} of the team list, but there are ${count(teamCount, "team")}`,
           );
           continue;
         }
@@ -237,8 +237,13 @@ function overallProblems(
     range(seedUse.flatMap((uses, seed) => (seed > 0 && test(uses) ? [seed] : [])));
   const missing = seeds((uses) => uses === 0);
   const twice = seeds((uses) => uses > 1);
-  if (missing) problems.push({ stage: null, message: `No stage starts with seeds ${missing}` });
-  if (twice) problems.push({ stage: null, message: `More than one stage starts with ${twice}` });
+  if (missing)
+    problems.push({ stage: null, message: `No stage takes number ${missing} of the team list` });
+  if (twice)
+    problems.push({
+      stage: null,
+      message: `More than one stage takes number ${twice} of the team list`,
+    });
 
   if (last.kind === "LEAGUE" && last.groups > 1)
     problems.push({

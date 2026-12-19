@@ -1,36 +1,751 @@
 [
- {"name":"UEFA Champions League","edition":"2026/27 (Articles 17 and 18); draw procedure 2025/26","sources":["https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-17-Match-system-league-phase-Online?contentId=z80npkZwtB5MkmwVqnk6XA","https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-18-Equality-of-points-league-phase-Online","https://editorial.uefa.com/resources/029c-1e95e1cbbcd9-9ddb0c4f9a94-1000/ucl_league_phase_draw_procedure.pdf"],
-  "rules":["36 clubs in one table; each plays 8 different opponents, 4 at home and 4 away (Art. 17)","Win 3, draw 1 (Art. 17.03)","Places 1 to 8 reach the round of 16, 9 to 24 a play-off round, 25 to 36 are out (Art. 17.04)","Level on points: goal difference, goals, away goals, wins, away wins, opponents' points, opponents' goal difference, opponents' goals, disciplinary points, club coefficient (Art. 18)","Draw: four pots of nine by coefficient; two opponents from each pot; none from the same association and at most two from any other one (Art. 16)"]},
- {"name":"FIFA World Cup","edition":"2026","sources":["https://digitalhub.fifa.com/m/636f5c9c6f29771f/original/FWC2026_regulations_EN.pdf"],
-  "rules":["Twelve groups of four; win 3, draw 1 (Art. 12)","First and second in each group and the eight best third-placed teams reach a round of 32 (Art. 12.5)","The bracket is fixed in advance; a third-placed team can land in one of several named places (Art. 12.6)","Level in a group: points, goal difference and goals between the teams concerned, applied again to those still level; then overall goal difference, overall goals, conduct score, world ranking (Art. 13)","Best third-placed teams: points, goal difference, goals, conduct score, world ranking (Art. 13)","Level knockout matches: extra time of 2 x 15 minutes, then penalties (Art. 14)","A match for third place is played (Art. 12.10)"]},
- {"name":"NBA","edition":"2026-27","sources":["https://www.nba.com/standings","https://ak-static-int.nba.com/wp-content/uploads/sites/2/2017/06/NBA_Tiebreaker_Procedures.pdf"],
-  "rules":["Two teams level: head-to-head percentage, division winner, division record (same division), conference record, record against postseason teams in own and then the other conference, point differential","More than two: division winner, percentage among the tied teams, then as above","When a tie is only partly broken, the teams still level start again from the first criterion","A random drawing settles what remains"]},
- {"name":"Volleyball Nations League","edition":"2025 (version 3)","sources":["https://images.volleyballworld.com/image/upload/fl_attachment/fivb-prd/vj479j5phzm1gdotkzdr.pdf"],
-  "rules":["18 teams, 12 matches each, then the top eight in a knockout seeded 1 v 8, 2 v 7, 3 v 6, 4 v 5 (2.2 to 2.4)","Ranked by matches won, then points: 3 for 3-0 or 3-1, 2 for 3-2, 1 for 2-3, 0 otherwise (2.5)","Then set ratio, points ratio, matches between the tied teams, world ranking (2.5)","A forfeited match counts 0-3 (25-0 each set) and earns no points (2.5)"]},
- {"name":"FIVB events (general)","edition":"2026","sources":["https://www.fivb.com/wp-content/uploads/2024/06/FIVB-Event-Regulations-2026_27022026_clean.pdf"],
-  "rules":["Pools may be seeded directly or drawn from bowls; the serpentine (snake) system is used to spread seeds (Art. 7)"]},
- {"name":"BWF tournaments (general)","edition":"Statutes 5.1, 9 November 2024 (V6.0)","sources":["https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.1%20-%20General%20Competition%20Regulations%20-%209%20November%202024%20V6.0%20(1).pdf"],
-  "rules":["Seed 1 at the top and seed 2 at the bottom of the draw; 3 and 4 drawn to the other quarters, 5 to 8 to the other eighths, 9 to 16 to the other sixteenths (11.9, 11.11)","Wherever possible entries from one member do not meet in the first round (11.12)","Groups: matches won; two level, the winner of their match; three or more, games difference, then points difference, returning to head-to-head as soon as only two are level; then lots (16.2)","A player who cannot complete the group has all results deleted (16.2.5)"]},
- {"name":"Thomas Cup, Uber Cup","edition":"Statutes 5.2.1, 9 November 2024 (V5.0)","sources":["https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.2.1%20-%20Major%20Events%20Tournament%20Regulations%20Table%20-%209%20November%202024%20V5.0%20(1).pdf"],
-  "rules":["Final stage: sixteen teams in four groups of four, each group a round robin, then a knockout"]},
- {"name":"FIDE Swiss tournaments (general)","edition":"C.04.1 and C.04.2, in force from 1 February 2026","sources":["https://doc.fide.com/docs/DOC/2025_3FC/CM3-202517.pdf"],
-  "rules":["The number of rounds is declared beforehand; nobody meets the same opponent twice (C.04.1, 1 and 2)","With an odd number one participant gets a bye worth a win; nobody who had a bye or an unplayed win gets another (3 and 4)","Opponents are generally on the same score (5)","The initial order is by strength, such as rating (C.04.2, 2.2)"]},
- {"name":"FIDE team Swiss and tie-breaks","edition":"C.04.6 from 1 February 2026; chapter 07 as in force April to July 2024 (since replaced)","sources":["https://handbook.fide.com/chapter/SwissTeamPairingSystem202602","https://handbook.fide.com/chapter/TieBreakRegulations042024"],
-  "rules":["No rematches; one bye at most; the fewest and smallest score gaps between opponents (C.04.6, 2)","The organiser chooses an ordered list of tie-breaks; lots decide what remains (07, 4)"]},
- {"name":"ATP Finals","edition":"2026","sources":["https://www.nittoatpfinals.com/en/event/rules-and-format"],
-  "rules":["Eight players in two groups of four, then semi-finals and a final; group winners meet the other group's runner-up","Seed 1 in one group and 2 in the other; 3/4, 5/6 and 7/8 are drawn in pairs","Level: wins, matches played, head-to-head for two; for three, percentage of sets, percentage of games, ranking","Singles are best of three sets"]},
- {"name":"Davis Cup","edition":"2026","sources":["https://www.daviscup.com/en/about/format"],
-  "rules":["Two qualifying rounds lead to an eight-nation final event","A tie is best of three matches at one venue, best of five home and away","The champions start in the second qualifying round; the host has a place in the finals","Losers drop into the World Group play-offs, so nations move between levels"]},
- {"name":"Counter-Strike Major","edition":"Valve supplemental rulebook, read December 2026","sources":["https://github.com/ValveSoftware/counter-strike_rules_and_regs/blob/main/major-supplemental-rulebook.md"],
-  "rules":["32 teams over three 16-team Swiss stages; eight join at each of the later two, so stronger teams start later","Three wins advance, three losses eliminate; matches that decide either are best of three","Seeded by record, then opponents' records, then the initial seed","Top eight play a best-of-three knockout, 1 v 8, 4 v 5, 2 v 7, 3 v 6"]},
- {"name":"Pro Kabaddi League","edition":"Season 12","sources":["https://www.prokabaddi.com/about-prokabaddi","https://www.prokabaddi.com/standings"],
-  "rules":["12 teams, 18 matches each","Places 1 to 4 reach the play-offs; 5 to 8 contest play-ins for two more places","Win 2 points, loss 0 (the value of a tie is not stated on these pages)"]},
- {"name":"Major League Baseball postseason","edition":"2026","sources":["https://www.mlb.com/news/mlb-playoff-format-faq","https://www.mlb.com/news/mlb-playoff-tiebreaker-rules"],
-  "rules":["Six teams per league: three division winners and three wild cards; seeds 1 and 2 have a bye","Best of three, then five, then seven, then seven; 3 v 6 and 4 v 5 first; no reseeding","Ties are settled by records (head-to-head first), never by an extra game"]},
- {"name":"NHL","edition":"read December 2026","sources":["https://www.nhl.com/info/standings-info/playoff-format","https://www.nhl.com/info/standings-info/tie-breaking-procedure"],
-  "rules":["16 teams: three from each division and two wild cards per conference; every round best of seven","Level: fewer games played, regulation wins, wins without shootouts, all wins, points between the tied clubs, goal difference, goals"]},
- {"name":"NFL","edition":"read December 2026","sources":["https://www.nfl.com/standings/tie-breaking-procedures"],
-  "rules":["A tied game is half a win and half a loss","Division ties: head-to-head, division record, common games, conference record, strength of victory, strength of schedule, points rankings, net points, net touchdowns, coin toss","When three or more are level and one is separated, the rest start again from the first step"]},
- {"name":"Formula 1","edition":"beginner's guide, read December 2026 (not the sporting regulations)","sources":["https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-weekend.5RFZzGXNhEi9AEuMXwo987"],
-  "rules":["Grand Prix places 1 to 10 score 25, 18, 15, 12, 10, 8, 6, 4, 2, 1","Sprint places 1 to 8 score 8 down to 1"]}
+ {
+  "name": "UEFA Champions League",
+  "edition": "2026/27 (Articles 17 and 18); draw procedure 2025/26",
+  "sources": [
+   "https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-17-Match-system-league-phase-Online?contentId=z80npkZwtB5MkmwVqnk6XA",
+   "https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-18-Equality-of-points-league-phase-Online",
+   "https://editorial.uefa.com/resources/029c-1e95e1cbbcd9-9ddb0c4f9a94-1000/ucl_league_phase_draw_procedure.pdf"
+  ],
+  "rules": [
+   "36 clubs in one table; each plays 8 different opponents, 4 at home and 4 away (Art. 17)",
+   "Win 3, draw 1 (Art. 17.03)",
+   "Places 1 to 8 reach the round of 16, 9 to 24 a play-off round, 25 to 36 are out (Art. 17.04)",
+   "Level on points: goal difference, goals, away goals, wins, away wins, opponents' points, opponents' goal difference, opponents' goals, disciplinary points, club coefficient (Art. 18)",
+   "Draw: four pots of nine by coefficient; two opponents from each pot; none from the same association and at most two from any other one (Art. 16)"
+  ],
+  "sport": "Football",
+  "area": "Europe",
+  "level": "professional, continental",
+  "kind": "league phase, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Close: the Swiss stage pairs by results after each round, while UEFA draws all eight opponents beforehand. Away goals, coefficients and most later tie-breaks are missing."
+ },
+ {
+  "name": "FIFA World Cup",
+  "edition": "2026",
+  "sources": [
+   "https://digitalhub.fifa.com/m/636f5c9c6f29771f/original/FWC2026_regulations_EN.pdf"
+  ],
+  "rules": [
+   "Twelve groups of four; win 3, draw 1 (Art. 12)",
+   "First and second in each group and the eight best third-placed teams reach a round of 32 (Art. 12.5)",
+   "The bracket is fixed in advance; a third-placed team can land in one of several named places (Art. 12.6)",
+   "Level in a group: points, goal difference and goals between the teams concerned, applied again to those still level; then overall goal difference, overall goals, conduct score, world ranking (Art. 13)",
+   "Best third-placed teams: points, goal difference, goals, conduct score, world ranking (Art. 13)",
+   "Level knockout matches: extra time of 2 x 15 minutes, then penalties (Art. 14)",
+   "A match for third place is played (Art. 12.10)"
+  ],
+  "sport": "Football",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Shape yes, including the best third-placed teams. Conduct score and world ranking are not tie-breaks in Podium; use the team list order."
+ },
+ {
+  "name": "NBA",
+  "edition": "2026-27",
+  "sources": [
+   "https://www.nba.com/standings",
+   "https://ak-static-int.nba.com/wp-content/uploads/sites/2/2017/06/NBA_Tiebreaker_Procedures.pdf"
+  ],
+  "rules": [
+   "Two teams level: head-to-head percentage, division winner, division record (same division), conference record, record against postseason teams in own and then the other conference, point differential",
+   "More than two: division winner, percentage among the tied teams, then as above",
+   "When a tie is only partly broken, the teams still level start again from the first criterion",
+   "A random drawing settles what remains"
+  ],
+  "sport": "Basketball",
+  "area": "North America",
+  "level": "professional",
+  "kind": "league",
+  "read": "regulations",
+  "checked": [
+   "tie-breaks"
+  ],
+  "podium": "No: divisions, conferences and records against parts of the league are not modelled."
+ },
+ {
+  "name": "Volleyball Nations League",
+  "edition": "2025 (version 3)",
+  "sources": [
+   "https://images.volleyballworld.com/image/upload/fl_attachment/fivb-prd/vj479j5phzm1gdotkzdr.pdf"
+  ],
+  "rules": [
+   "18 teams, 12 matches each, then the top eight in a knockout seeded 1 v 8, 2 v 7, 3 v 6, 4 v 5 (2.2 to 2.4)",
+   "Ranked by matches won, then points: 3 for 3-0 or 3-1, 2 for 3-2, 1 for 2-3, 0 otherwise (2.5)",
+   "Then set ratio, points ratio, matches between the tied teams, world ranking (2.5)",
+   "A forfeited match counts 0-3 (25-0 each set) and earns no points (2.5)"
+  ],
+  "sport": "Volleyball",
+  "area": "World",
+  "level": "international",
+  "kind": "league phase, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Close: matches won, the 3-2-1-0 points and set ratio exist; the fixed twelve-match calendar does not."
+ },
+ {
+  "name": "FIVB events (general)",
+  "edition": "2026",
+  "sources": [
+   "https://www.fivb.com/wp-content/uploads/2024/06/FIVB-Event-Regulations-2026_27022026_clean.pdf"
+  ],
+  "rules": [
+   "Pools may be seeded directly or drawn from bowls; the serpentine (snake) system is used to spread seeds (Art. 7)"
+  ],
+  "sport": "Volleyball",
+  "area": "World",
+  "level": "international",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "seeding"
+  ],
+  "podium": "Yes: snake seeding and pots."
+ },
+ {
+  "name": "BWF tournaments (general)",
+  "edition": "Statutes 5.1, 9 November 2024 (V6.0)",
+  "sources": [
+   "https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.1%20-%20General%20Competition%20Regulations%20-%209%20November%202024%20V6.0%20(1).pdf"
+  ],
+  "rules": [
+   "Seed 1 at the top and seed 2 at the bottom of the draw; 3 and 4 drawn to the other quarters, 5 to 8 to the other eighths, 9 to 16 to the other sixteenths (11.9, 11.11)",
+   "Wherever possible entries from one member do not meet in the first round (11.12)",
+   "Groups: matches won; two level, the winner of their match; three or more, games difference, then points difference, returning to head-to-head as soon as only two are level; then lots (16.2)",
+   "A player who cannot complete the group has all results deleted (16.2.5)"
+  ],
+  "sport": "Badminton",
+  "area": "World",
+  "level": "international",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "seeding",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Seeding and best of three yes. A withdrawn player's results are not deleted."
+ },
+ {
+  "name": "Thomas Cup, Uber Cup",
+  "edition": "Statutes 5.2.1, 9 November 2024 (V5.0)",
+  "sources": [
+   "https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.2.1%20-%20Major%20Events%20Tournament%20Regulations%20Table%20-%209%20November%202024%20V5.0%20(1).pdf"
+  ],
+  "rules": [
+   "Final stage: sixteen teams in four groups of four, each group a round robin, then a knockout"
+  ],
+  "sport": "Badminton",
+  "area": "World",
+  "level": "international teams",
+  "kind": "groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format"
+  ],
+  "podium": "Shape yes."
+ },
+ {
+  "name": "FIDE Swiss tournaments (general)",
+  "edition": "C.04.1 and C.04.2, in force from 1 February 2026",
+  "sources": [
+   "https://doc.fide.com/docs/DOC/2025_3FC/CM3-202517.pdf"
+  ],
+  "rules": [
+   "The number of rounds is declared beforehand; nobody meets the same opponent twice (C.04.1, 1 and 2)",
+   "With an odd number one participant gets a bye worth a win; nobody who had a bye or an unplayed win gets another (3 and 4)",
+   "Opponents are generally on the same score (5)",
+   "The initial order is by strength, such as rating (C.04.2, 2.2)"
+  ],
+  "sport": "Chess",
+  "area": "World",
+  "level": "all levels",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding"
+  ],
+  "podium": "Rounds, byes and no rematches yes. Colour rules no."
+ },
+ {
+  "name": "FIDE team Swiss and tie-breaks",
+  "edition": "C.04.6 from 1 February 2026; chapter 07 as in force April to July 2024 (since replaced)",
+  "sources": [
+   "https://handbook.fide.com/chapter/SwissTeamPairingSystem202602",
+   "https://handbook.fide.com/chapter/TieBreakRegulations042024"
+  ],
+  "rules": [
+   "No rematches; one bye at most; the fewest and smallest score gaps between opponents (C.04.6, 2)",
+   "The organiser chooses an ordered list of tie-breaks; lots decide what remains (07, 4)"
+  ],
+  "sport": "Chess",
+  "area": "World",
+  "level": "all levels",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "tie-breaks"
+  ],
+  "podium": "Buchholz yes; the choice between many tie-breaks no."
+ },
+ {
+  "name": "ATP Finals",
+  "edition": "2026",
+  "sources": [
+   "https://www.nittoatpfinals.com/en/event/rules-and-format"
+  ],
+  "rules": [
+   "Eight players in two groups of four, then semi-finals and a final; group winners meet the other group's runner-up",
+   "Seed 1 in one group and 2 in the other; 3/4, 5/6 and 7/8 are drawn in pairs",
+   "Level: wins, matches played, head-to-head for two; for three, percentage of sets, percentage of games, ranking",
+   "Singles are best of three sets"
+  ],
+  "sport": "Tennis",
+  "area": "World",
+  "level": "professional",
+  "kind": "groups, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Shape and best of three yes; tie-breaks by percentage of sets partly."
+ },
+ {
+  "name": "Davis Cup",
+  "edition": "2026",
+  "sources": [
+   "https://www.daviscup.com/en/about/format"
+  ],
+  "rules": [
+   "Two qualifying rounds lead to an eight-nation final event",
+   "A tie is best of three matches at one venue, best of five home and away",
+   "The champions start in the second qualifying round; the host has a place in the finals",
+   "Losers drop into the World Group play-offs, so nations move between levels"
+  ],
+  "sport": "Tennis",
+  "area": "World",
+  "level": "international teams",
+  "kind": "qualification, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "advancement"
+  ],
+  "podium": "Single event only: moving between levels from year to year is not modelled."
+ },
+ {
+  "name": "Counter-Strike Major",
+  "edition": "Valve supplemental rulebook, read December 2026",
+  "sources": [
+   "https://github.com/ValveSoftware/counter-strike_rules_and_regs/blob/main/major-supplemental-rulebook.md"
+  ],
+  "rules": [
+   "32 teams over three 16-team Swiss stages; eight join at each of the later two, so stronger teams start later",
+   "Three wins advance, three losses eliminate; matches that decide either are best of three",
+   "Seeded by record, then opponents' records, then the initial seed",
+   "Top eight play a best-of-three knockout, 1 v 8, 4 v 5, 2 v 7, 3 v 6"
+  ],
+  "sport": "Esports",
+  "area": "World",
+  "level": "professional",
+  "kind": "Swiss, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Close: Podium's Swiss gives every team the same number of rounds instead of stopping at three wins or losses."
+ },
+ {
+  "name": "Pro Kabaddi League",
+  "edition": "Season 12",
+  "sources": [
+   "https://www.prokabaddi.com/about-prokabaddi",
+   "https://www.prokabaddi.com/standings"
+  ],
+  "rules": [
+   "12 teams, 18 matches each",
+   "Places 1 to 4 reach the play-offs; 5 to 8 contest play-ins for two more places",
+   "Win 2 points, loss 0 (the value of a tie is not stated on these pages)"
+  ],
+  "sport": "Kabaddi",
+  "area": "Asia",
+  "level": "professional",
+  "kind": "league, play-offs",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "advancement"
+  ],
+  "podium": "Shape partly: the 18-match calendar is not a full round robin."
+ },
+ {
+  "name": "Major League Baseball postseason",
+  "edition": "2026",
+  "sources": [
+   "https://www.mlb.com/news/mlb-playoff-format-faq",
+   "https://www.mlb.com/news/mlb-playoff-tiebreaker-rules"
+  ],
+  "rules": [
+   "Six teams per league: three division winners and three wild cards; seeds 1 and 2 have a bye",
+   "Best of three, then five, then seven, then seven; 3 v 6 and 4 v 5 first; no reseeding",
+   "Ties are settled by records (head-to-head first), never by an extra game"
+  ],
+  "sport": "Baseball",
+  "area": "North America",
+  "level": "professional",
+  "kind": "knockout series",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "One league's bracket yes, with one series length per stage."
+ },
+ {
+  "name": "NHL",
+  "edition": "read December 2026",
+  "sources": [
+   "https://www.nhl.com/info/standings-info/playoff-format",
+   "https://www.nhl.com/info/standings-info/tie-breaking-procedure"
+  ],
+  "rules": [
+   "16 teams: three from each division and two wild cards per conference; every round best of seven",
+   "Level: fewer games played, regulation wins, wins without shootouts, all wins, points between the tied clubs, goal difference, goals"
+  ],
+  "sport": "Ice hockey",
+  "area": "North America",
+  "level": "professional",
+  "kind": "league, knockout series",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Best-of-seven rounds yes; divisions with wild cards no."
+ },
+ {
+  "name": "NFL",
+  "edition": "read December 2026",
+  "sources": [
+   "https://www.nfl.com/standings/tie-breaking-procedures"
+  ],
+  "rules": [
+   "A tied game is half a win and half a loss",
+   "Division ties: head-to-head, division record, common games, conference record, strength of victory, strength of schedule, points rankings, net points, net touchdowns, coin toss",
+   "When three or more are level and one is separated, the rest start again from the first step"
+  ],
+  "sport": "American football",
+  "area": "North America",
+  "level": "professional",
+  "kind": "league",
+  "read": "organiser page",
+  "checked": [
+   "tie-breaks"
+  ],
+  "podium": "No: divisions and strength of schedule are not modelled."
+ },
+ {
+  "name": "Formula 1",
+  "edition": "beginner's guide, read December 2026 (not the sporting regulations)",
+  "sources": [
+   "https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-weekend.5RFZzGXNhEi9AEuMXwo987"
+  ],
+  "rules": [
+   "Grand Prix places 1 to 10 score 25, 18, 15, 12, 10, 8, 6, 4, 2, 1",
+   "Sprint places 1 to 8 score 8 down to 1"
+  ],
+  "sport": "Motorsport",
+  "area": "World",
+  "level": "professional",
+  "kind": "points by finishing place",
+  "read": "organiser page",
+  "checked": [
+   "points"
+  ],
+  "podium": "No: Podium only knows matches between two sides."
+ },
+ {
+  "name": "ICC Men's T20 World Cup",
+  "edition": "2026 playing conditions (clause 16.10)",
+  "sources": [
+   "https://images.icc-cricket.com/image/upload/prd/yyt7m8uh9c1uehrbvuwb.pdf"
+  ],
+  "rules": [
+   "20 teams in four groups of five, two seeded teams in each; top two to the Super Eights (16.10.1)",
+   "Super Eights: two groups of four starting from zero points; a seeded team keeps its place in the next stage wherever it finished, and a qualifier who was not seeded takes over the place of the seed who went out (16.10.1, 16.10.2)",
+   "Semi-finals are first of one group against second of the other (16.10.2)",
+   "Win 2; tie, no result or abandoned 1; loss or forfeit 0 (16.10.3)",
+   "Level: number of wins, net run rate, the match between them, then the ranking on a fixed date (16.10.4)",
+   "A tied knockout match goes to a Super Over; if a semi-final cannot be finished the team that won its group goes through; an unfinished final is shared (16.10.5, 16.10.6)",
+   "A side that refuses to play is charged its full 20 overs in the run rate (16.10.7)"
+  ],
+  "sport": "Cricket",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Shape yes, tested. Net run rate, matches without a result, places fixed in advance and a shared title no."
+ },
+ {
+  "name": "FIH Hockey World Cup",
+  "edition": "Tournament Regulations, July 2026 (Article 13, Appendices 2 and 3)",
+  "sources": [
+   "https://www.fih.hockey/static-assets/pdf/fih_hockey_world_cup_tournament_regulations_july_2026.pdf"
+  ],
+  "rules": [
+   "16 teams in four pools of four, one from each ranking band, drawn (Appendix 2, 1.1)",
+   "Second round: the top two of pools A and D form one pool, of B and C another; the lower halves do the same, and the match already played between two teams counts again (Appendix 2, 3)",
+   "The top two of each upper pool play semi-finals; every other place is played off (Appendix 2, 4)",
+   "Win 3, draw 1; level: matches won, goal difference, goals, results between the teams, field goals, then a shoot-out (Appendix 3)",
+   "A team that withdraws in the pools is removed and the table is recalculated; later it loses its remaining matches (13.1, 13.2)"
+  ],
+  "sport": "Field hockey",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Close: carrying over the match already played exists, but not choosing which pools are combined, nor play-offs for every place."
+ },
+ {
+  "name": "World Curling Championships",
+  "edition": "Competition Formats and Qualification Criteria, August 2026",
+  "sources": [
+   "https://worldcurling.org/wp-content/uploads/2026/08/Competition-Formats-and-Qualification-criteria.pdf"
+  ],
+  "rules": [
+   "18 teams in two groups, seeded by world ranking; each group is a round robin",
+   "Top three of each go through: the winners wait in the semi-finals while second plays the other group's third",
+   "Losing semi-finalists play for bronze; the bottom two of each group go down to the qualifier",
+   "The order of tie-breaks is in another document that could not be opened"
+  ],
+  "sport": "Curling",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, knockout, promotion and relegation",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement"
+  ],
+  "podium": "Shape yes, tested, with byes for group winners. Draw shot distances as a tie-break no."
+ },
+ {
+  "name": "EHF Champions League Men",
+  "edition": "2026/27 playing system",
+  "sources": [
+   "https://ehfcl.eurohandball.com/media/slheayap/ehfcl_men_ps2627.pdf"
+  ],
+  "rules": [
+   "24 teams in six groups of four; first and second go on and carry their results into a main round of two groups of six",
+   "Top four of each reach the quarter-finals (4 v 1 and 3 v 2 across groups), then a final weekend of four teams",
+   "Third and fourth of a first-round group, and fifth of the main round, continue in the European League",
+   "Points and tie-breaks are not in this document"
+  ],
+  "sport": "Handball",
+  "area": "Europe",
+  "level": "professional, continental",
+  "kind": "groups, groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement"
+  ],
+  "podium": "Close: results between qualified teams can be carried over, but teams cannot move into another competition."
+ },
+ {
+  "name": "EHF European League Men",
+  "edition": "2026/27 regulations (sections 8 to 10, 68)",
+  "sources": [
+   "https://www.eurohandball.com/media/uizhof2s/regulations-ehf-european-league-men-2026_27.pdf"
+  ],
+  "rules": [
+   "Eight groups of four, home and away; no two teams of one country in a group (8.1, 9.1)",
+   "Play-offs, last 16 and quarter-finals over two legs; a final weekend of single matches with a match for third place (9.2 to 9.5)",
+   "Win 2, draw 1; level after the group: points between the teams, goal difference between them (goals too when three are level), then all matches, then lots (10.2)",
+   "During the group phase the table uses overall goal difference only (10.2)",
+   "Two legs level on points: goal difference, then penalty throws, without extra time (10.3)",
+   "A withdrawal counts as 0-10 and no points (68)"
+  ],
+  "sport": "Handball",
+  "area": "Europe",
+  "level": "professional, continental",
+  "kind": "groups, two-legged knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Yes for the shape, country protection, tie-breaks and walkovers, except teams joining from another competition."
+ },
+ {
+  "name": "All-Ireland Senior Football Championship",
+  "edition": "2026 (Sam Maguire Cup)",
+  "sources": [
+   "https://www.gaa.ie/api/images/image/upload/prd/fxgg3dymid1bbh5dyd2z.pdf",
+   "https://www.gaa.ie/article/format-for-2026-all-ireland-sfc-and-tailteann-cup"
+  ],
+  "rules": [
+   "16 counties: the provincial finalists at home against the eight next best of the National League",
+   "Round 1 winners meet in 2A and losers in 2B; 2B losers are out, 2A losers get a last chance against 2B winners in round 3",
+   "Winners of 2A meet winners of round 3 in the quarter-finals",
+   "Every draw avoids a repeat of a provincial final and, where possible, of an earlier round",
+   "A drawn final is replayed"
+  ],
+  "sport": "Gaelic football",
+  "area": "Europe",
+  "level": "amateur, national",
+  "kind": "knockout with a second chance",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement"
+  ],
+  "podium": "Shape yes, tested. Draws that avoid repeat pairings and replays no."
+ },
+ {
+  "name": "Scottish Premiership",
+  "edition": "SPFL Rules, 26 June 2025 (C16, C17, C35 to C38)",
+  "sources": [
+   "https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf",
+   "https://spfl.co.uk/news/202526-post-split-fixtures-qa"
+  ],
+  "rules": [
+   "12 clubs play each other three times; after 33 matches the top six and bottom six play once more among themselves, and no club can leave its half (C16, C17)",
+   "Win 3, draw 1 (C35)",
+   "Level: goal difference, goals, points between the clubs, goal difference between them (C36)",
+   "If that decides a title, the split, promotion, relegation or a place elsewhere: one deciding match at a neutral ground (C37)"
+  ],
+  "sport": "Football",
+  "area": "Europe",
+  "level": "professional, national",
+  "kind": "split league",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Yes, tested, including points kept after the split. A deciding match has to be added by hand outside the app."
+ },
+ {
+  "name": "Scottish League Cup",
+  "edition": "SPFL Rules, 26 June 2025 (Annex 2, 4.5 to 4.18)",
+  "sources": [
+   "https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf"
+  ],
+  "rules": [
+   "40 clubs in eight seeded groups of five; everyone plays four matches",
+   "Win 3; a draw is 1 each, and a penalty shoot-out gives its winner one more point (4.10, 4.11)",
+   "Level: goal difference, goals, away goals, wins, away wins, points between them, lots (4.12)",
+   "Eight winners and the three best runners-up join the five clubs that play in Europe (4.14)",
+   "Second round: those five and the three best winners are drawn against the rest (4.15)"
+  ],
+  "sport": "Football",
+  "area": "Europe",
+  "level": "professional, national",
+  "kind": "groups, knockout, late entry",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Shape yes, tested, with late entry and best runners-up. The shoot-out point can be entered as a narrow win; away goals as a table tie-break no."
+ },
+ {
+  "name": "Copa do Brasil",
+  "edition": "Regulamento Específico 2026 (Articles 10 to 22)",
+  "sources": [
+   "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf",
+   "https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro/serie-a/cbf-divulga-tabela-basica-plano-geral-de-acoes-e-regulamento-especifico-da-copa-do-brasil-2026"
+  ],
+  "rules": [
+   "126 clubs, nine phases; the 28 lowest ranked start, 74 join in phase 2, 4 in phase 3 and 20 in phase 5 (Art. 10 to 17)",
+   "Phase 1 pairs the better-ranked half with the other half; later phases are drawn (Art. 13 to 20)",
+   "Phases 1 to 4 and the final are one match, level scores go to penalties; phases 5 to 8 are two legs on points, goal difference, then penalties (Art. 12, 22)"
+  ],
+  "sport": "Football",
+  "area": "South America",
+  "level": "professional, national",
+  "kind": "knockout, late entry",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Yes, tested with all 126 clubs, late entry, and two legs before a single final. New draws between phases no: the bracket is fixed when a stage begins."
+ },
+ {
+  "name": "ITTF group competitions (general)",
+  "edition": "Regulations 3.7.5.1 to 3.7.5.4, as reprinted by Table Tennis England, July 2026 (Annex B)",
+  "sources": [
+   "https://www.tabletennisengland.co.uk/content/uploads/2026/08/A-Regulated-Competitions-14.07.26.pdf"
+  ],
+  "rules": [
+   "Win 2, loss in a played match 1, loss in an unplayed or unfinished match 0",
+   "Level: only the matches between those players count: match points, then the ratio of wins to losses in matches, games and points",
+   "Once one player is placed, their matches are left out and the rest are compared again; then lots"
+  ],
+  "sport": "Table tennis",
+  "area": "World",
+  "level": "all levels",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Points and head-to-head yes. Ratios limited to the level players, and 0 points only for an unplayed match, no."
+ },
+ {
+  "name": "USTA League (National Championships)",
+  "edition": "2026 National Regulations (2.01C, 2.03H, 2.03L)",
+  "sources": [
+   "https://www.usta.com/content/dam/usta/sections/eastern/article/2026-pdfs/nationalregulations26.pdf"
+  ],
+  "rules": [
+   "Local leagues play at least one full round robin; levels can be split into flights whose winners play off (2.01C)",
+   "Level teams: individual matches won, the match between them if one beat all the others, fewest sets lost, fewest games lost, share of games won (2.03H)",
+   "Sections may use another order below national level (2.03H)",
+   "A team that defaults a whole match is out, and its earlier results are void (2.03L)"
+  ],
+  "sport": "Tennis",
+  "area": "North America",
+  "level": "amateur",
+  "kind": "league, play-offs",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Shape yes. Team matches made of several individual matches, and deleting a withdrawn team's results, no."
+ },
+ {
+  "name": "Rugby World Cup",
+  "edition": "2027",
+  "sources": [
+   "https://www.world.rugby/news/1019814/the-new-mens-rugby-world-cup-draw-format-explained?lang=en",
+   "https://www.world.rugby/news/1017765/rugby-world-cup-2027-all-you-need-to-know-about-the-draw-format-pools-and-dates?lang=en"
+  ],
+  "rules": [
+   "24 teams in six pools of four, drawn from four ranking bands",
+   "Top two and the four best third-placed teams reach a round of 16; winners of pools A to D meet a third-placed team",
+   "Best thirds: points, points difference, points scored, tries, then the ranking (the two pages word this differently; the later one is used)",
+   "Points for a match, and what happens on withdrawal, are not on these pages"
+  ],
+  "sport": "Rugby union",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Shape yes, tested, with pots and best thirds. Bonus points for tries no."
+ },
+ {
+  "name": "AFL finals",
+  "edition": "2026, first year of the wildcard round",
+  "sources": [
+   "https://www.afl.com.au/news/1589531/what-is-wildcard-round-and-how-does-it-work-rankings-system-explained-finals-history-and-more",
+   "https://www.afl.com.au/news/1451972/biggest-finals-shake-up-in-25-years-as-wildcard-round-introduced"
+  ],
+  "rules": [
+   "Places 1 to 6 wait while 7 plays 10 and 8 plays 9",
+   "Then 1 v 4 and 2 v 3, where the loser gets another match, and 5 and 6 each play a wildcard winner, the lower-placed one going to 5",
+   "Ladder points and tie-breaks are not on these pages"
+  ],
+  "sport": "Australian rules",
+  "area": "Oceania",
+  "level": "professional",
+  "kind": "finals with a second chance",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement"
+  ],
+  "podium": "Can be built from stages. Choosing opponents by their original rank is done by the seeding of each stage."
+ },
+ {
+  "name": "Indian Premier League",
+  "edition": "2026, as described by the Rajasthan Royals",
+  "sources": [
+   "https://www.rajasthanroyals.com/latest-news/ipl-2026-format-indian-premier-league-cricket-new"
+  ],
+  "rules": [
+   "10 teams, 14 matches each: once against four teams and twice against the other five",
+   "Win 2, no result 1; level on points: net run rate",
+   "First plays second for the final; the loser meets the winner of third against fourth"
+  ],
+  "sport": "Cricket",
+  "area": "Asia",
+  "level": "professional",
+  "kind": "league, play-offs",
+  "read": "participant page",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Play-offs yes (the template League with a second chance). The uneven calendar and net run rate no."
+ }
 ]

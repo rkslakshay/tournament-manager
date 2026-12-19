@@ -7,6 +7,7 @@ export type ErrorCode =
   | "CONFIRMATION_REQUIRED"
   | "EDIT_BLOCKED"
   | "VERSION_CONFLICT"
+  | "TOO_LARGE"
   | "RATE_LIMITED"
   | "INTERNAL";
 
@@ -19,6 +20,7 @@ const STATUS: Record<ErrorCode, number> = {
   CONFIRMATION_REQUIRED: 409,
   EDIT_BLOCKED: 409,
   VERSION_CONFLICT: 409,
+  TOO_LARGE: 413,
   RATE_LIMITED: 429,
   INTERNAL: 500,
 };

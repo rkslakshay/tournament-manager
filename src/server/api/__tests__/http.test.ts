@@ -7,6 +7,35 @@ import { ServiceError } from "@/server/errors";
 const post = (body: string, headers: Record<string, string> = {}) =>
   new Request("http://test/api", { method: "POST", body, headers });
 
+describe("request size", () => {
+  const anything = z.object({ names: z.array(z.string()) });
+
+  it("refuses an oversized body before validating it", async () => {
+    const huge = JSON.stringify({ names: Array(50_000).fill(1) });
+    await expect(parseBody(post(huge), anything)).rejects.toMatchObject({
+      code: "TOO_LARGE",
+      status: 413,
+    });
+  });
+
+  it("does not trust the Content-Length header", async () => {
+    const request = post(JSON.stringify({ names: ["x".repeat(200_000)] }), {
+      "Content-Length": "10",
+    });
+    await expect(parseBody(request, anything)).rejects.toMatchObject({ code: "TOO_LARGE" });
+  });
+
+  it("accepts the longest team list, and letters split between chunks", async () => {
+    const teams = Array.from({ length: 128 }, (_, i) => ({
+      name: `${i}`.padEnd(60, "ह"),
+      region: "ह".repeat(40),
+      rating: 100_000,
+    }));
+    const parsed = await parseBody(post(JSON.stringify({ names: teams })), addTeamsBody);
+    expect(JSON.stringify(parsed)).toContain(teams.at(-1)!.name);
+  });
+});
+
 describe("errorResponse", () => {
   it("maps service errors to their status and the standard body", async () => {
     const res = errorResponse(

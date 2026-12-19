@@ -25,14 +25,41 @@ export function errorResponse(error: unknown): Response {
   return json<ApiErrorBody>({ error: { code: "INTERNAL", message: "Something went wrong" } }, 500);
 }
 
-/** Read and validate a JSON body. Malformed JSON and schema failures become VALIDATION errors. */
+/** The longest real request, 128 teams with regions in any script, is about half of this. */
+const MAX_BODY_BYTES = 100_000;
+
+/** The body as text, refused as soon as it grows past the limit, whatever its headers claim. */
+async function readText(request: Request): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw new ServiceError("TOO_LARGE", "The request is too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/**
+ * Read and validate a JSON body. Malformed JSON and schema failures become VALIDATION errors.
+ * The size limit matters: zod 3 records one problem per list item, so a long list of wrong values
+ * can use up the server's memory (GHSA-mrhx-c7xc-m3w5).
+ */
 export async function parseBody<Output, Input>(
   request: Request,
   schema: ZodType<Output, ZodTypeDef, Input>,
 ): Promise<Output> {
+  const text = await readText(request);
   let raw: unknown;
   try {
-    raw = await request.json();
+    raw = JSON.parse(text);
   } catch {
     throw new ServiceError("VALIDATION", "Request body must be valid JSON");
   }

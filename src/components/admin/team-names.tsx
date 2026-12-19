@@ -13,7 +13,7 @@ export function TeamNames({ teams, actions }: { teams: PublicTeam[]; actions: Ad
   return (
     <Card>
       <details>
-        <summary className="cursor-pointer text-lg font-semibold">Edit team names</summary>
+        <summary className="cursor-pointer py-2 text-lg font-semibold">Edit team names</summary>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Fix a spelling mistake at any time. Results and fixtures stay the same.
         </p>
@@ -34,7 +34,8 @@ function NameRow({ team, actions }: { team: PublicTeam; actions: AdminActions })
     event.preventDefault();
     void actions.run(
       () => actions.api(`teams/${team.id}`, { method: "PATCH", body: { name } }),
-      `Renamed to ${name.trim()}`,
+      `Renamed ${team.name} to ${name.trim()}`,
+      "keep",
     );
   }
 

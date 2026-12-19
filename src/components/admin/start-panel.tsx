@@ -52,7 +52,7 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
       </div>
 
       {!enoughTeams ? (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Add at least {MIN_TEAMS} teams to see the fixtures.
         </p>
       ) : !preview.ok ? (

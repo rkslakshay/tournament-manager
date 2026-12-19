@@ -157,7 +157,9 @@ function Upcoming({ view }: { view: PublicView }) {
         <ol className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
           {view.teams.map((t) => (
             <li key={t.id}>
-              <span className="inline-block w-8 tabular-nums text-slate-500">{t.seed}.</span>
+              <span className="inline-block w-8 tabular-nums text-slate-500 dark:text-slate-400">
+                {t.seed}.
+              </span>
               {t.name}
             </li>
           ))}

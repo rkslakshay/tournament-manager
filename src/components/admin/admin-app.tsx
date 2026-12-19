@@ -8,6 +8,7 @@ import { useLiveView } from "@/components/use-live-view";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 import { FORMAT_LABELS } from "@/lib/tournament-config";
+import { DeviceAccess } from "./device-access";
 import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
 import { StartPanel } from "./start-panel";
@@ -15,6 +16,8 @@ import { TeamManager } from "./team-manager";
 import { TeamNames } from "./team-names";
 import { useAdminToken } from "./use-admin-token";
 
+/** "success" fades after a few seconds; "keep" (it says how to undo) and "error" stay. */
+type Tone = "success" | "keep" | "error";
 type ApiOptions = { method?: string; body?: unknown };
 
 /** Helpers shared by the admin panels. */
@@ -26,27 +29,26 @@ export interface AdminActions {
    * Run a write, then refresh the view. Shows `success` or the API error message.
    * Returns false when it failed.
    */
-  run: (write: () => Promise<unknown>, success: string) => Promise<boolean>;
+  run: (write: () => Promise<unknown>, success: string, tone?: Tone) => Promise<boolean>;
   setView: (view: PublicView) => void;
   /** Reload the view from the server. */
   refresh: () => Promise<void>;
-  notify: (message: string, tone?: "success" | "error") => void;
+  notify: (message: string, tone?: Tone) => void;
 }
 
 export function AdminApp({ initialView }: { initialView: PublicView }) {
   const slug = initialView.tournament.slug;
-  const { token, forget } = useAdminToken(slug);
+  const { token, confirm, reject, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
   const { view, setView } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
+  const [message, setMessage] = useState<{ text: string; tone: Tone } | null>(null);
 
   const notify = useCallback(
-    (text: string, tone: "success" | "error" = "success") => setMessage({ text, tone }),
+    (text: string, tone: Tone = "success") => setMessage({ text, tone }),
     [],
   );
 
-  // Confirmations fade; errors stay until dismissed or replaced.
   useEffect(() => {
     if (message?.tone !== "success") return;
     const timer = setTimeout(() => setMessage(null), 5_000);
@@ -54,9 +56,23 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   }, [message]);
 
   const api = useCallback(
-    <T,>(path: string, options: ApiOptions = {}) =>
-      apiFetch<T>(`/api/t/${slug}/${path}`, { ...options, token }),
-    [slug, token],
+    async <T,>(path: string, options: ApiOptions = {}) => {
+      try {
+        const result = await apiFetch<T>(`/api/t/${slug}/${path}`, { ...options, token });
+        confirm();
+        return result;
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== "UNAUTHORIZED") throw error;
+        throw new ApiError(
+          error.status,
+          error.code,
+          reject()
+            ? "That admin link is not valid. Switched back to the one saved on this device; please try again."
+            : "This admin link is not valid, or it was replaced. Open the newest one.",
+        );
+      }
+    },
+    [slug, token, confirm, reject],
   );
 
   const refresh = useCallback(async () => {
@@ -64,15 +80,14 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   }, [slug, setView]);
 
   const run = useCallback(
-    async (write: () => Promise<unknown>, success: string) => {
+    async (write: () => Promise<unknown>, success: string, tone: Tone = "success") => {
       setBusy(true);
       try {
         await write();
         await refresh();
-        notify(success);
+        notify(success, tone);
         return true;
       } catch (error) {
-        if (error instanceof ApiError && error.code === "UNAUTHORIZED") forget();
         notify(
           error instanceof ApiError ? error.message : "Something went wrong. Try again.",
           "error",
@@ -82,7 +97,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         setBusy(false);
       }
     },
-    [refresh, notify, forget],
+    [refresh, notify],
   );
 
   const actions: AdminActions = { busy, api, run, setView, refresh, notify };
@@ -119,7 +134,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               type="button"
               aria-label="Dismiss message"
               onClick={() => setMessage(null)}
-              className="shrink-0 rounded px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10"
+              className="shrink-0 -my-1 size-10 rounded hover:bg-black/10 dark:hover:bg-white/10"
             >
               ✕
             </button>
@@ -145,6 +160,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
             </>
           )}
           <TeamNames teams={view.teams} actions={actions} />
+          <DeviceAccess slug={slug} token={token} onForget={forget} />
         </div>
       )}
     </div>

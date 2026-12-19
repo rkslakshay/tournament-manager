@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href="/new"
-              className="rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700"
+              className="rounded-md bg-accent-700 px-3 py-2.5 text-sm sm:py-1.5 font-medium text-white hover:bg-accent-900"
             >
               Create tournament
             </Link>

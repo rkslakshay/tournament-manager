@@ -73,6 +73,22 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
     }))
     .filter(({ rounds }) => rounds.length > 0);
 
+  /** "Lions 2–1 Sharks", plus anything needed to enter the same result again. */
+  const scoreLine = (m: PublicMatch) => {
+    const [home, away] = [slotText(view, index, m, "home"), slotText(view, index, m, "away")];
+    if (m.homeScore === null) return `${home} vs ${away}`;
+    const winner = m.winnerTeamId === m.homeTeamId ? home : away;
+    const how =
+      m.decidedBy === "PENALTIES"
+        ? ` (${winner} won on penalties)`
+        : m.decidedBy === "EXTRA_TIME"
+          ? " (after extra time)"
+          : m.decidedBy === "WALKOVER"
+            ? ` (${winner} won by walkover)`
+            : "";
+    return `${home} ${m.homeScore}–${m.awayScore} ${away}${how}`;
+  };
+
   async function toggleLive(match: PublicMatch) {
     const live = match.status === "LIVE";
     await actions.run(
@@ -113,13 +129,16 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
         },
       );
       actions.setView(res.view);
-      const done = {
-        result: "Result saved",
-        forfeit: "Walkover recorded",
-        clear: "Result cleared",
-      }[kind];
       const reset = res.resetMatchIds.length;
-      actions.notify(reset > 0 ? `${done}. ${reset} later result(s) were reset.` : done);
+      const also = reset > 0 ? `. ${reset} later result(s) were reset.` : "";
+      if (kind === "clear") {
+        actions.notify(
+          `Cleared ${scoreLine(match)}. To undo, enter it again${also || "."}`,
+          "keep",
+        );
+      } else {
+        actions.notify(`${kind === "forfeit" ? "Walkover recorded" : "Result saved"}${also}`);
+      }
     } catch (error) {
       actions.setView(before);
       if (error instanceof ApiError && error.code === "CONFIRMATION_REQUIRED") {
@@ -201,7 +220,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
       <ConfirmDialog
         open={pending !== null}
         title="Reset later results?"
-        confirmLabel="Save and reset"
+        confirmLabel={pending?.submission.kind === "clear" ? "Clear and reset" : "Save and reset"}
         tone="danger"
         onCancel={() => setPending(null)}
         onConfirm={() => {
@@ -212,7 +231,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
       >
         <p>
           This changes who advanced, so these matches were played by the wrong teams and their
-          results will be cleared:
+          results will be cleared. Note down any you need:
         </p>
         <ul className="mt-2 list-disc pl-5">
           {pending?.invalidated.map((id) => {
@@ -220,7 +239,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
             return (
               <li key={id}>
                 {info
-                  ? `${info.roundName === info.label ? info.roundName : `${info.roundName} (${info.label})`}: ${slotText(view, index, info.match, "home")} vs ${slotText(view, index, info.match, "away")}`
+                  ? `${info.roundName === info.label ? info.roundName : `${info.roundName} (${info.label})`}: ${scoreLine(info.match)}`
                   : id}
               </li>
             );
@@ -242,9 +261,8 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
       >
         {clearing && (
           <p>
-            {slotText(view, index, clearing, "home")} {clearing.homeScore}–{clearing.awayScore}{" "}
-            {slotText(view, index, clearing, "away")} will go back to &ldquo;To play&rdquo;, and
-            standings and brackets will update.
+            {scoreLine(clearing)} will go back to &ldquo;To play&rdquo;, and standings and brackets
+            will update.
           </p>
         )}
       </ConfirmDialog>
@@ -406,7 +424,7 @@ function ResultRow({
                 type="button"
                 onClick={onToggleLive}
                 disabled={saving}
-                className="rounded px-2 py-2 font-medium text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800"
+                className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800"
               >
                 {match.status === "LIVE" ? "End live" : "Mark live"}
               </button>
@@ -415,7 +433,7 @@ function ResultRow({
               type="button"
               onClick={onForfeit}
               disabled={saving}
-              className="rounded px-2 py-2 font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Forfeit…
             </button>
@@ -424,7 +442,7 @@ function ResultRow({
                 type="button"
                 onClick={onClear}
                 disabled={saving}
-                className="rounded px-2 py-2 font-medium text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-800"
+                className="min-h-10 rounded px-2 font-medium sm:min-h-8 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-800"
               >
                 Clear…
               </button>
@@ -444,7 +462,7 @@ function ResultRow({
           max={999}
           value={home}
           onChange={(e) => setHome(e.target.value)}
-          className="h-9 w-12 rounded-md border border-slate-300 bg-white text-center tabular-nums dark:border-slate-700 dark:bg-slate-900"
+          className="h-11 w-14 rounded-md border border-slate-300 bg-white text-center text-base tabular-nums sm:h-9 sm:w-12 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
         />
         <span aria-hidden>–</span>
         <input
@@ -455,7 +473,7 @@ function ResultRow({
           max={999}
           value={away}
           onChange={(e) => setAway(e.target.value)}
-          className="h-9 w-12 rounded-md border border-slate-300 bg-white text-center tabular-nums dark:border-slate-700 dark:bg-slate-900"
+          className="h-11 w-14 rounded-md border border-slate-300 bg-white text-center text-base tabular-nums sm:h-9 sm:w-12 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
         />
         <span
           className={`truncate ${done && match.winnerTeamId === match.awayTeamId ? "font-bold" : ""}`}
@@ -478,7 +496,7 @@ function ResultRow({
               <select
                 value={decidedBy}
                 onChange={(e) => setDecidedBy(e.target.value as PlayedDecision)}
-                className="h-7 rounded border border-slate-300 bg-white px-1 dark:border-slate-700 dark:bg-slate-900"
+                className="h-10 rounded border border-slate-300 bg-white px-1 text-base sm:h-7 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
               >
                 <option value="REGULAR">Regular time</option>
                 <option value="EXTRA_TIME">Extra time</option>
@@ -491,7 +509,7 @@ function ResultRow({
                 <select
                   value={penaltyWinner}
                   onChange={(e) => setPenaltyWinner(e.target.value)}
-                  className="h-7 rounded border border-slate-300 bg-white px-1 dark:border-slate-700 dark:bg-slate-900"
+                  className="h-10 rounded border border-slate-300 bg-white px-1 text-base sm:h-7 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
                 >
                   <option value="">Choose…</option>
                   <option value={match.homeTeamId ?? ""}>{homeName}</option>

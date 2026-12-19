@@ -69,7 +69,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
               aria-controls={`${baseId}-panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${selected ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
+              className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${selected ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
             >
               {tab.label}
             </button>

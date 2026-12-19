@@ -17,7 +17,7 @@ export function FixturesList({
 }) {
   if (view.stages.length === 0) {
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-500 dark:text-slate-400">
         Fixtures appear once the organizer starts the tournament.
       </p>
     );

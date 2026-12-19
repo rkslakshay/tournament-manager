@@ -43,6 +43,11 @@ async function enterResult(
 
 test("organizer runs a knockout from creation to champion, viewers see it", async ({ page }) => {
   const adminUrl = await createTournament(page, "E2E Cup", /Single elimination/);
+  // This browser already remembers the code; putting it in the link would leave it in the history.
+  await expect(page.getByRole("link", { name: "Open admin page" })).toHaveAttribute(
+    "href",
+    /\/admin$/,
+  );
   await page.goto(adminUrl);
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { name: "E2E Cup" })).toBeVisible();
@@ -80,7 +85,7 @@ async function enterResultExpectingConfirmation(page: Page) {
   await form.getByLabel("Eagles score").fill("1");
   await form.getByRole("button", { name: "Update" }).click();
   const dialog = page.getByRole("dialog", { name: "Reset later results?" });
-  await expect(dialog).toContainText("Lions vs Wolves");
+  await expect(dialog).toContainText("Lions 1–0 Wolves");
   await dialog.getByRole("button", { name: "Save and reset" }).click();
   await expect(page.getByRole("status")).toHaveText("Result saved. 1 later result(s) were reset.");
   // The final is open again, so it has left the finished list.

@@ -1,24 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-
-/** A started tournament, created through the API. */
-async function startedTournament(
-  request: APIRequestContext,
-  config: Record<string, unknown>,
-  names: string[],
-) {
-  const created = await request.post("/api/tournaments", {
-    data: { name: "Match Day Cup", sport: "Football", config },
-  });
-  const { slug, adminToken } = (await created.json()) as { slug: string; adminToken: string };
-  const headers = { authorization: `Bearer ${adminToken}` };
-  await request.post(`/api/t/${slug}/teams`, { headers, data: { names } });
-  expect((await request.post(`/api/t/${slug}/start`, { headers })).ok()).toBe(true);
-  await request.post(`/api/t/${slug}/schedule`, {
-    headers,
-    data: { venues: ["Court 1"], startTime: "2027-01-10T04:30:00Z", slotMinutes: 30 },
-  });
-  return { slug, adminUrl: `/t/${slug}/admin?token=${encodeURIComponent(adminToken)}` };
-}
+import { expect, test } from "@playwright/test";
+import { startedTournament } from "./helpers";
 
 test("organizer finds the next match, and fixes a wrong result and a wrong name", async ({
   page,
@@ -48,8 +29,14 @@ test("organizer finds the next match, and fixes a wrong result and a wrong name"
   // Wrong match: clear it, after a confirmation.
   await page.getByRole("button", { name: "Finished (1)" }).click();
   await page.getByRole("button", { name: "Clear…" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Clear result" }).click();
-  await expect(page.getByRole("status")).toHaveText("Result cleared");
+  const dialog = page.getByRole("dialog", { name: "Clear this result?" });
+  // Pressing Enter by reflex must not destroy anything.
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Clear result" }).click();
+  // The message keeps the old score, so a mistaken clear can be undone by typing it again.
+  await expect(page.getByRole("status")).toHaveText(
+    /Cleared (Loins 9–0 Sharks|Sharks 0–9 Loins)\. To undo, enter it again\./,
+  );
   await expect(page.getByText("0 of 3 matches played")).toBeVisible();
   await page.getByRole("button", { name: "To play (3)" }).click();
   await expect(form.getByLabel("Loins score")).toHaveValue("");
@@ -59,7 +46,7 @@ test("organizer finds the next match, and fixes a wrong result and a wrong name"
   const row = page.getByRole("listitem").filter({ has: page.getByLabel("New name for Loins") });
   await row.getByRole("textbox").fill("Lions");
   await row.getByRole("button", { name: "Rename" }).click();
-  await expect(page.getByRole("status")).toHaveText("Renamed to Lions");
+  await expect(page.getByRole("status")).toHaveText("Renamed Loins to Lions");
 
   // A player looks up only their own matches.
   await page.goto(`/t/${slug}`);
@@ -89,4 +76,24 @@ test("a Swiss game can end in a draw", async ({ page, request }) => {
   await form.getByLabel("Bob score").fill("1");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Result saved");
+});
+
+test("clearing a shoot-out keeps who won it, so it can be entered again", async ({
+  page,
+  request,
+}) => {
+  const { adminUrl } = await startedTournament(request, { format: "SINGLE_ELIM" }, [
+    "Ants",
+    "Bees",
+  ]);
+  await page.goto(adminUrl);
+  await page.getByLabel("Ants score").fill("1");
+  await page.getByLabel("Bees score").fill("1");
+  await page.getByLabel("Decided in").selectOption("PENALTIES");
+  await page.getByLabel("Shoot-out winner").selectOption({ label: "Bees" });
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: /^Finished/ }).click();
+  await page.getByRole("button", { name: "Clear…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear result" }).click();
+  await expect(page.getByRole("status")).toContainText("(Bees won on penalties)");
 });

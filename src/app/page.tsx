@@ -53,7 +53,7 @@ export default function HomePage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/new"
-              className="rounded-md bg-accent-600 px-5 py-3 font-semibold text-white hover:bg-accent-700"
+              className="rounded-md bg-accent-700 px-5 py-3 font-semibold text-white hover:bg-accent-900"
             >
               Create a tournament
             </Link>

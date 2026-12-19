@@ -82,7 +82,7 @@ export function TeamManager({ teams, actions }: Props) {
           Seed 1 is the strongest. Drag, or use the arrow buttons, to reorder.
         </p>
         {teams.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No teams yet.</p>
+          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">No teams yet.</p>
         ) : (
           <ol
             className="mt-3 divide-y divide-slate-200 dark:divide-slate-800"
@@ -100,7 +100,7 @@ export function TeamManager({ teams, actions }: Props) {
                 <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
                   ⋮⋮
                 </span>
-                <span className="w-8 text-right text-sm tabular-nums text-slate-500">
+                <span className="w-8 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
                   {team.seed}
                 </span>
                 <span className="flex-1 truncate font-medium">{team.name}</span>

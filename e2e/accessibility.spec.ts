@@ -1,0 +1,97 @@
+import { createRequire } from "node:module";
+import { expect, test, type Page } from "@playwright/test";
+import { startedTournament } from "./helpers";
+
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+
+/** WCAG 2.x A and AA problems axe-core can detect, as readable lines. */
+async function violations(page: Page): Promise<string[]> {
+  await page.addScriptTag({ path: axePath });
+  return page.evaluate(async () => {
+    // Colours are wrong halfway through a hover or focus transition.
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished.catch(() => {})),
+    );
+    const { axe } = window as unknown as { axe: typeof import("axe-core") };
+    const { violations } = await axe.run(document, {
+      runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+    });
+    return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 160)}`));
+  });
+}
+
+/** Controls that are too small for a thumb, and fields that make iPhones zoom in. */
+async function phoneProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "main button, main select, main input, main summary",
+      ),
+    ]
+      .filter((el) => el.offsetParent !== null && (el as HTMLInputElement).type !== "radio")
+      .flatMap((el) => {
+        const name = `${el.tagName} ${el.ariaLabel ?? el.textContent?.trim().slice(0, 30)}`;
+        const height = el.getBoundingClientRect().height;
+        const checkbox = (el as HTMLInputElement).type === "checkbox";
+        const zooms =
+          /INPUT|SELECT/.test(el.tagName) && parseFloat(getComputedStyle(el).fontSize) < 16;
+        return [
+          ...(height < 40 && !checkbox ? [`${name}: ${height}px tall`] : []),
+          ...(zooms && !checkbox ? [`${name}: text under 16px`] : []),
+        ];
+      }),
+  );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`pages pass the automated accessibility checks (${colorScheme})`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    // Three teams: one bye, one open match, and a final waiting for a winner.
+    const { slug, adminUrl } = await startedTournament(request, { format: "SINGLE_ELIM" }, [
+      "Ants",
+      "Bees",
+      "Cats",
+    ]);
+    const found: Record<string, string[]> = {};
+    const check = async (name: string) => {
+      const problems = await violations(page);
+      if (testInfo.project.name === "mobile") problems.push(...(await phoneProblems(page)));
+      if (problems.length > 0) found[name] = problems;
+    };
+
+    await page.goto("/");
+    await check("home");
+    await page.goto("/new");
+    await check("create: basics");
+    await page.getByLabel("Tournament name").fill("A11y Cup");
+    await page.getByLabel("Sport").fill("Chess");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await check("create: format");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await check("create: review");
+    await page.goto(adminUrl);
+    await page.getByText("Edit team names").click();
+    await check("admin");
+    const form = page.getByRole("form", { name: /Bees vs Cats|Cats vs Bees/ });
+    await form.getByLabel("Bees score").fill("2");
+    await form.getByLabel("Cats score").fill("1");
+    await form.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: /^Finished/ }).click();
+    await check("admin: finished, with a message");
+    await page.getByRole("button", { name: "Clear…" }).click();
+    await check("admin: confirmation");
+    await page.goto(`/t/${slug}`);
+    await check("public: bracket");
+    await page.getByRole("tab", { name: "Fixtures" }).click();
+    await check("public: fixtures");
+    await page.goto("/t/does-not-exist");
+    await check("not found");
+    expect(found).toEqual({});
+  });
+}

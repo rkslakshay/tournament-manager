@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { saveAdminToken } from "@/components/admin/use-admin-token";
+import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
@@ -91,7 +91,7 @@ export function CreateWizard() {
           <li
             key={label}
             aria-current={i === step ? "step" : undefined}
-            className={`flex-1 border-t-4 pt-2 ${i <= step ? "border-accent-600 font-semibold" : "border-slate-200 text-slate-500 dark:border-slate-700"}`}
+            className={`flex-1 border-t-4 pt-2 ${i <= step ? "border-accent-600 font-semibold" : "border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400"}`}
           >
             {i + 1}. {label}
           </li>
@@ -285,20 +285,20 @@ export function CreateWizard() {
 
         {step === 2 && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt className="text-slate-500">Name</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Name</dt>
             <dd className="font-medium">{form.name}</dd>
-            <dt className="text-slate-500">Sport</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Sport</dt>
             <dd>{form.sport}</dd>
-            <dt className="text-slate-500">Format</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Format</dt>
             <dd>{FORMAT_LABELS[form.format]}</dd>
-            <dt className="text-slate-500">Forfeits</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Forfeits</dt>
             <dd>
               Walkover counts as {defaultWalkoverScore(form.sport).winner}–
               {defaultWalkoverScore(form.sport).loser}
             </dd>
             {usesLeagueRules(form.format) && (
               <>
-                <dt className="text-slate-500">Points</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Points</dt>
                 <dd>
                   {form.pointsForWin} / {form.pointsForDraw} / {form.pointsForLoss} (win / draw /
                   loss)
@@ -312,7 +312,7 @@ export function CreateWizard() {
             )}
             {form.format === "GROUP_KNOCKOUT" && (
               <>
-                <dt className="text-slate-500">Groups</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Groups</dt>
                 <dd>
                   {form.groups} groups, top {form.advancePerGroup} advance
                 </dd>
@@ -426,8 +426,9 @@ function Created({ slug, url }: { slug: string; url: string }) {
       </div>
       <div className="flex flex-wrap gap-3">
         <Link
-          href={url.slice(url.indexOf("/t/"))}
-          className="rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700"
+          // Without the code when this browser has it already: links end up in the history.
+          href={managedSlugs().includes(slug) ? `/t/${slug}/admin` : url.slice(url.indexOf("/t/"))}
+          className="rounded-md bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-900"
         >
           Open admin page
         </Link>

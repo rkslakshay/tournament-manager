@@ -34,7 +34,7 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
         return (
           <div key={i} className="flex items-center justify-between gap-2">
             <span
-              className={`truncate ${won ? "font-bold" : ""} ${known(side.teamId) ? "" : "italic text-slate-400 dark:text-slate-500"}`}
+              className={`truncate ${won ? "font-bold" : ""} ${known(side.teamId) ? "" : "italic text-slate-500 dark:text-slate-400"}`}
             >
               {side.name}
               {won && <span className="sr-only"> (winner)</span>}

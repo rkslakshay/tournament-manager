@@ -32,17 +32,17 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 ## 30-second pitch
 
-"Podium lets anyone run a tournament from a single link: paste in teams, pick round
-robin, knockout, double elimination, groups or Swiss, and it draws the fixtures. Each result
+"Podium lets anyone run a tournament from a single link: paste in teams, pick a
+ready format or build one from stages, and it draws the fixtures. Each result
 instantly updates the standings and brackets, and fans see it live on a public page. The core is a
 pure TypeScript engine that treats a bracket as a graph. Every match says where its players come
 from, so a single function handles byes, losers brackets and even editing a result after later
-rounds were played. It has about three hundred tests, including property-based tests that play
+rounds were played. It has more than four hundred tests, including property-based tests that play
 thousands of random tournaments."
 
 ## 2-minute demo script
 
-1. **Landing page (10 s).** "Five formats, no sign-up. I'll create one." Click _Create a
+1. **Landing page (10 s).** "Any format, no sign-up. I'll create one." Click _Create a
    tournament_.
 2. **Wizard (20 s).** Name it, pick _Single elimination_, show the review step, create. Point at
    the admin link warning: "only a hash of this token is stored."
@@ -56,7 +56,7 @@ thousands of random tournaments."
    tells me the semi-final was played by the wrong team and asks before resetting it."
 7. **Other formats (15 s).** Open `/t/demo-swiss`: "Swiss pairing never repeats opponents; ties
    broken by Buchholz." Download the standings CSV.
-8. **Close (10 s).** "Over 300 tests, including property-based tests of the bracket rules, and
+8. **Close (10 s).** "Over 400 tests, including property-based tests of the bracket rules, and
    it's checked against a real PostgreSQL in CI."
 
 ## LinkedIn project description

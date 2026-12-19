@@ -22,7 +22,7 @@ misspelt on purpose.
 | 10   | Under Schedule choose a time, **Auto-schedule**                        | [dashboard](inspection/desktop/10-admin-dashboard.png)                                           | [dashboard](inspection/mobile/10-admin-dashboard.png)                                          |
 | 11   | Type a score, **Save**                                                 | [enter](inspection/desktop/11-enter-result.png), [saved](inspection/desktop/12-result-saved.png) | [enter](inspection/mobile/11-enter-result.png), [saved](inspection/mobile/12-result-saved.png) |
 | 12   | Made a mistake? **Finished**, **Clear…**                               | [ask](inspection/desktop/13-clear-result.png), [done](inspection/desktop/14-result-cleared.png)  | [ask](inspection/mobile/13-clear-result.png), [done](inspection/mobile/14-result-cleared.png)  |
-| 13   | **Edit team names**: correct Golden Baers to Golden Bears              | [names](inspection/desktop/15-edit-team-names.png)                                               | [names](inspection/mobile/15-edit-team-names.png)                                              |
+| 13   | **Edit or withdraw teams**: correct Golden Baers to Golden Bears       | [names](inspection/desktop/15-edit-team-names.png)                                               | [names](inspection/mobile/15-edit-team-names.png)                                              |
 | 14   | **Public page**: standings                                             | [standings](inspection/desktop/17-overview-and-standings.png)                                    | [standings](inspection/mobile/17-overview-and-standings.png)                                   |
 | 15   | **Fixtures**, choose Red Lions under **Show**                          | [one team](inspection/desktop/18-fixtures-one-team.png)                                          | [one team](inspection/mobile/18-fixtures-one-team.png)                                         |
 | 16   | On a shared computer: **Remove from this device**                      | [remove](inspection/desktop/16-remove-from-device.png)                                           | [remove](inspection/mobile/16-remove-from-device.png)                                          |
@@ -36,10 +36,20 @@ Your tournaments ([desktop](inspection/desktop/20-your-tournaments.png),
 admin link ([desktop](inspection/desktop/23-admin-link-needed.png),
 [phone](inspection/mobile/23-admin-link-needed.png)).
 
+**Designer and withdrawals** (added in the Phase 8 completion):
+
+| What                          | Desktop                                                          | Phone                                                           |
+| ----------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| Ready-made formats            | [formats](inspection/desktop/26-ready-made-formats.png)          | [formats](inspection/mobile/26-ready-made-formats.png)          |
+| The designer                  | [designer](inspection/desktop/27-designer.png)                   | [designer](inspection/mobile/27-designer.png)                   |
+| A mistake, explained          | [problem](inspection/desktop/28-designer-problem.png)            | [problem](inspection/mobile/28-designer-problem.png)            |
+| The format on the public page | [format](inspection/desktop/25-format-in-pictures-and-words.png) | [format](inspection/mobile/25-format-in-pictures-and-words.png) |
+| Withdraw a team               | [withdraw](inspection/desktop/24-withdraw-team.png)              | [withdraw](inspection/mobile/24-withdraw-team.png)              |
+
 ## Design decisions
 
 - **The next job comes first.** Admin opens on "To play"; finished matches are one click away.
-- **Quiet look.** White or dark slate, one green for the main action, red only for destroying
+- **Navy, gold, blue.** Gold always means "goes through", blue is for actions, red only for destroying
   something.
 - **No accounts.** One private link to manage, one public link to follow.
 - **Ask only when it matters.** Saving a score is instant. Starting, clearing and resetting ask first.
@@ -47,13 +57,14 @@ admin link ([desktop](inspection/desktop/23-admin-link-needed.png),
 
 ## What still looks unfinished
 
-1. **Plain brand.** A green diamond and system fonts; the three home page boxes are generic.
-2. **Bracket on a phone** is cut off at the right edge, with no hint that it scrolls sideways.
+Reviewed again on all pictures above, desktop and phone.
+
+1. **The landing page's sport table is long** on a phone.
+2. **Wide diagrams and brackets scroll sideways** on a phone; only the cut-off box hints at it.
 3. **Fixtures on a wide screen** leave the right side empty when one team is chosen.
-4. **Dead space on short pages** (error, not found, admin link needed). The error page has no link home
-   except the logo.
-5. **Wording** such as "4 team(s) added" and column heads P, W, D, L, whose meaning only shows on hover.
-6. **The admin page is long** on a phone: schedule, names and device access sit below all matches.
+4. **Dead space on short pages** (error, not found, admin link needed).
+5. **Column heads** P, W, D, L explain themselves only on hover.
+6. **The admin page is long** on a phone: schedule, teams and device access sit below all matches.
 
 ## Accessibility and usability
 
@@ -62,7 +73,7 @@ measuring every control on a phone.
 
 | Found                                                            | Now                                              |
 | ---------------------------------------------------------------- | ------------------------------------------------ |
-| White on green buttons had contrast 3.65 (4.5 needed)            | Darker green, passes                             |
+| White on green buttons had contrast 3.65 (4.5 needed)            | Passes; now navy                                 |
 | Grey "Bye" and "Winner of…" 2.63; grey text in dark mode 3.7–4.2 | Passes                                           |
 | Phone buttons 28–38 px tall                                      | At least 40 px                                   |
 | Fields with 12–14 px text make iPhones zoom in                   | 16 px on phones                                  |
@@ -73,7 +84,7 @@ measuring every control on a phone.
 screen reader, real phone or person with a disability has tested this.** Match details are still small
 (12 px).
 
-## Clear result and Edit team names: can they lose data or be abused?
+## Clearing results and editing names: can they lose data or be abused?
 
 Tried against a running server:
 

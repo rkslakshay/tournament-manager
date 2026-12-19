@@ -7,27 +7,27 @@
 
 ## Pages
 
-| Route             | Audience  | Purpose                                                          |
-| ----------------- | --------- | ---------------------------------------------------------------- |
-| `/`               | all       | Landing, "Create tournament" CTA, link to a demo tournament      |
-| `/new`            | organizer | Create wizard: name, sport, format, rules                        |
-| `/t/[slug]`       | viewer    | Public page: tabs for Fixtures, Standings, Bracket               |
-| `/t/[slug]/admin` | organizer | Manage teams, start tournament, enter and edit results, schedule |
+| Route             | Audience  | Purpose                                                                                     |
+| ----------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `/`               | all       | What Podium does, with a working format explorer; demos; tournaments managed on this device |
+| `/new`            | organizer | Create: basics, format and rules (including the designer), review                           |
+| `/t/[slug]`       | viewer    | Public page: Standings, Fixtures, Bracket, Format                                           |
+| `/t/[slug]/admin` | organizer | Teams, format, start, results, corrections, withdrawals, schedule, admin link               |
 
 ## Public page (mobile first)
 
 - Header: tournament name, sport, status badge (Live / Upcoming / Completed).
-- Tabs: **Standings** (table), **Fixtures** (grouped by round or date), **Bracket** (visual tree, horizontally scrollable on mobile).
+- Tabs: **Standings** (table), **Fixtures** (grouped by round or date), **Bracket** (one per knockout stage, scrolls sideways on a phone), **Format** (the stages as a diagram and in sentences, with the rules). Tabs without content are left out.
 - A "Live" dot on matches in progress. Page updates without reload.
 - Share button copies the URL; open-graph metadata so links preview nicely in WhatsApp and social apps.
 
 ## Organizer flow
 
-1. Create tournament and receive the admin link (copy prompt: "Save this link, it is the only way to manage your tournament").
+1. Name the tournament and its sport, choose a format, and receive the admin link (copy prompt: "Save this link, it is the only way to manage your tournament").
 2. Add teams (paste a list, one per line). Drag to reorder seeds.
-3. Choose format and rules (points per win/draw/loss, legs, tiebreakers, third-place match).
-4. Preview generated fixtures, then **Start** (locks teams).
-5. Enter results inline: two number inputs and a save button. Winner advances immediately.
+3. Check the format against the real number of teams. A custom format that no longer fits says why, and can be fitted again with one button. The format can change until the start.
+4. Preview generated fixtures, then **Start** (locks teams and format).
+5. Enter results inline: one score, or one per set or leg. The winner advances immediately.
 6. Optional: assign venues and time slots using auto-scheduler, then adjust manually.
 
 ## API contract (REST, JSON)
@@ -44,6 +44,11 @@ PUT    /api/t/:slug/matches/:id/result       (admin) record or edit result
 PUT    /api/t/:slug/matches/:id/status       (admin) mark LIVE or back to SCHEDULED
 POST   /api/t/:slug/matches/:id/clear        (admin) remove a result entered by mistake
 PATCH  /api/t/:slug/teams/:id                (admin) { name } correct a name, at any time
+PUT    /api/t/:slug/teams/:id/withdrawn      (admin) { withdrawn } leave, or come back
+PUT    /api/t/:slug/format                   (admin) { config } change the format before the start
+GET    /api/t/:slug/admin-link               (admin) is this code valid?
+POST   /api/t/:slug/admin-link               (admin) prepare a new code
+PUT    /api/t/:slug/admin-link               (new code) activate it, stopping all others
 PUT    /api/t/:slug/matches/:id/forfeit      (admin) { teamId } forfeits; opponent wins by walkover
 POST   /api/t/:slug/schedule                 (admin) run auto-scheduler
 ```
@@ -55,14 +60,16 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
 - Odd number of teams (round-robin byes, bracket byes).
 - Minimum 2 teams; sensible maximum (e.g. 128).
 - Draws in knockout matches: require a winner (extra-time/penalty field) or disallow draws.
-  Implemented: results carry `decidedBy` (REGULAR | EXTRA_TIME | PENALTIES | WALKOVER). In knockouts
+  Implemented: results carry `decidedBy` (REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | WALKOVER). In knockouts
   the higher score wins (regular or extra time); a level score is accepted only with PENALTIES
-  and the shoot-out winner. League stages accept regular time only, so draws stay draws. Match
+  and the shoot-out winner. In a league, draws stay draws unless the rules say there are none; then somebody must win, and narrow wins can score differently. Match
   cards show AET, Pens or W/O. The rules live in `src/lib/result-rules.ts`, shared by the
   server and the admin form.
 - Editing a result that already advanced a team (invalidate downstream with confirmation).
-- Removing a team after start: not allowed; offer "forfeit" instead (opponent gets a walkover).
-  Implemented per match: the organizer picks which team forfeits and the opponent wins with the
+- Removing a team after start: not allowed. A team that leaves is **withdrawn**: its results stay and
+  its opponents win every match it still has, also in later rounds. It can be let back in. Some
+  federations delete its results instead; that is not supported.
+- A single missed match is a **forfeit**: the organizer picks which team forfeits and the opponent wins with the
   tournament's walkover score (default 3-0; 1-0 for game-scored sports such as chess or tennis).
   It is stored as a normal result marked `WALKOVER`, so it counts in standings, advances the
   winner in brackets and follows the edit policy like any other result.
@@ -70,13 +77,30 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
 - Two organizers editing at once: last write wins per match, with a version field to detect conflicts and show a clear message.
 - Viewer opens page mid-tournament: always fetch full current state, never rely on missed events.
 
+## The designer
+
+For somebody who has never heard "seed" or "bracket":
+
+- It starts from twelve ready-made shapes fitted to the number of teams, not from an empty page.
+- The diagram comes first. Every box is a stage; gold lines are teams going through. Pressing a box
+  opens its settings. A box with a problem is marked **Fix**.
+- Under it, each stage is told in a sentence made from the engine's own answer, not from the form.
+- Problems say what to change ("Place 6 of Pools is chosen, but it has 4 teams in its smallest
+  group"). Only causes are listed, not what follows from them.
+- Details that do not apply are hidden, such as the draw for a single table.
+
 ## Visual design
 
-- Clean, high-contrast, sporty but minimal. One accent colour, dark mode supported.
-- Standings table: sticky header, highlight qualification positions.
-- Bracket: connector lines between matches, winner in bold, TBD slots in muted style.
-- Accessibility: keyboard-operable result entry, labelled inputs, sufficient contrast, no colour-only meaning.
+- **Identity:** Podium. Navy courts, gold for "goes through", blue for actions and live matches, red only
+  for destroying something. Archivo, wide for headings. Court lines are the one decoration, drawn in
+  CSS and SVG, never behind text at full strength.
+- **Motion:** one pulsing dot on live matches, none with "reduce motion". Messages and dialogs simply appear.
+- **Tables:** gold marks at the edge, and a line of text saying what they mean, so colour is never alone.
+- **Accessibility:** works by keyboard, labelled inputs, WCAG AA contrast, controls of at least 40 px on a
+  phone, Cancel focused in destructive dialogs. Dark mode throughout.
 
 ## Demo data
 
-`npm run db:seed` creates three public demo tournaments: an 8-team round-robin, a 12-team single-elimination (with byes), and a 16-team group + knockout. Link the live demo from the README.
+`npm run db:seed` creates six public demo tournaments: an 8-team league, a 12-team cup with byes, 16 teams
+in groups and a knockout, a 10-player Swiss, a cricket league with second-chance play-offs, and a badminton
+Swiss followed by a best-of-three knockout.

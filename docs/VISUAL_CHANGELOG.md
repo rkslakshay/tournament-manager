@@ -1,7 +1,7 @@
 # Visual changelog
 
-Every picture is the running app with demo data, taken by `npm run screenshots` (except `error.png`,
-taken by hand with the database missing).
+Every picture is the running app with demo data, taken by `npm run screenshots` (`error.png` is from
+`npm run inspection`).
 
 ## See it yourself
 
@@ -26,10 +26,21 @@ Loading them again resets the demos and replaces their admin links.
 3. In the admin window type a score and press **Save**. The table in the other window changes by
    itself.
 4. Press **Finished**, then **Clear…** on that match, and confirm. The points disappear again.
-5. At the bottom, open **Edit team names** and rename a team. The public page follows.
+5. At the bottom, open **Edit or withdraw teams** and rename a team. The public page follows.
 6. On the public page open **Fixtures** and choose a team under **Show**.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
+
+## Phase 8 completion (2026-12-20)
+
+| Screen           | Before                                        | Now                                                 | Picture                                                          |
+| ---------------- | --------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
+| Designer         | Diagram and settings only                     | Each stage also told in a sentence                  | [designer](inspection/desktop/27-designer.png)                   |
+| Designer         | Problems as a list                            | The box is marked **Fix**, with a link to the stage | [problem](inspection/desktop/28-designer-problem.png)            |
+| Format tab       | Diagram and rules                             | The same sentences for viewers                      | [format](inspection/desktop/25-format-in-pictures-and-words.png) |
+| Teams, running   | Names only                                    | **Withdraw…**, and back in                          | [withdraw](inspection/desktop/24-withdraw-team.png)              |
+| Teams, desktop   | (during this work) the button on its own line | One button beside the name                          | [names](inspection/desktop/15-edit-team-names.png)               |
+| Disabled buttons | Looked pressable                              | Faded                                               | [templates](inspection/desktop/26-ready-made-formats.png)        |
 
 ## Podium transformation (2026-12-20)
 
@@ -64,7 +75,7 @@ All pages, desktop and phone, with a step-by-step walkthrough: [INSPECTION.md](I
 | Admin          | Scroll past all finished matches; no court or time | "To play" first, with court, time and progress   |
 | Admin messages | At the top, off screen on a phone                  | Stay in view; confirmations fade after 5 seconds |
 | Wrong match    | A saved score could never be removed               | **Clear…**, with a confirmation                  |
-| Misspelt team  | Locked after the start                             | **Edit team names**, at any time                 |
+| Misspelt team  | Locked after the start                             | **Edit or withdraw teams**, at any time          |
 | Swiss draws    | Refused on the admin page (a bug)                  | Accepted                                         |
 | Fixtures       | All matches, always                                | Choose one team                                  |
 | Home           | Empty right half; no way back to your tournament   | Example table; **Your tournaments**              |
@@ -96,7 +107,7 @@ All pages, desktop and phone, with a step-by-step walkthrough: [INSPECTION.md](I
 
 ### Others
 
-| Edit team names                           | Create a tournament               |
+| Edit or withdraw teams                    | Create a tournament               |
 | ----------------------------------------- | --------------------------------- |
 | ![Team names](screenshots/team-names.png) | ![Create](screenshots/create.png) |
 
@@ -108,5 +119,5 @@ Unchanged screens (standings, brackets, Swiss, dark mode) are in the [README](..
 
 **Working or placeholder?** Everything shown works against the database. The only illustration is the
 "Saturday League" table on the home page, which is labelled "Example". There are no placeholder
-buttons. Not built: accounts, team self-registration, removing a team after the start, deleting a
+buttons. Not built: accounts, team self-registration, deleting a
 tournament.

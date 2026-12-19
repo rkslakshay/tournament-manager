@@ -129,12 +129,17 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 8.11 Visual inspection package, accessibility checks, forget a tournament on a shared computer
 - [x] 8.12 "Replace admin link": a new code that stops every old one
 - [x] 8.13 Rename to Podium; logo, typeface, palette
-- [x] 8.14 Research catalogue: 17 verified, 559 machine-read
+- [x] 8.14 Research catalogue: 30 verified against official sources, 559 machine-read and not verified
 - [x] 8.15 Multi-stage engine, sport profiles, match rules
 - [x] 8.16 Tournament designer and format changes before the start
 - [x] 8.17 Landing page and redesigned admin and public pages
-- [ ] 8.18 Bring ARCHITECTURE, DESIGN, README, INSPECTION and TECHSTACK text up to date with custom formats
+- [x] 8.18 Bring ARCHITECTURE, DESIGN, README, INSPECTION and TECHSTACK text up to date with custom formats
 - [ ] 8.7 Deploy (needs the owner's accounts and approval to push)
 - [ ] 8.8 Run REAL_TOURNAMENT_TEST.md with real people on the live site
-- [ ] 8.9 Withdraw a team: forfeit all its remaining matches at once
+- [x] 8.9 Withdraw a team: forfeit all its remaining matches at once
+- [x] 8.19 Engine audit: random designs played to the end, real competitions, every sport with a restart
+- [x] 8.20 Designer in plain words; visual review of every page
+- [x] 8.21 Refuse oversized requests; review of dependency advisories
+- [ ] 8.22 Next research batch (`research/queue.json`, 14 competitions)
+- [ ] 8.23 Upgrade vitest, zod 4, Prisma 7 and Next 16, one at a time
 - [ ] 8.10 Court and time for later Swiss rounds (they are paired after scheduling)

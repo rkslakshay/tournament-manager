@@ -3,6 +3,24 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 8 completion (2026-12-20)
+
+| Check                            | Command                                  | Result                                                                |
+| -------------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| Lint, types, production build    | `npm run lint`, `typecheck`, `build`     | Clean                                                                 |
+| Unit and integration             | `npm run test:cov`                       | 481 passed; engine 99.9% lines, 96.99% branches; all code 98.6% lines |
+| Server on PostgreSQL 17          | `npm run test:pg` (`TEST_PG_PORT=25431`) | 189 passed                                                            |
+| Browser, SQLite production build | `npm run test:e2e`                       | 38 of 38 (19 scenarios, desktop and emulated Pixel 7)                 |
+| Accessibility                    | part of `test:e2e`                       | No axe-core violations on the pages it visits, light and dark         |
+| Admin link replacement           | part of `test:e2e` and `npm test`        | Old code refused, new one accepted                                    |
+| Migration on a copy of real data | one-off script                           | 349 rows identical; every team "not withdrawn"; integrity check ok    |
+| Random custom formats            | `FUZZ` run by hand                       | 3,000 designs played to one champion (154 s)                          |
+| Oversized request                | one-off script, then a test              | Before: 2 MB body, 1,000,000 problems, 814 MB. Now refused at 100 KB  |
+| GitHub Actions, live hosting     |                                          | **Not run**: nothing was pushed                                       |
+
+Not tested: real phones, screen readers, real beginners, many viewers at once, live Redis. The upgrade
+of a PostgreSQL database that already holds data was not tried, only all migrations on an empty one.
+
 ## Podium transformation (2026-12-20)
 
 | Check                            | Command                                  | Result                                                |

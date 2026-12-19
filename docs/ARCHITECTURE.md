@@ -38,27 +38,49 @@ PENDING ──► SCHEDULED ──► LIVE ──► FINISHED
 - SCHEDULED: both participants known.
 - A match can only move to LIVE or FINISHED when both participants are known.
 
-### Entities (Prisma-style)
+### Entities
+
+`prisma/schema.prisma` is the source; this is the outline.
 
 ```
-Tournament { id, slug, name, sport, status, adminTokenHash, config(JSON), createdAt }
-Team       { id, tournamentId, name, seed, groupLabel? }
-Stage      { id, tournamentId, order, type(ROUND_ROBIN|SINGLE_ELIM|DOUBLE_ELIM|GROUP|SWISS), config(JSON) }
-Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL|null),
-             homeTeamId?, awayTeamId?,
-             homeSource(JSON)?, awaySource(JSON)?,    // e.g. {type:"winner", matchId:"m12"}
-             status, homeScore?, awayScore?, winnerTeamId?, decidedBy?,
-             scheduledAt?, venueId? }
+Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, config(JSON) }
+Team       { id, tournamentId, name, seed, groupLabel?, region?, rating?, withdrawn }
+Stage      { id, tournamentId, order, type(ROUND_ROBIN|GROUP|SWISS|SINGLE_ELIM|DOUBLE_ELIM), config(JSON) }
+Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL)?,
+             homeTeamId?, awayTeamId?, homeSource(JSON)?, awaySource(JSON)?,
+             status, homeScore?, awayScore?, games(JSON)?, winnerTeamId?,
+             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|WALKOVER)?,
+             scheduledAt?, venueId?, version }
 Venue      { id, tournamentId, name }
 ```
 
-`homeSource` / `awaySource` are the key to brackets: each match declares where its participants come from (`team`, `winner of match X`, `loser of match X`, `group rank N`). A bracket is therefore a directed acyclic graph of matches.
+- `config` holds the format and its rules, checked with zod (`src/lib/tournament-config.ts`). A custom
+  format's stages are in `config.custom` (`Design` in `src/engine/design.ts`).
+- One stage of a design becomes one `Stage` row per group; its `config` says which stage it came from.
+- `homeSource` / `awaySource` say where a participant comes from: a team, the winner or loser of a
+  match, or a finishing place of an earlier stage. A tournament is therefore a graph of matches.
+- `games` holds the sets or legs. `homeScore`/`awayScore` are then sets won, or the total of both legs.
+- `region` and `rating` are used by draws only.
 
 ## 3. Engine modules
 
+A custom format goes `checkDesign` → `planDesign` → `settleDesign` after every result. The five ordinary
+formats use the generators below directly. What each part can and cannot do is in
+[TOURNAMENT_ENGINE](TOURNAMENT_ENGINE.md).
+
+### 3.0 design, design-play, draw, tie
+
+- `checkDesign(design, teamCount)` lists the problems in words for an organizer, and for each stage how
+  many teams enter, how many matches it has and where every place leads. The diagram and the sentences
+  in the app are drawn from this result, and a test plays designs to check that it is true.
+- `design-play.ts` creates the matches of each stage and, after a result, fills the places that are
+  now decided, pairs the next Swiss round and replaces rounds whose teams changed.
+- `draw.ts` places teams by seeding, pots, at random or by region from a stored seed.
+- `tie.ts` decides a match played over several games or legs.
+
 ### 3.1 round-robin
 
-`generateRoundRobin(teamIds, { legs: 1|2, seed? }) -> Fixture[]`
+`generateRoundRobin(teamIds, { legs, seed? }) -> Fixture[]`
 
 - Circle method: fix team 0, rotate the rest each round.
 - Odd team count: add a `null` bye slot; matches against it are dropped and recorded as byes.
@@ -103,7 +125,7 @@ Venue      { id, tournamentId, name }
 `computeStandings(teams, matches, config) -> StandingRow[]`
 
 - Row: played, won, drawn, lost, for, against, diff, points.
-- Tiebreaker chain is configurable, applied in order: `points -> headToHead -> goalDifference -> goalsFor -> wins -> seed -> alphabetical`.
+- Tiebreaker chain is configurable, applied in order: `points -> headToHead -> goalDifference -> goalsFor -> wins -> seed -> alphabetical` by default; ratios and game points are available for sports with sets.
 - Head-to-head among 3+ tied teams is computed on a mini-table of only the tied teams' matches against each other, and re-applied recursively if still tied.
 - Deterministic: the final fallback guarantees a total order.
 
@@ -142,7 +164,9 @@ Venue      { id, tournamentId, name }
 
 ## 4. Services layer
 
-- `createTournament`, `addTeam`, `removeTeam`, `reseed`
+- `createTournament`, `changeFormat`, `addTeams`, `removeTeam`, `renameTeam`, `reorderTeams`
+- `setWithdrawn`: gives walkovers for every open match of a team, now and as later matches fill
+- `clearResult`, `forfeitMatch`, `setMatchStatus`, `scheduleTournament`, and replacing the admin link
 - `startTournament`: runs the right generator, persists stages and matches in one transaction, sets status IN_PROGRESS
 - `recordResult(matchId, scores)`: validates, persists, calls `propagate`, applies changes, publishes SSE event, all in one transaction
 - `editResult`: same as above, with invalidation policy
@@ -152,17 +176,18 @@ Venue      { id, tournamentId, name }
 
 - SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchId}` after commit.
 - Public page opens `EventSource('/api/t/{slug}/events')`. On event, it refetches the view (simple and consistent), with polling fallback.
-- Scaling note for docs and interviews: for multiple server instances, replace the in-memory hub with Redis pub/sub. Public GETs can be cached at the edge with short TTL and revalidated on write.
+- Several server instances need Redis to see each other's events; without it, viewers catch up by polling. Public GETs can be cached at the edge with short TTL and revalidated on write.
 
 ## 6. Security
 
 - Admin token: 32 random bytes, shown once, stored as SHA-256 hash, compared in constant time.
 - All write endpoints require the token. Public endpoints are read-only.
-- Rate-limit write endpoints and tournament creation.
+- The token sits after `#` in the link, which browsers never send. Replacing it takes two steps, so a lost reply locks nobody out.
+- Rate-limit write endpoints and tournament creation. Requests over 100 KB are refused before they are validated.
 - Never expose admin token hash or internal IDs that are not needed.
 
 ## 7. Testing strategy
 
-- **Engine**: unit tests plus property-based tests (fast-check) for invariants (every pair meets, no double-booking, seeds separated).
-- **Services**: integration tests against a temporary SQLite database.
+- **Engine**: unit tests plus property-based tests (fast-check) for invariants (every pair meets, no double-booking, seeds separated), and random designs played to the end.
+- **Services**: integration tests against a temporary SQLite database, and the same tests on PostgreSQL.
 - **E2E (Playwright)**: create tournament, add teams, start, enter results, view public page.

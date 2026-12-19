@@ -345,7 +345,7 @@ In Podium: Yes, tested, including points kept after the split. A deciding match 
 - Eight winners and the three best runners-up join the five clubs that play in Europe (4.14)
 - Second round: those five and the three best winners are drawn against the rest (4.15)
 
-In Podium: Shape yes, tested, with late entry and best runners-up. The shoot-out point can be entered as a narrow win; away goals as a table tie-break no.
+In Podium: Shape yes, tested, with late entry and best runners-up. The extra shoot-out point works with draws turned off and 2 and 1 points for narrow wins and losses; away goals as a table tie-break no.
 
 ### Copa do Brasil
 

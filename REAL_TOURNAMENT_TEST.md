@@ -66,7 +66,8 @@ Teams cannot sign themselves up: collect names yourself (form, chat, paper).
 - [ ] Use **Forfeit…** on a group match and choose the absent team. The **other** team wins, 3–0
       for football. **(must)**
 - [ ] Standings count it. The match shows "W/O".
-- [ ] A team that leaves for good needs a forfeit on each remaining match, one at a time.
+- [ ] A team that leaves for good: **Edit or withdraw teams**, then **Withdraw…**. Its results stay and
+      its opponents win the rest. **Let back in** undoes it.
 
 ## 7. Mobile usability
 
@@ -105,7 +106,7 @@ Practise these on purpose.
 | -------------------------------- | --------------------------------------------------------------------------------------- |
 | Saved a score on the wrong match | **Finished** → **Clear…** on that match, then enter the score on the right one          |
 | Forfeited the wrong team         | Enter the real score and press **Update**, or use **Forfeit…** again for the other team |
-| Wrong team name after the start  | **Edit team names** at the bottom of the admin page                                     |
+| Wrong team name after the start  | **Edit or withdraw teams** at the bottom of the admin page                              |
 | Missing team after the start     | Create a new tournament. Practical only before many results exist                       |
 | Started with the wrong format    | Create a new tournament and share the new link                                          |
 | Auto-scheduled with wrong times  | Run **Schedule** again; finished and live matches keep their slots                      |

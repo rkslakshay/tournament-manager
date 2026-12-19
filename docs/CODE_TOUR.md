@@ -249,7 +249,15 @@ a property tested on thousands of random brackets.
 
 ---
 
-## 9. Scheduler: `scheduler.ts`
+## 9. Stages: `design.ts`, `design-play.ts`
+
+A custom format is a list of stages, each with its entries ("the top two of every group of s1").
+`checkDesign` walks the stages once in order, counts who enters and who is already used, and returns
+problems and a summary. The app draws its diagram from that summary. `planDesign` then creates matches whose
+slots point at finishing places, and `settleDesign` fills them in after each result. More in
+[TOURNAMENT_ENGINE](TOURNAMENT_ENGINE.md).
+
+## 10. Scheduler: `scheduler.ts`
 
 **Problem.** Give each match a time slot and a venue. A venue hosts one match per slot, a team
 needs rest between games, and a semi-final cannot start before its quarter-finals.

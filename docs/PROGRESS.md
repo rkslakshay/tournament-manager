@@ -1,10 +1,19 @@
 # Progress Log
 
+## 2026-12-20: Phase 8 completion and product review
+
+- **Built:** withdraw a team and let it back in; designer sentences, "Fix" marks and refitting to the real team count; size limit for requests.
+- **Audited:** 150 random designs in the normal test run (3,000 once); seven real competitions by match count; a season in each of 16 sports with a restart in the middle; diagram against played matches.
+- **Fixed:** replacing who plays in a match left how it was decided; one 2 MB request could use 800 MB of memory; a wrong entry was also reported as a wrong number of teams; crowded buttons when editing team names.
+- **Research:** 30 entries verified (17 before), 14 queued with the reason. Method and status: [RESEARCH_CATALOGUE.md](RESEARCH_CATALOGUE.md).
+- **Documentation** rewritten for custom formats. Results: [TEST_REPORT.md](TEST_REPORT.md).
+- **Known limits:** [TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md#not-supported). The beginner review of the designer was done by Claude in the running app, not by a real beginner.
+- Migration `20261221090000_team_withdrawn` adds one column. No new dependencies. Not pushed, not deployed.
+
 ## 2026-12-20: Podium transformation, stages D to G
 
 - Designer, sport profiles, results per set or leg, format changes before the start, new landing, admin and public pages. Two new demo tournaments: `demo-premier-t20`, `demo-shuttle-open`.
 - Checks: see TEST_REPORT. Limits of the engine: see TOURNAMENT_ENGINE.
-- Not done: older guides (ROADMAP 8.18) still describe the five original formats only.
 
 ## Milestone 9: visual inspection (2026-12-20)
 

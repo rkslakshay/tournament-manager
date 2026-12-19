@@ -51,28 +51,32 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 | Area             | What is in place                                                                           | What is missing                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Admin access     | 256-bit random token; only its SHA-256 hash stored; constant-time check; sent in a header  | One shared link per tournament, no accounts or expiry. The link is in the address on first open, so it can appear in your Vercel logs |
-| Lost/leaked link | Owner can replace it with one database command (tested)                                    | No button for it in the app                                                                                                           |
+| Lost/leaked link | **Replace admin link** in the app (tested); a database command if even the owner lost it   | A stranger holding the link could replace it first                                                                                    |
 | Wrong edits      | Transactions, version checks for simultaneous edits, confirmation before resetting results | No history of who changed what                                                                                                        |
 | Backups          | Dump and restore tested; Neon keeps 6 hours of history                                     | **Nothing automatic beyond 6 hours.** Take one before each event                                                                      |
 | Migrations       | Applied in order; tested on PostgreSQL 17; result matches the schema exactly               | No automatic rollback of database changes                                                                                             |
 | Rate limiting    | 10 new tournaments/hour and 120 admin actions/minute per network address                   | Counted per server instance, so looser on Vercel. Public pages are not limited. Shared venue Wi-Fi counts as one address              |
-| Open creation    | All input validated and size-limited                                                       | Anyone who finds the site can create tournaments and use your allowance                                                               |
+| Open creation    | All input validated; 100 KB per request                                                    | Anyone who finds the site can create tournaments and use your allowance                                                               |
 | Errors           | API failures give a generic message, no internals (tested with the database stopped)       | If the database is down, pages show a plain "could not load" message with a retry button; no alerts are sent                          |
 | Uptime           | Vercel Instant Rollback to the previous version                                            | No guarantee on free plans. First visit after a quiet spell is slower while Neon wakes                                                |
 
 ### Dependencies
 
-`npm audit --omit=dev` still lists 7 advisories (6 high, 1 moderate). Each fix needs a major
-upgrade, so they were not forced in here:
+`npm audit` lists 14 packages (2 critical, 6 high, 6 moderate); 7 of them are in what the site
+itself installs. Every fix needs a major upgrade. Reviewed on 2026-12-20 against how each package is used here:
 
-- `deepmerge-ts`, `effect` (Prisma command-line tool) and `postcss` (inside Next.js): used while
-  building from this repository's own files, not on visitors' input.
-- `zod` 3: memory use on oversized lists. It does process visitors' requests. The worst case is a
-  crashed or slow request, not data exposure. Plan an upgrade to zod 4 after the trial.
+| Package                                                                                          | Where it runs                               | Can a visitor reach it?                                                                              | Action                                                                |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `zod` 3 (high, memory use on long lists)                                                         | Every request                               | **Yes, it was real:** one 2 MB request used 814 MB                                                   | **Done:** requests over 100 KB are refused first. Move to zod 4 later |
+| `next` through its own `postcss` (high)                                                          | Building the site                           | No. It reads only this project's CSS                                                                 | None now. Next 16 when convenient                                     |
+| `prisma`, `@prisma/config`, `deepmerge-ts`, `effect` (high)                                      | Prisma's command line: build and migrations | No. They read only this project's configuration                                                      | None now. Prisma 7 when convenient                                    |
+| `vitest`, `tinypool` (critical), `@vitest/mocker`, coverage, `glob`, `minimatch`, `test-exclude` | Tests, on your computer and in CI           | No, never part of the site. Do not run Vitest's browser mode or its UI on a network you do not trust | First upgrade to do, as it cannot affect the site                     |
+
+None blocks a deployment.
 
 ## Not built
 
-Team self-registration, removing a team after the start, undoing the start, deleting a tournament,
+Team self-registration, undoing the start, deleting a tournament,
 and times for Swiss rounds after the first. Workarounds are in
 [REAL_TOURNAMENT_TEST.md](REAL_TOURNAMENT_TEST.md).
 
@@ -80,10 +84,10 @@ and times for Swiss rounds after the first. Workarounds are in
 
 On this computer, with a real PostgreSQL 17 and the exact build command Vercel will run:
 
-- Unit and integration tests: 316 passed. Engine coverage 99.9% lines, 96.3% branches.
-- Server tests on PostgreSQL: 135 passed.
-- Browser tests: 16 passed (8 scenarios, desktop and mobile) on SQLite with a server set to UTC, and
-  16 passed on the PostgreSQL production build.
+- Unit and integration tests: 481 passed. Engine coverage 99.9% lines, 96.99% branches.
+- Server tests on PostgreSQL: 189 passed.
+- Browser tests: 38 passed (19 scenarios, desktop and mobile) on SQLite with a server set to UTC. An earlier
+  version also passed its 16 on the PostgreSQL production build.
 - Demo loading at 200 ms per round trip: crashed before the fix, completes after (4 minutes).
 - Backup restored into an empty database: match data identical.
 - Admin link replacement: old link refused, new link accepted.

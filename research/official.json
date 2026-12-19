@@ -601,7 +601,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Shape yes, tested, with late entry and best runners-up. The shoot-out point can be entered as a narrow win; away goals as a table tie-break no."
+  "podium": "Shape yes, tested, with late entry and best runners-up. The extra shoot-out point works with draws turned off and 2 and 1 points for narrow wins and losses; away goals as a table tie-break no."
  },
  {
   "name": "Copa do Brasil",

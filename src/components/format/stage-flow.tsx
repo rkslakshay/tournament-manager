@@ -6,6 +6,8 @@ interface Props {
   teams: number;
   /** For the designer: boxes become buttons that choose a stage to edit. */
   selected?: string | null;
+  /** Stages with something to fix. */
+  wrong?: ReadonlySet<string | null>;
   onSelect?: (id: string) => void;
 }
 
@@ -20,7 +22,7 @@ const MARKS: Record<FlowRow["tone"], string> = {
  * The way through a tournament: a box per stage with its finishing places, and gold lines from
  * the places that go on to the stage they reach.
  */
-export function StageFlow({ design, teams, selected = null, onSelect }: Props) {
+export function StageFlow({ design, teams, selected = null, wrong, onSelect }: Props) {
   const flow = stageFlow(design, teams);
   const byId = new Map(flow.nodes.map((n) => [n.id, n]));
   return (
@@ -62,7 +64,9 @@ export function StageFlow({ design, teams, selected = null, onSelect }: Props) {
           const box = `absolute block overflow-hidden rounded-md border bg-white text-left text-slate-900 dark:bg-slate-900 dark:text-slate-100 ${
             selected === node.id
               ? "border-accent-600 ring-2 ring-accent-600 dark:border-accent-500 dark:ring-accent-500"
-              : "border-slate-300 dark:border-slate-700"
+              : wrong?.has(node.id)
+                ? "border-red-600 dark:border-red-400"
+                : "border-slate-300 dark:border-slate-700"
           }`;
           const style = {
             left: node.x + 1,
@@ -73,7 +77,12 @@ export function StageFlow({ design, teams, selected = null, onSelect }: Props) {
           const content = (
             <>
               <span className="block px-3 pt-2.5" style={{ height: FLOW.head }}>
-                <span className="block truncate font-semibold">{node.name}</span>
+                <span className="flex items-baseline justify-between gap-2 font-semibold">
+                  <span className="truncate">{node.name}</span>
+                  {wrong?.has(node.id) && (
+                    <span className="shrink-0 text-xs text-red-700 dark:text-red-400">Fix</span>
+                  )}
+                </span>
                 {node.facts.map((fact) => (
                   <span
                     key={fact}

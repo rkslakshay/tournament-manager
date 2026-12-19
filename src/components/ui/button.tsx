@@ -6,13 +6,13 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-slate-900 text-white hover:bg-accent-700 disabled:opacity-50 dark:bg-slate-50 dark:text-slate-950 dark:hover:bg-accent-100",
+    "bg-slate-900 text-white hover:bg-accent-700 dark:bg-slate-50 dark:text-slate-950 dark:hover:bg-accent-100",
   secondary:
     "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
   ghost: "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
   /** On a dark band, in both colour schemes. */
   inverse: "bg-white text-slate-950 hover:bg-accent-100",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/50",
+  danger: "bg-red-600 text-white hover:bg-red-700",
 };
 
 const SIZES: Record<Size, string> = {
@@ -34,7 +34,7 @@ export function buttonClass(
   className?: string,
 ): string {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors active:translate-y-px disabled:cursor-not-allowed",
+    "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
     VARIANTS[variant],
     SIZES[size],
     className,

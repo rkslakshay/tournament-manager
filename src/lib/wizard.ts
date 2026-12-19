@@ -112,6 +112,13 @@ export function usesLeagueRules(format: Format): boolean {
   return format !== "SINGLE_ELIM" && format !== "DOUBLE_ELIM";
 }
 
+/** Whether any table is a Swiss one, which has its own order. */
+export function usesSwiss({ format, custom }: { format: Format; custom?: Design | null }): boolean {
+  return (
+    format === "SWISS" || (format === "CUSTOM" && !!custom?.stages.some((s) => s.kind === "SWISS"))
+  );
+}
+
 /** Formats where every pairing can be played over one or two legs. */
 export function usesLegs(format: Format): boolean {
   return format === "ROUND_ROBIN" || format === "GROUP_KNOCKOUT";

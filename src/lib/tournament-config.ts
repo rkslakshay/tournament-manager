@@ -54,6 +54,15 @@ export const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
   alphabetical: "Name, alphabetically",
 };
 
+/** The fixed order of a Swiss table, whatever the tiebreakers of other tables. See `swissStandings`. */
+export const SWISS_ORDER = [
+  "points",
+  "the points of their opponents (Buchholz)",
+  "score difference",
+  "most scored",
+  "seeding",
+] as const;
+
 export const EDIT_POLICIES = ["RESET_DOWNSTREAM", "BLOCK_EDIT"] as const;
 export type EditPolicy = (typeof EDIT_POLICIES)[number];
 

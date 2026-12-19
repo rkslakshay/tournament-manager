@@ -2,32 +2,40 @@
 
 import { Button } from "@/components/ui/button";
 import { Field, Select, TextInput } from "@/components/ui/field";
-import type { Entry, StageKind, StageSpec, Zone } from "@/engine/design";
+import type { Design, Entry, StageKind, StageSpec, Zone } from "@/engine/design";
 import type { DrawMethod } from "@/engine/draw";
-import { STAGE_KIND_LABELS } from "@/lib/design-schema";
+import { suggestEntry } from "@/lib/design-edit";
+import { STAGE_KIND_HELP, STAGE_KIND_LABELS } from "@/lib/design-schema";
 import { Checkbox, MatchRuleField, NumberField } from "./fields";
 
 interface Props {
+  design: Design;
   stage: StageSpec;
-  /** Stages played before this one, which it can take teams from. */
-  earlier: readonly StageSpec[];
   teams: number;
   onChange: (stage: StageSpec) => void;
 }
 
 const DRAWS: Record<DrawMethod, string> = {
-  SEEDED: "By seeding, so strong teams meet late",
-  POTS: "By pots: a random draw between teams of similar strength",
-  RANDOM: "Completely at random",
-  REGIONAL: "By region",
+  SEEDED: "By the order of your team list, so strong teams meet late",
+  POTS: "Drawn at random, but strong teams are kept apart",
+  RANDOM: "Drawn completely at random",
+  REGIONAL: "With teams from their own region",
 };
 
 /** Every setting of one stage, in the order an organizer decides them. */
-export function StageEditor({ stage, earlier, teams, onChange }: Props) {
+export function StageEditor({ design, stage, teams, onChange }: Props) {
+  // Stages played before this one, which it can take teams from.
+  const earlier = design.stages.slice(
+    0,
+    design.stages.findIndex((s) => s.id === stage.id),
+  );
   const set = (fields: Partial<StageSpec>) => onChange({ ...stage, ...fields });
   const league = stage.kind === "LEAGUE";
   const knockout = stage.kind === "KNOCKOUT";
-  const drawn = stage.entries.length > 0 && stage.entries.every((e) => e.from === "SEEDS");
+  // One table has nothing to draw. A draw chosen before the groups were removed stays changeable.
+  const oneTable = league && stage.groups === 1 && stage.draw === "SEEDED";
+  const drawn =
+    !oneTable && stage.entries.length > 0 && stage.entries.every((e) => e.from === "SEEDS");
 
   function changeKind(kind: StageKind) {
     set({
@@ -53,10 +61,11 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
             />
           )}
         </Field>
-        <Field label="Type">
-          {(id) => (
+        <Field label="Type" hint={STAGE_KIND_HELP[stage.kind]}>
+          {(id, describedBy) => (
             <Select
               id={id}
+              aria-describedby={describedBy}
               value={stage.kind}
               onChange={(e) => changeKind(e.target.value as StageKind)}
             >
@@ -70,7 +79,7 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
         </Field>
       </div>
 
-      <Entries stage={stage} earlier={earlier} teams={teams} onChange={set} />
+      <Entries design={design} stage={stage} earlier={earlier} teams={teams} onChange={set} />
 
       <fieldset>
         <legend className="mb-3 font-semibold">How it is played</legend>
@@ -113,8 +122,8 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
           )}
           {knockout && (
             <NumberField
-              label="Play until this many are left"
-              hint="1 for a full knockout. More for a qualifying round."
+              label="Play until this many teams are left"
+              hint="1 plays on to a winner. A higher number ends the stage earlier, so those teams can go on."
               value={stage.survivors}
               min={1}
               max={64}
@@ -146,7 +155,7 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
           )}
           {stage.kind === "DOUBLE_ELIM" && (
             <Checkbox
-              label="Play a second grand final if the unbeaten team loses the first"
+              label="If the unbeaten team loses the final, play it again, so that nobody goes out after one defeat"
               checked={stage.grandFinalReset}
               onChange={(grandFinalReset) => set({ grandFinalReset })}
             />
@@ -160,7 +169,7 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Teams are placed"
-              hint="Seeding is the order of your team list. Random draws are made when you start, and can be checked afterwards."
+              hint="Random draws are made when you press Start, and can be checked afterwards."
             >
               {(id, describedBy) => (
                 <Select
@@ -241,11 +250,13 @@ export function StageEditor({ stage, earlier, teams, onChange }: Props) {
 }
 
 function Entries({
+  design,
   stage,
   earlier,
   teams,
   onChange,
 }: {
+  design: Design;
   stage: StageSpec;
   earlier: readonly StageSpec[];
   teams: number;
@@ -256,18 +267,21 @@ function Entries({
 
   function changeSource(i: number, value: string) {
     if (value === "SEEDS") return replace(i, { from: "SEEDS", first: 1, last: null });
-    const [from, id = ""] = value.split(":");
-    replace(
-      i,
-      from === "BEST"
-        ? { from: "BEST", stage: id, place: 3, count: 2 }
-        : { from: "PLACES", stage: id, first: 1, last: 2 },
-    );
+    const [kind, from = ""] = value.split(":") as ["PLACES" | "BEST", string];
+    // Places this very line uses now are free for what replaces it.
+    const others = { ...stage, entries: stage.entries.filter((_, at) => at !== i) };
+    const rest = { ...design, stages: design.stages.map((s) => (s.id === stage.id ? others : s)) };
+    replace(i, suggestEntry(rest, stage.id, teams, { kind, stage: from }));
   }
 
   return (
     <fieldset>
-      <legend className="mb-3 font-semibold">Who plays in it</legend>
+      <legend className="mb-1 font-semibold">Who plays in it</legend>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+        {earlier.length === 0
+          ? "Teams are numbered in the order of your team list. Number 1 is the strongest."
+          : "Choose which finishing places of an earlier stage come here, or teams that start here."}
+      </p>
       <ul className="space-y-3">
         {stage.entries.map((entry, i) => {
           const source = earlier.find((s) => entry.from !== "SEEDS" && s.id === entry.stage);
@@ -283,7 +297,7 @@ function Entries({
                     value={entry.from === "SEEDS" ? "SEEDS" : `${entry.from}:${entry.stage}`}
                     onChange={(e) => changeSource(i, e.target.value)}
                   >
-                    <option value="SEEDS">starting here, from the team list</option>
+                    <option value="SEEDS">that start here, from your team list</option>
                     {earlier.map((s) => (
                       <option key={s.id} value={`PLACES:${s.id}`}>
                         {s.groups > 1 ? `from each group of ${s.name}` : `from ${s.name}`}
@@ -293,7 +307,7 @@ function Entries({
                       .filter((s) => s.groups > 1)
                       .map((s) => (
                         <option key={s.id} value={`BEST:${s.id}`}>
-                          the best of one place in {s.name}
+                          only the best, e.g. best third places of {s.name}
                         </option>
                       ))}
                     {entry.from !== "SEEDS" && !source && (
@@ -323,13 +337,9 @@ function Entries({
           variant="secondary"
           size="sm"
           className="mt-3"
-          onClick={() => {
-            const from = earlier.at(-1);
-            const entry: Entry = from
-              ? { from: "PLACES", stage: from.id, first: 1, last: 2 }
-              : { from: "SEEDS", first: 1, last: null };
-            onChange({ entries: [...stage.entries, entry] });
-          }}
+          onClick={() =>
+            onChange({ entries: [...stage.entries, suggestEntry(design, stage.id, teams)] })
+          }
         >
           {stage.entries.length === 0 ? "Choose teams" : "Add more teams"}
         </Button>
@@ -371,7 +381,7 @@ function EntryNumbers({
       </>
     );
   }
-  const word = entry.from === "SEEDS" ? "seed" : "place";
+  const word = entry.from === "SEEDS" ? "team no." : "place";
   return (
     <>
       <div className="w-24">
@@ -432,8 +442,8 @@ function Zones({ zones, onChange }: { zones: Zone[]; onChange: (zones: Zone[]) =
                     value={zone.tone}
                     onChange={(e) => replace(i, { tone: e.target.value as Zone["tone"] })}
                   >
-                    <option value="UP">Good</option>
-                    <option value="DOWN">Bad</option>
+                    <option value="UP">Going up</option>
+                    <option value="DOWN">Going down</option>
                   </Select>
                 )}
               </Field>
@@ -468,7 +478,7 @@ function Zones({ zones, onChange }: { zones: Zone[]; onChange: (zones: Zone[]) =
           size="sm"
           onClick={() => onChange([...zones, { name: "Promotion", first: 1, last: 1, tone: "UP" }])}
         >
-          Mark places, e.g. promotion or relegation
+          Mark places in the table, e.g. promotion
         </Button>
       )}
     </div>

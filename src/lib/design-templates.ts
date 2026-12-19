@@ -2,6 +2,7 @@ import type { Design, Entry, StageSpec } from "@/engine/design";
 import { bracketSize } from "@/engine/seeding";
 import { defaultSwissRounds } from "@/engine/swiss";
 import { newStage } from "./design-schema";
+import { MAX_TEAMS } from "./tournament-config";
 
 export interface DesignTemplate {
   id: string;
@@ -347,4 +348,42 @@ export function designFromTemplate(id: string, teams: number): Design {
   const template = DESIGN_TEMPLATES.find((t) => t.id === id);
   if (!template) throw new Error(`Unknown template ${id}`);
   return { stages: template.stages(teams), drawSeed: 1 };
+}
+
+/** Everything that makes a design what it is, except how matches are decided. */
+function shapeOf(design: Design): string {
+  return JSON.stringify(
+    design.stages.map((s) => [
+      ...[s.id, s.name, s.kind, s.entries, s.draw, s.maxPerRegion ?? null, s.groups, s.legs],
+      ...[s.carryOver, s.zones, s.rounds, s.survivors, s.thirdPlaceMatch, s.grandFinalReset],
+    ]),
+  );
+}
+
+/**
+ * A ready-made design that was made for another number of teams, made again for `teams`. Keeps how
+ * matches are decided. Null when it already fits, or when its stages were changed by hand.
+ *
+ * @example
+ * refit(designFromTemplate("promotion-league", 12), 10); // relegation is now places 9 and 10
+ */
+export function refit(design: Design, teams: number): Design | null {
+  const shape = shapeOf(design);
+  for (const t of DESIGN_TEMPLATES) {
+    if (teams < t.minTeams) continue;
+    const next = designFromTemplate(t.id, teams);
+    if (next.stages.length !== design.stages.length) continue;
+    if (shapeOf(next) === shape) return null;
+    for (let n = t.minTeams; n <= MAX_TEAMS; n++) {
+      if (shapeOf(designFromTemplate(t.id, n)) !== shape) continue;
+      return {
+        ...design,
+        stages: next.stages.map((s, i) => {
+          const { tie, finalTie } = design.stages[i] as StageSpec;
+          return { ...s, tie, finalTie };
+        }),
+      };
+    }
+  }
+  return null;
 }

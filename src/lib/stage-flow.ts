@@ -115,6 +115,112 @@ export function stageFlow(design: Design, teamCount: number): Flow {
   };
 }
 
+/**
+ * A design in plain sentences, one entry per stage: who plays, how, and what happens next. Says
+ * the same as the diagram, for people who do not read diagrams or cannot see them.
+ *
+ * @example
+ * stageStory(leagueThenFinal, 8)[0].text;
+ * // "8 teams. Everyone plays everyone once. The top 2 go on to Final. The rest are out."
+ */
+export function stageStory(
+  design: Design,
+  teamCount: number,
+): Array<{ name: string; text: string }> {
+  const summaries = new Map(checkDesign(design, teamCount).stages.map((s) => [s.id, s]));
+  const names = new Map(design.stages.map((s) => [s.id, s.name]));
+  return design.stages.flatMap((spec, i) => {
+    const summary = summaries.get(spec.id);
+    if (!summary) return [];
+    const last = i === design.stages.length - 1;
+    const sentences = [...playText(spec, summary), ...nextText(spec, summary, names, last)];
+    return [{ name: spec.name, text: sentences.join(" ") }];
+  });
+}
+
+function playText(spec: StageSpec, { entrants, groupSizes, matches }: StageSummary): string[] {
+  const each =
+    spec.tie.type === "SINGLE"
+      ? []
+      : spec.tie.type === "TWO_LEGS"
+        ? [
+            `Each pair plays twice, once at each home, and the scores are added up${spec.finalTie?.type === "SINGLE" ? ", except in the final" : ""}.`,
+          ]
+        : [`Each match is a best of ${spec.tie.games}.`];
+  switch (spec.kind) {
+    case "LEAGUE": {
+      const times = ["", "once", "twice", "three times", "four times"][spec.legs];
+      const [largest, smallest] = [Math.max(...groupSizes), Math.min(...groupSizes)];
+      const size = largest === smallest ? `${largest}` : `${smallest} or ${largest}`;
+      const who =
+        groupSizes.length > 1
+          ? [
+              `${entrants} teams in ${groupSizes.length} groups of ${size}.`,
+              `Everyone in a group plays everyone else in it ${times}.`,
+            ]
+          : [`${entrants} teams.`, `Everyone plays everyone ${times}.`];
+      const kept =
+        spec.carryOver === "ALL"
+          ? ["All points from before are kept."]
+          : spec.carryOver === "HEAD_TO_HEAD"
+            ? ["Earlier matches between these teams count too."]
+            : [];
+      return [...who, ...each, ...kept];
+    }
+    case "SWISS":
+      return [
+        `${entrants} teams play ${spec.rounds} ${spec.rounds === 1 ? "round" : "rounds"}, each time against a team that is doing about as well.`,
+        ...each,
+      ];
+    case "DOUBLE_ELIM":
+      return [`${entrants} teams. A team is out after losing twice.`, ...each];
+    case "KNOCKOUT":
+      if (matches === 1) return [`${entrants} teams play one match.`, ...each];
+      return [
+        spec.survivors === 1
+          ? `${entrants} teams. The loser of each match is out, until one team is left.`
+          : `${entrants} teams. The loser of each match is out, until ${spec.survivors} teams are left.`,
+        ...each,
+      ];
+  }
+}
+
+function nextText(
+  spec: StageSpec,
+  { exits, groupSizes, matches }: StageSummary,
+  names: Map<string, string>,
+  last: boolean,
+): string[] {
+  const of = groupSizes.length > 1 ? " of each group" : "";
+  const isMatch = matches === 1 && spec.kind !== "LEAGUE";
+  const places = (first: number, end: number) => {
+    if (first !== end) return `Places ${first} ${end === first + 1 ? "and" : "to"} ${end}`;
+    if (isMatch) return first === 1 ? "The winner" : "The loser";
+    return `${capital(ordinal(first))} place`;
+  };
+  const sentences = exits.flatMap((exit) => {
+    if (exit.to === null) return [];
+    const to = `to ${names.get(exit.to) ?? "a later stage"}.`;
+    if (exit.best !== null)
+      return `The best ${exit.best} of the teams in ${ordinal(exit.first)} place also ${exit.best === 1 ? "goes" : "go"} on ${to}`;
+    if (exit.first === exit.last) return `${places(exit.first, exit.last)}${of} goes on ${to}`;
+    if (exit.first === 1) return `The top ${exit.last}${of} go on ${to}`;
+    return `${places(exit.first, exit.last)}${of} go on ${to}`;
+  });
+  const zones = spec.zones.map(
+    (z) => `${places(z.first, z.last)} ${z.first === z.last ? "is" : "are"} marked ${z.name}.`,
+  );
+  if (last) return [...sentences, ...zones, "The winner is the champion."];
+  const ends = exits.some((e) => e.to === null) && sentences.length > 0;
+  return [
+    ...sentences,
+    ...zones,
+    ...(ends ? [isMatch ? "The loser is out." : "The rest are out."] : []),
+  ];
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function factsOf(spec: StageSpec, summary: StageSummary, first: boolean): string[] {
   const teams = `${summary.entrants} teams`;
   const sizes = [...new Set(summary.groupSizes)];
@@ -137,7 +243,7 @@ function factsOf(spec: StageSpec, summary: StageSummary, first: boolean): string
   const text = how.join(", ");
   return [
     (grouped ? `${summary.groupSizes.length} groups of ${size}` : teams) + starts,
-    text.charAt(0).toUpperCase() + text.slice(1),
+    capital(text),
   ];
 }
 

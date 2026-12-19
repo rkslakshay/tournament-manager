@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { checkDesign, type Design, type StageKind } from "@/engine/design";
-import { addStage, asDesign, moveStage, removeStage } from "@/lib/design-edit";
-import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
+import { addStage, asDesign, moveStage, removeStage, suggestEntry } from "@/lib/design-edit";
+import { DESIGN_TEMPLATES, designFromTemplate, refit } from "@/lib/design-templates";
 import { STAGE_KIND_LABELS } from "@/lib/design-schema";
-import { FLOW, stageFlow } from "@/lib/stage-flow";
+import { FLOW, stageFlow, stageStory } from "@/lib/stage-flow";
 import { FORMATS } from "@/lib/tournament-config";
 
 const KINDS = Object.keys(STAGE_KIND_LABELS) as StageKind[];
@@ -130,6 +130,103 @@ describe("stageFlow", () => {
           if (a !== b && a.x === b.x && a.y <= b.y) expect(a.y + a.height).toBeLessThan(b.y);
         }
       }
+    }
+  });
+});
+
+describe("suggestEntry", () => {
+  const league = addStage(empty, "LEAGUE", 8);
+
+  it("offers the next places that are still free", () => {
+    const two = addStage(league, "KNOCKOUT", 8);
+    const [first, second] = two.stages.map((s) => s.id) as [string, string];
+    const taken = two.stages[1]!.entries[0]!;
+    expect(taken).toMatchObject({ from: "PLACES", stage: first, first: 1 });
+    const next = (taken as { last: number }).last + 1;
+    expect(suggestEntry(two, second, 8)).toEqual({
+      from: "PLACES",
+      stage: first,
+      first: next,
+      last: next + 1,
+    });
+  });
+
+  it("offers teams nobody uses when no places are free", () => {
+    const design: Design = {
+      ...league,
+      stages: [{ ...league.stages[0]!, entries: [{ from: "SEEDS", first: 1, last: 5 }] }],
+    };
+    const id = design.stages[0]!.id;
+    expect(suggestEntry(design, id, 8)).toEqual({ from: "SEEDS", first: 6, last: null });
+    expect(suggestEntry(league, league.stages[0]!.id, 8)).toMatchObject({ from: "SEEDS" });
+  });
+
+  it("gives a usable first choice for the stage the organizer picks", () => {
+    const groups: Design = { ...league, stages: [{ ...league.stages[0]!, groups: 4 }] };
+    const design = addStage(groups, "KNOCKOUT", 16);
+    const [from, id] = design.stages.map((s) => s.id) as [string, string];
+    const bare = { ...design, stages: [groups.stages[0]!, { ...design.stages[1]!, entries: [] }] };
+    expect(suggestEntry(bare, id, 16, { kind: "PLACES", stage: from })).toEqual({
+      from: "PLACES",
+      stage: from,
+      first: 1,
+      last: 2,
+    });
+    expect(suggestEntry(bare, id, 16, { kind: "BEST", stage: from })).toEqual({
+      from: "BEST",
+      stage: from,
+      place: 1,
+      count: 2,
+    });
+  });
+});
+
+describe("refit", () => {
+  it("makes a ready-made format again for another number of teams, and then leaves it alone", () => {
+    for (const t of DESIGN_TEMPLATES) {
+      const made = designFromTemplate(t.id, t.minTeams + 8);
+      for (const teams of [t.minTeams, t.minTeams + 3, t.minTeams + 9]) {
+        const fitted = refit(made, teams) ?? made;
+        expect(problems(fitted, teams), `${t.id} ${teams}`).toEqual([]);
+        expect(refit(fitted, teams)).toBeNull();
+      }
+    }
+  });
+
+  it("keeps how matches are decided, and never touches stages changed by hand", () => {
+    const made = designFromTemplate("promotion-league", 12);
+    const bestOf3 = { type: "BEST_OF" as const, games: 3 as const };
+    const played = { ...made, stages: made.stages.map((s) => ({ ...s, tie: bestOf3 })) };
+    expect(refit(played, 10)!.stages.every((s) => s.tie.type === "BEST_OF")).toBe(true);
+    const mine = { ...made, stages: made.stages.map((s) => ({ ...s, name: "My stage" })) };
+    expect(refit(mine, 10)).toBeNull();
+  });
+});
+
+describe("stageStory", () => {
+  it("says who plays, how, and what comes next", () => {
+    const design = asDesign({ format: "GROUP_KNOCKOUT", groups: 2, advancePerGroup: 2 }, 9);
+    expect(stageStory(design, 9).map((s) => s.text)).toEqual([
+      `9 teams in 2 groups of 4 or 5. Everyone in a group plays everyone else in it once. The top 2 of each group go on to ${design.stages[1]!.name}. The rest are out.`,
+      "4 teams. The loser of each match is out, until one team is left. The winner is the champion.",
+    ]);
+  });
+
+  it("talks about winners and losers when a stage is one match", () => {
+    expect(stageStory(designFromTemplate("page-playoffs", 8), 8).map((s) => s.text)).toEqual([
+      "8 teams. Everyone plays everyone once. The top 2 go on to Qualifier 1. Places 3 and 4 go on to Eliminator. The rest are out.",
+      "2 teams play one match. The winner goes on to Final. The loser goes on to Qualifier 2.",
+      "2 teams play one match. The winner goes on to Qualifier 2. The loser is out.",
+      "2 teams play one match. The winner goes on to Final. The loser is out.",
+      "2 teams play one match. The winner is the champion.",
+    ]);
+  });
+
+  it("has a sentence for every stage of every template", () => {
+    for (const t of DESIGN_TEMPLATES) {
+      const story = stageStory(designFromTemplate(t.id, 16), 16);
+      expect(story).toHaveLength(designFromTemplate(t.id, 16).stages.length);
+      for (const { text } of story) expect(text).not.toMatch(/undefined|null|NaN|Infinity/);
     }
   });
 });

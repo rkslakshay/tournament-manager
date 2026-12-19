@@ -10,11 +10,18 @@ import { moveItem } from "@/lib/team-list";
 import {
   FORMAT_LABELS,
   FORMATS,
+  SWISS_ORDER,
   TIEBREAKER_LABELS,
   TIEBREAKERS,
   type Format,
 } from "@/lib/tournament-config";
-import { configFromForm, usesLeagueRules, usesLegs, type WizardForm } from "@/lib/wizard";
+import {
+  configFromForm,
+  usesLeagueRules,
+  usesLegs,
+  usesSwiss,
+  type WizardForm,
+} from "@/lib/wizard";
 import { Designer } from "./designer";
 import { Checkbox, MatchRuleField, NumberField } from "./fields";
 import { FormatMark } from "./format-mark";
@@ -145,10 +152,7 @@ function StandardSettings({ form, errors, onChange }: Props) {
           </Field>
         )}
         {form.format === "SWISS" && (
-          <Field
-            label="Rounds"
-            hint="With more rounds the table says more about the teams in the middle."
-          >
+          <Field label="Rounds" hint="More rounds also sort out the teams in the middle.">
             {(id, describedBy) => (
               <Select
                 id={id}
@@ -189,7 +193,7 @@ function StandardSettings({ form, errors, onChange }: Props) {
       )}
       {form.format === "DOUBLE_ELIM" && (
         <Checkbox
-          label="Play a second grand final if the unbeaten team loses the first"
+          label="If the unbeaten team loses the final, play it again, so that nobody goes out after one defeat"
           checked={form.grandFinalReset}
           onChange={(grandFinalReset) => onChange({ grandFinalReset })}
         />
@@ -204,6 +208,8 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
   const narrow = Number.isFinite(form.pointsForNarrowWin);
   const unused = TIEBREAKERS.filter((t) => !form.tiebreakers.includes(t));
   const order = (tiebreakers: Tiebreaker[]) => onChange({ tiebreakers });
+  const [first, ...next] = form.tiebreakers.map((t) => TIEBREAKER_LABELS[t].toLowerCase());
+  const swissOnly = form.format === "SWISS";
   const draws = form.allowDraws
     ? `${form.pointsForDraw} for a draw`
     : "no draws, every match needs a winner";
@@ -215,12 +221,10 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
           {form.pointsForWin} for a win, {draws}, {form.pointsForLoss} for a loss
           {narrow &&
             `, ${form.pointsForNarrowWin} and ${form.pointsForNarrowLoss} for a narrow win and loss`}
-          . Level teams are separated by{" "}
-          {form.tiebreakers
-            .filter((t) => t !== "points")
-            .slice(0, 2)
-            .map((t) => TIEBREAKER_LABELS[t].toLowerCase())
-            .join(", then ")}
+          .{" "}
+          {swissOnly
+            ? `Level teams are separated by ${SWISS_ORDER[1]}`
+            : `The table is ordered by ${[first ?? "seeding", ...next.slice(0, 2)].join(", then ")}`}
           .{sport.name !== "Other" && ` These are common ${sport.name.toLowerCase()} rules.`}
         </span>
       </summary>
@@ -291,68 +295,78 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
             </div>
           )}
         </fieldset>
-        <fieldset>
-          <legend className="mb-1 font-semibold">The table is ordered by</legend>
-          <ol className="max-w-lg divide-y divide-slate-200 dark:divide-slate-800">
-            {form.tiebreakers.map((t, i) => (
-              <li key={t} className="flex items-center gap-1 py-1 text-sm">
-                <span className="w-6 tabular-nums text-slate-500 dark:text-slate-400">{i + 1}</span>
-                <span className="flex-1">{TIEBREAKER_LABELS[t]}</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={i === 0}
-                  aria-label={`Move ${TIEBREAKER_LABELS[t]} up`}
-                  onClick={() => order(moveItem(form.tiebreakers, i, i - 1))}
-                >
-                  ↑
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={i === form.tiebreakers.length - 1}
-                  aria-label={`Move ${TIEBREAKER_LABELS[t]} down`}
-                  onClick={() => order(moveItem(form.tiebreakers, i, i + 1))}
-                >
-                  ↓
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Do not use ${TIEBREAKER_LABELS[t]}`}
-                  onClick={() => order(form.tiebreakers.filter((x) => x !== t))}
-                >
-                  ✕
-                </Button>
-              </li>
-            ))}
-          </ol>
-          {unused.length > 0 && (
-            <div className="mt-2 max-w-xs">
-              <Field label="Add another">
-                {(id) => (
-                  <Select
-                    id={id}
-                    value=""
-                    onChange={(e) => order([...form.tiebreakers, e.target.value as Tiebreaker])}
-                  >
-                    <option value="" disabled>
-                      Choose…
-                    </option>
-                    {unused.map((t) => (
-                      <option key={t} value={t}>
-                        {TIEBREAKER_LABELS[t]}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            </div>
-          )}
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-            Teams that are still level are ordered by seeding.
+        {usesSwiss(form) && (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            A Swiss table is always ordered by {SWISS_ORDER.join(", then ")}.
+            {!swissOnly && " The order below is for the other tables."}
           </p>
-        </fieldset>
+        )}
+        {!swissOnly && (
+          <fieldset>
+            <legend className="mb-1 font-semibold">The table is ordered by</legend>
+            <ol className="max-w-lg divide-y divide-slate-200 dark:divide-slate-800">
+              {form.tiebreakers.map((t, i) => (
+                <li key={t} className="flex items-center gap-1 py-1 text-sm">
+                  <span className="w-6 tabular-nums text-slate-500 dark:text-slate-400">
+                    {i + 1}
+                  </span>
+                  <span className="flex-1">{TIEBREAKER_LABELS[t]}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={i === 0}
+                    aria-label={`Move ${TIEBREAKER_LABELS[t]} up`}
+                    onClick={() => order(moveItem(form.tiebreakers, i, i - 1))}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={i === form.tiebreakers.length - 1}
+                    aria-label={`Move ${TIEBREAKER_LABELS[t]} down`}
+                    onClick={() => order(moveItem(form.tiebreakers, i, i + 1))}
+                  >
+                    ↓
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Do not use ${TIEBREAKER_LABELS[t]}`}
+                    onClick={() => order(form.tiebreakers.filter((x) => x !== t))}
+                  >
+                    ✕
+                  </Button>
+                </li>
+              ))}
+            </ol>
+            {unused.length > 0 && (
+              <div className="mt-2 max-w-xs">
+                <Field label="Add another">
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value=""
+                      onChange={(e) => order([...form.tiebreakers, e.target.value as Tiebreaker])}
+                    >
+                      <option value="" disabled>
+                        Choose…
+                      </option>
+                      {unused.map((t) => (
+                        <option key={t} value={t}>
+                          {TIEBREAKER_LABELS[t]}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </div>
+            )}
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              Include seeding to settle teams that are still level by your team list.
+            </p>
+          </fieldset>
+        )}
       </div>
     </details>
   );

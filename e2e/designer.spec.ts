@@ -29,9 +29,12 @@ test("organizer designs a format, sees mistakes, and plays it in games", async (
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Fix the points above");
   await page.getByLabel("To place").fill("2");
   await expect(page.getByText("This works with 8 teams.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "The format in words" })).toContainText(
+    "The top 2 go on to Play-offs.",
+  );
 
   // Stages can be added, moved and removed.
-  await page.getByRole("button", { name: "Double elimination", exact: true }).click();
+  await page.getByRole("button", { name: "Add: Double elimination" }).click();
   await expect(shape.getByRole("button")).toHaveCount(3);
   await page.getByRole("button", { name: "Remove stage" }).click();
   await expect(shape.getByRole("button")).toHaveCount(2);
@@ -112,6 +115,21 @@ test("the format can change until the start", async ({ page }) => {
   await page.getByRole("radio", { name: /Round robin/ }).check();
   await page.getByRole("button", { name: "Save format" }).click();
   await expect(page.getByRole("status")).toHaveText("Format changed");
+  await expect(page.getByRole("button", { name: "Start tournament" })).toBeEnabled();
+});
+
+test("a ready-made format is fitted to the teams that turn up", async ({ page }) => {
+  await createCustom(page);
+  await page.getByRole("button", { name: "Start from another template" }).click();
+  await page.getByRole("button", { name: "Use League with promotion and relegation" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Create tournament" }).click();
+  await page.getByRole("link", { name: "Open admin page" }).click();
+  await page.getByRole("textbox", { name: "Add teams" }).fill("A\nB\nC\nD\nE\nF");
+  await page.getByRole("button", { name: "Add 6 teams" }).click();
+  await page.getByRole("button", { name: "Fit it to 6 teams" }).click();
+  await expect(page.getByRole("status")).toHaveText("Format fitted to 6 teams");
+  await expect(page.getByRole("button", { name: /^Fit it/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start tournament" })).toBeEnabled();
 });
 

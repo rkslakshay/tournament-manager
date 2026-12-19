@@ -42,6 +42,59 @@ export function addStage(design: Design, kind: StageKind, teamCount: number): De
   };
 }
 
+/** The first finishing places of `stage` that lead nowhere yet, at most two. Null if none. */
+function freePlaces(
+  design: Design,
+  stage: string,
+  teamCount: number,
+): { first: number; last: number } | null {
+  const summary = checkDesign(design, teamCount).stages.find((s) => s.id === stage);
+  const free = summary?.exits.find((e) => e.to === null);
+  if (!summary || !free) return null;
+  const smallest = Math.min(...summary.groupSizes);
+  if (free.first > smallest) return null;
+  return { first: free.first, last: Math.min(free.last, smallest, free.first + 1) };
+}
+
+/**
+ * Teams to suggest for a stage, so that a new line starts out right: the next free places of the
+ * stage named in `from`, or of the closest earlier one that has any, or the seeds nobody uses.
+ *
+ * @example
+ * suggestEntry(design, "s3", 8); // { from: "PLACES", stage: "s1", first: 3, last: 4 }
+ */
+export function suggestEntry(
+  design: Design,
+  id: string,
+  teamCount: number,
+  from?: { kind: "PLACES" | "BEST"; stage: string },
+): Entry {
+  const at = design.stages.findIndex((s) => s.id === id);
+  const earlier = design.stages.slice(0, at).reverse();
+  if (from) {
+    const places = freePlaces(design, from.stage, teamCount) ?? { first: 1, last: 1 };
+    if (from.kind === "PLACES") return { from: "PLACES", stage: from.stage, ...places };
+    const groups = earlier.find((s) => s.id === from.stage)?.groups ?? 2;
+    const count = Math.max(1, Math.min(2, groups - 1));
+    return { from: "BEST", stage: from.stage, place: places.first, count };
+  }
+  for (const stage of earlier) {
+    const places = freePlaces(design, stage.id, teamCount);
+    if (places) return { from: "PLACES", stage: stage.id, ...places };
+  }
+  const used = new Set<number>();
+  for (const e of design.stages.flatMap((s) => s.entries)) {
+    if (e.from !== "SEEDS") continue;
+    for (let seed = e.first; seed <= (e.last ?? teamCount); seed++) used.add(seed);
+  }
+  let first = 1;
+  while (used.has(first)) first += 1;
+  if (first > teamCount) return EVERYONE;
+  let last = first;
+  while (last < teamCount && !used.has(last + 1)) last += 1;
+  return { from: "SEEDS", first, last: last === teamCount ? null : last };
+}
+
 /**
  * Remove a stage. Stages that took teams from it take its own teams instead.
  *

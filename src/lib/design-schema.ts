@@ -74,6 +74,14 @@ export const STAGE_KIND_LABELS: Record<StageKind, string> = {
   DOUBLE_ELIM: "Double elimination",
 };
 
+/** What each kind of stage means, for people who never heard the word. */
+export const STAGE_KIND_HELP: Record<StageKind, string> = {
+  LEAGUE: "Everyone plays everyone, in one table or in several groups.",
+  SWISS: "A few rounds, each against a team that is doing about as well. Good for many teams.",
+  KNOCKOUT: "The loser of each match is out.",
+  DOUBLE_ELIM: "A team is out after losing twice.",
+};
+
 /**
  * A stage with ordinary settings, to be adjusted.
  *

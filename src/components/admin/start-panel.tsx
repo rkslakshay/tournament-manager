@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StageFlow } from "@/components/format/stage-flow";
+import type { Design } from "@/engine/design";
 import { asDesign } from "@/lib/design-edit";
+import { refit } from "@/lib/design-templates";
 import { planStages } from "@/lib/plan-stages";
 import type { PublicView } from "@/lib/public-view";
 import { MIN_TEAMS } from "@/lib/tournament-config";
@@ -40,6 +42,18 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
   const design = useMemo(() => asDesign(configOf(view), view.teams.length), [view]);
   const drawn = design.stages.some((s) => s.draw === "RANDOM" || s.draw === "POTS");
   const enoughTeams = view.teams.length >= MIN_TEAMS;
+  const fitted = useMemo(() => {
+    const { custom } = view.tournament.rules;
+    return custom && refit(custom, view.teams.length);
+  }, [view]);
+
+  async function fit(custom: Design) {
+    const config = { ...configOf(view), custom };
+    await actions.run(
+      () => actions.api("format", { method: "PUT", body: { config } }),
+      `Format fitted to ${view.teams.length} teams`,
+    );
+  }
 
   async function start() {
     setConfirming(false);
@@ -65,6 +79,15 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
           Start tournament
         </Button>
       </div>
+
+      {enoughTeams && fitted && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 p-3 text-sm dark:border-slate-700">
+          <p>The format was made for another number of teams.</p>
+          <Button variant="secondary" size="sm" disabled={actions.busy} onClick={() => fit(fitted)}>
+            Fit it to {view.teams.length} teams
+          </Button>
+        </div>
+      )}
 
       {!enoughTeams ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -109,8 +132,8 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
         onConfirm={start}
         onCancel={() => setConfirming(false)}
       >
-        Fixtures will be generated and the team list will be locked. Teams cannot be added, removed
-        or reseeded afterwards.
+        Fixtures will be generated and the team list will be locked. Teams cannot be added or put in
+        another order afterwards. A team that leaves later can be withdrawn.
       </ConfirmDialog>
     </Card>
   );

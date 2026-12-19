@@ -83,10 +83,14 @@ const RULES: ReadonlyArray<{ id: string; label: string; rule: TieRule }> = [
   { id: "BO5", label: "Best of 5", rule: { type: "BEST_OF", games: 5 } },
   { id: "BO7", label: "Best of 7", rule: { type: "BEST_OF", games: 7 } },
   { id: "BO9", label: "Best of 9", rule: { type: "BEST_OF", games: 9 } },
-  { id: "LEGS", label: "Two legs, total score", rule: { type: "TWO_LEGS", awayGoals: false } },
+  {
+    id: "LEGS",
+    label: "Two matches, home and away, scores added up",
+    rule: { type: "TWO_LEGS", awayGoals: false },
+  },
   {
     id: "LEGS_AWAY",
-    label: "Two legs, then goals scored away",
+    label: "The same, and if level, most goals scored away wins",
     rule: { type: "TWO_LEGS", awayGoals: true },
   },
 ];

@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { checkDesign, type Design, type StageKind } from "@/engine/design";
 import type { TieRule } from "@/engine/tie";
 import { addStage, moveStage, removeStage } from "@/lib/design-edit";
-import { MAX_STAGES, STAGE_KIND_LABELS } from "@/lib/design-schema";
-import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
+import { MAX_STAGES, STAGE_KIND_HELP, STAGE_KIND_LABELS } from "@/lib/design-schema";
+import { DESIGN_TEMPLATES, designFromTemplate, refit } from "@/lib/design-templates";
 import { stageFlow } from "@/lib/stage-flow";
 import { withMatchRule } from "@/lib/wizard";
 import { StageEditor } from "./stage-editor";
 import { StageFlow } from "./stage-flow";
+import { StageStory } from "./stage-story";
 
 interface Props {
   design: Design | null;
@@ -24,6 +25,8 @@ interface Props {
 export function Designer({ design, teams, matchRule, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(design === null);
+
+  const fitted = useMemo(() => design && refit(design, teams), [design, teams]);
 
   function start(next: Design) {
     onChange(withMatchRule(next, matchRule));
@@ -59,7 +62,7 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600 dark:text-slate-300">
           {design.stages.length} {design.stages.length === 1 ? "stage" : "stages"}, {matches}{" "}
-          matches with {teams} teams. Choose a stage to change it.
+          matches with {teams} teams. Press a box to change that stage.
         </p>
         <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}>
           Start from another template
@@ -70,8 +73,18 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
         design={design}
         teams={teams}
         selected={stage?.id ?? null}
+        wrong={new Set(problems.map((p) => p.stage))}
         onSelect={setSelected}
       />
+
+      {fitted && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+          <p>These stages were made for another number of teams.</p>
+          <Button variant="secondary" size="sm" onClick={() => onChange(fitted)}>
+            Fit them to {teams} teams
+          </Button>
+        </div>
+      )}
 
       <div role="status">
         {problems.length === 0 ? (
@@ -88,6 +101,15 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
                   <li key={`${p.stage}-${p.message}`}>
                     {name && `${name}: `}
                     {p.message}.
+                    {p.stage !== null && p.stage !== stage?.id && (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(p.stage)}
+                        className="ml-1 min-h-10 font-semibold underline underline-offset-2 sm:min-h-0"
+                      >
+                        Show {name}
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -95,6 +117,8 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
           </div>
         )}
       </div>
+
+      {problems.length === 0 && <StageStory design={design} teams={teams} />}
 
       {stage && (
         <section
@@ -140,8 +164,8 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
           </div>
           <StageEditor
             key={stage.id}
+            design={design}
             stage={stage}
-            earlier={design.stages.slice(0, index)}
             teams={teams}
             onChange={(next) =>
               onChange({
@@ -154,14 +178,31 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
       )}
 
       {design.stages.length < MAX_STAGES && (
-        <div role="group" aria-label="Add a stage" className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-semibold">Add a stage:</span>
-          {(Object.keys(STAGE_KIND_LABELS) as StageKind[]).map((kind) => (
-            <Button key={kind} variant="secondary" size="sm" onClick={() => add(kind)}>
-              {STAGE_KIND_LABELS[kind]}
-            </Button>
-          ))}
-        </div>
+        <section aria-labelledby="add-stage">
+          <h3 id="add-stage" className="font-semibold">
+            Add a stage at the end
+          </h3>
+          <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {(Object.keys(STAGE_KIND_LABELS) as StageKind[]).map((kind) => (
+              <li key={kind} className="flex items-center justify-between gap-4 py-2 text-sm">
+                <span>
+                  <span className="font-medium">{STAGE_KIND_LABELS[kind]}</span>
+                  <span className="block text-slate-600 dark:text-slate-300">
+                    {STAGE_KIND_HELP[kind]}
+                  </span>
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Add: ${STAGE_KIND_LABELS[kind]}`}
+                  onClick={() => add(kind)}
+                >
+                  Add
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
@@ -208,7 +249,7 @@ function Templates({
             </Button>
           )}
           <Button variant="secondary" size="sm" onClick={onBlank}>
-            Start with one empty league
+            Start with just a league
           </Button>
         </div>
       </div>

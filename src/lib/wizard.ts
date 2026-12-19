@@ -1,65 +1,115 @@
+import type { Design } from "@/engine/design";
+import type { TieRule } from "@/engine/tie";
+import type { Tiebreaker } from "@/engine/types";
 import { createTournamentBody, type CreateTournamentBody } from "./api-schemas";
-import type { EditPolicy, Format } from "./tournament-config";
+import { sportProfile } from "./sports";
+import type {
+  EditPolicy,
+  Format,
+  TournamentConfig,
+  TournamentConfigInput,
+} from "./tournament-config";
 
 /** Raw state of the create wizard, as typed by the organizer. */
 export interface WizardForm {
   name: string;
   sport: string;
+  /** How many teams are expected. Only for previews; the real teams are added later. */
+  teams: number;
   format: Format;
   legs: 1 | 2;
   pointsForWin: number;
   pointsForDraw: number;
   pointsForLoss: number;
+  allowDraws: boolean;
+  /** Points for wins and losses in overtime or by one game; NaN means "as any other". */
+  pointsForNarrowWin: number;
+  pointsForNarrowLoss: number;
+  tiebreakers: Tiebreaker[];
+  matchRule: TieRule;
   thirdPlaceMatch: boolean;
   grandFinalReset: boolean;
   groups: number;
   advancePerGroup: number;
   /** Swiss rounds; NaN means "decide from the team count at start". */
   swissRounds: number;
+  custom: Design | null;
   editPolicy: EditPolicy;
+  walkoverScore: { winner: number; loser: number };
+}
+
+/** What a sport's usual rules fill in. */
+function rulesOf(sport: string) {
+  const { points, allowDraws, tie, tiebreakers, walkover } = sportProfile(sport);
+  return {
+    pointsForWin: points.win,
+    pointsForDraw: points.draw,
+    pointsForLoss: points.loss,
+    pointsForNarrowWin: points.narrowWin ?? Number.NaN,
+    pointsForNarrowLoss: points.narrowLoss ?? Number.NaN,
+    allowDraws,
+    matchRule: tie,
+    tiebreakers: [...tiebreakers],
+    walkoverScore: walkover,
+  };
 }
 
 export const DEFAULT_WIZARD_FORM: WizardForm = {
   name: "",
   sport: "",
+  teams: 8,
   format: "ROUND_ROBIN",
   legs: 1,
-  pointsForWin: 3,
-  pointsForDraw: 1,
-  pointsForLoss: 0,
+  ...rulesOf(""),
   thirdPlaceMatch: false,
   grandFinalReset: true,
   groups: 2,
   advancePerGroup: 2,
   swissRounds: Number.NaN,
+  custom: null,
   editPolicy: "RESET_DOWNSTREAM",
 };
 
-/** Sports scored in games or frames, where a forfeit is recorded as 1-0 rather than 3-0. */
-const ONE_NIL_WALKOVER_SPORTS = [
-  "chess",
-  "tennis",
-  "table tennis",
-  "badminton",
-  "esports",
-  "squash",
-];
-
 /**
- * Default walkover score for a sport: 1-0 for game-scored sports, 3-0 otherwise.
+ * Set the sport, and its usual rules when it is another sport than before. Typing a longer name
+ * for the same sport keeps what was changed by hand.
  *
  * @example
- * defaultWalkoverScore("Chess"); // { winner: 1, loser: 0 }
+ * withSport(DEFAULT_WIZARD_FORM, "Volleyball").matchRule; // { type: "BEST_OF", games: 5 }
  */
-export function defaultWalkoverScore(sport: string): { winner: number; loser: number } {
-  return ONE_NIL_WALKOVER_SPORTS.includes(sport.trim().toLowerCase())
-    ? { winner: 1, loser: 0 }
-    : { winner: 3, loser: 0 };
+export function withSport(form: WizardForm, sport: string): WizardForm {
+  const same = sportProfile(sport) === sportProfile(form.sport);
+  if (same) return { ...form, sport };
+  const rules = rulesOf(sport);
+  return {
+    ...form,
+    ...rules,
+    sport,
+    custom: form.custom && withMatchRule(form.custom, rules.matchRule),
+  };
+}
+
+/**
+ * The same design in a sport that is played in games: every match becomes a best-of.
+ *
+ * @example
+ * withMatchRule(design, { type: "BEST_OF", games: 3 }).stages[0].tie; // best of 3
+ */
+export function withMatchRule(design: Design, rule: TieRule): Design {
+  if (rule.type !== "BEST_OF") return design;
+  return {
+    ...design,
+    stages: design.stages.map((s) => ({
+      ...s,
+      tie: rule,
+      ...(s.finalTie && { finalTie: rule }),
+    })),
+  };
 }
 
 /** Formats with league tables, which use points. */
 export function usesLeagueRules(format: Format): boolean {
-  return format === "ROUND_ROBIN" || format === "GROUP_KNOCKOUT" || format === "SWISS";
+  return format !== "SINGLE_ELIM" && format !== "DOUBLE_ELIM";
 }
 
 /** Formats where every pairing can be played over one or two legs. */
@@ -68,8 +118,86 @@ export function usesLegs(format: Format): boolean {
 }
 
 /**
- * Turn wizard state into a validated create request, keeping only the settings that apply to
- * the chosen format. Returns field errors keyed by form field instead of throwing.
+ * The config a form stands for, keeping only the settings that apply to its format.
+ *
+ * @example
+ * configFromForm({ ...DEFAULT_WIZARD_FORM, format: "SWISS" }).legs; // undefined
+ */
+export function configFromForm(form: WizardForm): TournamentConfigInput {
+  const { format } = form;
+  const knockout = format === "SINGLE_ELIM" || format === "GROUP_KNOCKOUT";
+  return {
+    format,
+    editPolicy: form.editPolicy,
+    walkoverScore: form.walkoverScore,
+    ...(usesLegs(format) && { legs: form.legs }),
+    ...(format === "SWISS" &&
+      Number.isFinite(form.swissRounds) && { swissRounds: form.swissRounds }),
+    ...(usesLeagueRules(format) && {
+      pointsForWin: form.pointsForWin,
+      pointsForDraw: form.pointsForDraw,
+      pointsForLoss: form.pointsForLoss,
+      tiebreakers: form.tiebreakers,
+      allowDraws: form.allowDraws,
+      ...(Number.isFinite(form.pointsForNarrowWin) && {
+        pointsForNarrowWin: form.pointsForNarrowWin,
+      }),
+      ...(Number.isFinite(form.pointsForNarrowLoss) && {
+        pointsForNarrowLoss: form.pointsForNarrowLoss,
+      }),
+    }),
+    ...(format !== "CUSTOM" && form.matchRule.type !== "SINGLE" && { matchRule: form.matchRule }),
+    ...(knockout && { thirdPlaceMatch: form.thirdPlaceMatch }),
+    ...(format === "DOUBLE_ELIM" && { grandFinalReset: form.grandFinalReset }),
+    ...(format === "GROUP_KNOCKOUT" && {
+      groups: form.groups,
+      advancePerGroup: form.advancePerGroup,
+    }),
+    ...(format === "CUSTOM" && { custom: form.custom ?? undefined }),
+  } as TournamentConfigInput;
+}
+
+/**
+ * The form for changing an existing tournament's format.
+ *
+ * @example
+ * formFromConfig("Cup", "Chess", config, 8).format; // the current format
+ */
+export function formFromConfig(
+  name: string,
+  sport: string,
+  config: TournamentConfig,
+  teams: number,
+): WizardForm {
+  return {
+    ...DEFAULT_WIZARD_FORM,
+    name,
+    sport,
+    teams,
+    format: config.format,
+    legs: config.legs,
+    pointsForWin: config.pointsForWin,
+    pointsForDraw: config.pointsForDraw,
+    pointsForLoss: config.pointsForLoss,
+    pointsForNarrowWin: config.pointsForNarrowWin ?? Number.NaN,
+    pointsForNarrowLoss: config.pointsForNarrowLoss ?? Number.NaN,
+    allowDraws: config.allowDraws ?? true,
+    matchRule: config.matchRule ?? { type: "SINGLE" },
+    tiebreakers: [...config.tiebreakers],
+    walkoverScore: config.walkoverScore,
+    thirdPlaceMatch: config.thirdPlaceMatch,
+    grandFinalReset: config.grandFinalReset,
+    groups: config.groups ?? 2,
+    advancePerGroup: config.advancePerGroup ?? 2,
+    swissRounds: config.swissRounds ?? Number.NaN,
+    custom: config.custom ?? null,
+    editPolicy: config.editPolicy,
+  };
+}
+
+/**
+ * Turn wizard state into a validated create request. Returns field errors keyed by form field
+ * instead of throwing.
  *
  * @example
  * buildCreateRequest({ ...DEFAULT_WIZARD_FORM, name: "Cup", sport: "Chess" }).ok; // true
@@ -77,36 +205,15 @@ export function usesLegs(format: Format): boolean {
 export function buildCreateRequest(
   form: WizardForm,
 ): { ok: true; body: CreateTournamentBody } | { ok: false; errors: Record<string, string> } {
-  const league = usesLeagueRules(form.format);
-  const knockout = form.format === "SINGLE_ELIM" || form.format === "GROUP_KNOCKOUT";
-  const candidate = {
-    name: form.name,
-    sport: form.sport,
-    config: {
-      format: form.format,
-      editPolicy: form.editPolicy,
-      walkoverScore: defaultWalkoverScore(form.sport),
-      ...(usesLegs(form.format) && { legs: form.legs }),
-      ...(form.format === "SWISS" &&
-        Number.isFinite(form.swissRounds) && { swissRounds: form.swissRounds }),
-      ...(league && {
-        pointsForWin: form.pointsForWin,
-        pointsForDraw: form.pointsForDraw,
-        pointsForLoss: form.pointsForLoss,
-      }),
-      ...(knockout && { thirdPlaceMatch: form.thirdPlaceMatch }),
-      ...(form.format === "DOUBLE_ELIM" && { grandFinalReset: form.grandFinalReset }),
-      ...(form.format === "GROUP_KNOCKOUT" && {
-        groups: form.groups,
-        advancePerGroup: form.advancePerGroup,
-      }),
-    },
-  };
+  const candidate = { name: form.name, sport: form.sport, config: configFromForm(form) };
   const parsed = createTournamentBody.safeParse(candidate);
   if (parsed.success) return { ok: true, body: parsed.data };
   const errors: Record<string, string> = {};
   for (const issue of parsed.error.issues) {
-    const key = String(issue.path[issue.path.length - 1] ?? "form");
+    // Problems inside a design belong to the designer, whatever field they are in.
+    const key = issue.path.includes("custom")
+      ? "custom"
+      : String(issue.path[issue.path.length - 1] ?? "form");
     errors[key] ??= issue.message;
   }
   return { ok: false, errors };

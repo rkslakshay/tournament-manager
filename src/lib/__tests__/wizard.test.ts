@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { designFromTemplate } from "@/lib/design-templates";
+import { FORMATS, parseTournamentConfig } from "@/lib/tournament-config";
 import {
   adminUrl,
   buildCreateRequest,
-  defaultWalkoverScore,
   DEFAULT_WIZARD_FORM,
+  configFromForm,
+  formFromConfig,
   usesLeagueRules,
+  withSport,
 } from "@/lib/wizard";
 
 const base = { ...DEFAULT_WIZARD_FORM, name: "Cup", sport: "Chess" };
@@ -62,13 +66,62 @@ describe("helpers", () => {
   });
 });
 
-describe("defaultWalkoverScore", () => {
-  it("is 1-0 for game-scored sports and 3-0 otherwise, and lands in the request", () => {
-    expect(defaultWalkoverScore(" Chess ")).toEqual({ winner: 1, loser: 0 });
-    expect(defaultWalkoverScore("Football")).toEqual({ winner: 3, loser: 0 });
-    expect(buildCreateRequest({ ...base, sport: "Table tennis" })).toMatchObject({
+describe("sports", () => {
+  it("fills in the usual rules of a sport", () => {
+    const volleyball = withSport(base, "volleyball");
+    expect(buildCreateRequest(volleyball)).toMatchObject({
+      ok: true,
+      body: {
+        config: {
+          matchRule: { type: "BEST_OF", games: 5 },
+          allowDraws: false,
+          pointsForNarrowWin: 2,
+          pointsForNarrowLoss: 1,
+        },
+      },
+    });
+    expect(buildCreateRequest(withSport({ ...base, sport: "" }, "Chess"))).toMatchObject({
+      ok: true,
+      body: { config: { pointsForDraw: 0.5, walkoverScore: { winner: 1, loser: 0 } } },
+    });
+    expect(buildCreateRequest(withSport(base, "Table tennis"))).toMatchObject({
       ok: true,
       body: { config: { walkoverScore: { winner: 1, loser: 0 } } },
     });
+  });
+
+  it("keeps rules changed by hand while the sport stays the same", () => {
+    const football = { ...withSport(base, "Football"), pointsForWin: 2 };
+    expect(withSport(football, "soccer").pointsForWin).toBe(2);
+    expect(withSport(football, "Handball").pointsForDraw).toBe(1);
+    expect(withSport(football, "Ice hockey").pointsForWin).toBe(3);
+  });
+
+  it("turns every match of a design into a series where the sport has them", () => {
+    const custom = designFromTemplate("league-semis", 8);
+    const form = withSport({ ...base, format: "CUSTOM", custom }, "Badminton");
+    expect(form.custom?.stages.map((s) => s.tie)).toEqual([
+      { type: "BEST_OF", games: 3 },
+      { type: "BEST_OF", games: 3 },
+    ]);
+  });
+});
+
+describe("formFromConfig", () => {
+  it("gives back the config it was made from", () => {
+    for (const sport of ["Football", "Volleyball"]) {
+      for (const format of FORMATS) {
+        const custom = designFromTemplate("league-semis", 8);
+        const form = withSport({ ...base, sport: "", format, custom }, sport);
+        const config = parseTournamentConfig(configFromForm(form));
+        const again = formFromConfig("Cup", sport, config, 8);
+        expect(parseTournamentConfig(configFromForm(again))).toEqual(config);
+      }
+    }
+  });
+
+  it("reports a design without stages as one problem", () => {
+    const result = buildCreateRequest({ ...base, format: "CUSTOM", custom: null });
+    expect(result).toEqual({ ok: false, errors: { custom: "A custom format needs its stages" } });
   });
 });

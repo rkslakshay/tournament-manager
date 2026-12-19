@@ -9,6 +9,7 @@ import {
   PATCH as renameTeamRoute,
 } from "@/app/api/t/[slug]/teams/[teamId]/route";
 import { PUT as reorderRoute } from "@/app/api/t/[slug]/teams/order/route";
+import { PUT as formatRoute } from "@/app/api/t/[slug]/format/route";
 import { POST as startRoute } from "@/app/api/t/[slug]/start/route";
 import { PUT as resultRoute } from "@/app/api/t/[slug]/matches/[matchId]/result/route";
 import { POST as scheduleRoute } from "@/app/api/t/[slug]/schedule/route";
@@ -31,6 +32,7 @@ const TESTED_ROUTES = [
   "t/[slug]/teams/route.ts",
   "t/[slug]/teams/[teamId]/route.ts",
   "t/[slug]/teams/order/route.ts",
+  "t/[slug]/format/route.ts",
   "t/[slug]/start/route.ts",
   "t/[slug]/matches/[matchId]/result/route.ts",
   "t/[slug]/matches/[matchId]/status/route.ts",
@@ -132,6 +134,23 @@ describe("POST /api/tournaments", () => {
     expect(await errorOf(bad)).toEqual({ status: 400, code: "VALIDATION" });
     const malformed = await createTournamentRoute(request("POST", { rawBody: "{", ip }));
     expect(await errorOf(malformed)).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("PUT /api/t/:slug/format", () => {
+  const put = (slug: string, token: string | undefined, config: unknown) =>
+    formatRoute(request("PUT", { body: { config }, token, ip }), ctx({ slug }));
+
+  it("replaces the format for the organizer only, and checks it", async () => {
+    const { slug, adminToken } = await create("ROUND_ROBIN", { editPolicy: "BLOCK_EDIT" });
+    expect((await put(slug, adminToken, { format: "SWISS" })).status).toBe(200);
+    const view = await (await getViewRoute(request("GET"), ctx({ slug }))).json();
+    expect((view as PublicView).tournament.format).toBe("SWISS");
+    const { config } = await t.db.tournament.findUniqueOrThrow({ where: { slug } });
+    expect(config).toMatchObject({ editPolicy: "BLOCK_EDIT" });
+
+    expect((await put(slug, undefined, { format: "SWISS" })).status).toBe(401);
+    expect((await put(slug, adminToken, { format: "CUSTOM" })).status).toBe(400);
   });
 });
 

@@ -28,6 +28,10 @@ export interface PublicView {
       pointsForNarrowWin: number | null;
       pointsForNarrowLoss: number | null;
       allowDraws: boolean;
+      /** How matches of an ordinary format are decided; null for one score. */
+      matchRule: TieRule | null;
+      swissRounds: number | null;
+      walkoverScore: { winner: number; loser: number };
       tiebreakers: string[];
       thirdPlaceMatch: boolean;
       grandFinalReset: boolean;

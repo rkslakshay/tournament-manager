@@ -200,10 +200,13 @@ function specOf(stage: StoredStage, config: TournamentConfig): StageSpec | undef
   return config.custom?.stages.find((s) => s.id === stage.specId);
 }
 
-/** How a match is decided: one score, except where a custom format says otherwise. */
+/** How a match is decided: by one score, unless the format says otherwise. */
 export function tieRuleOf(match: Match, stage: StoredStage, config: TournamentConfig): TieRule {
   const spec = specOf(stage, config);
-  if (!spec) return { type: "SINGLE" };
+  if (!spec) {
+    const rule = config.matchRule ?? { type: "SINGLE" };
+    return rule.type === "TWO_LEGS" && stage.type !== "SINGLE_ELIM" ? { type: "SINGLE" } : rule;
+  }
   return tieRuleFor(spec, match, Math.max(...stage.matches.map((m) => m.round)));
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { moveItem, parseTeamList } from "@/lib/team-list";
+import { moveItem, parseTeamList, parseTeams } from "@/lib/team-list";
 
 describe("parseTeamList", () => {
   it("splits on lines, commas and tabs and drops blanks", () => {
@@ -29,5 +29,19 @@ describe("moveItem", () => {
         },
       ),
     );
+  });
+});
+
+describe("parseTeams", () => {
+  it("reads a region and a rating after the name, in either order", () => {
+    expect(
+      parseTeams("Ants | North | 1500\nBees|1400|South\nCats |\n | North\n\nDogs, Eels"),
+    ).toEqual([
+      { name: "Ants", region: "North", rating: 1500 },
+      { name: "Bees", region: "South", rating: 1400 },
+      { name: "Cats" },
+      { name: "Dogs" },
+      { name: "Eels" },
+    ]);
   });
 });

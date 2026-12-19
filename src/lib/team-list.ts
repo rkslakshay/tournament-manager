@@ -12,6 +12,31 @@ export function parseTeamList(text: string): string[] {
     .filter((name) => name.length > 0);
 }
 
+/** A team as typed, with the optional details a draw can use. */
+export interface TypedTeam {
+  name: string;
+  region?: string;
+  rating?: number;
+}
+
+/**
+ * Teams from pasted text. After a name, `|` adds a region and a rating, in either order.
+ *
+ * @example
+ * parseTeams("Ants | North | 1500\nBees");
+ * // [{ name: "Ants", region: "North", rating: 1500 }, { name: "Bees" }]
+ */
+export function parseTeams(text: string): TypedTeam[] {
+  return text.split("\n").flatMap((line) => {
+    if (!line.includes("|")) return parseTeamList(line).map((name) => ({ name }));
+    const [name = "", ...details] = line.split("|").map((part) => part.trim());
+    const rating = details.find((d) => /^\d+$/.test(d));
+    const region = details.find((d) => d !== "" && d !== rating);
+    if (name === "") return [];
+    return [{ name, ...(region && { region }), ...(rating && { rating: Number(rating) }) }];
+  });
+}
+
 /**
  * Copy of `items` with the element at `from` moved to index `to` (clamped to the list).
  *

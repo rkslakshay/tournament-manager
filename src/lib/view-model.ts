@@ -1,3 +1,5 @@
+import { asDesign } from "./design-edit";
+import { stageFlow, type FlowRow } from "./stage-flow";
 import type { StageSpec } from "@/engine/design";
 import { parseRankingKey } from "@/engine/design-play";
 import type { BracketSide, Source, StageType } from "@/engine/types";
@@ -96,6 +98,21 @@ function rankLabel(view: PublicView, source: Extract<Source, { type: "groupRank"
   return `${spec.name} ${ordinal(source.rank)}`;
 }
 
+/**
+ * What the places of a league table lead to: the next stage, or a zone such as relegation.
+ * Places without a meaning are left out.
+ *
+ * @example
+ * placesOf(view, groupA); // [{ first: 1, last: 2, places: "1 to 2", text: "Knockout", ... }]
+ */
+export function placesOf(view: PublicView, stage: PublicStage): FlowRow[] {
+  const design = asDesign(configOf(view), view.teams.length);
+  const node = stageFlow(design, view.teams.length).nodes.find(
+    (n) => n.id === (stage.specId ?? "s1"),
+  );
+  return (node?.rows ?? []).filter((r) => r.tone === "THROUGH" || r.tone === "ZONE_DOWN");
+}
+
 /** Every match by id, labelled. */
 export function indexMatches(view: PublicView): Map<string, MatchInfo> {
   const index = new Map<string, MatchInfo>();
@@ -188,6 +205,9 @@ export function configOf(view: PublicView): TournamentConfig {
     pointsForNarrowWin: rules.pointsForNarrowWin ?? undefined,
     pointsForNarrowLoss: rules.pointsForNarrowLoss ?? undefined,
     allowDraws: rules.allowDraws,
+    matchRule: rules.matchRule ?? undefined,
+    swissRounds: rules.swissRounds ?? undefined,
+    walkoverScore: rules.walkoverScore,
     custom: rules.custom ?? undefined,
   });
 }

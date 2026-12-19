@@ -29,7 +29,7 @@ const powerOfTwoIn = (n: number) =>
 export const DESIGN_TEMPLATES: readonly DesignTemplate[] = [
   {
     id: "groups-best-thirds",
-    name: "Groups with best runners-up",
+    name: "Groups and best third places",
     description:
       "Groups of about four. The top two go through, and the best third-placed teams fill the knockout.",
     like: "FIFA World Cup",

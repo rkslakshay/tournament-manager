@@ -11,6 +11,7 @@ import { scheduleTournament } from "@/server/services/schedule";
 import { startTournament } from "@/server/services/start-tournament";
 import { setMatchStatus } from "@/server/services/match-status";
 import { addTeams } from "@/server/services/teams";
+import { changeFormat } from "@/server/services/tournaments";
 import { makeTournament } from "./fixtures";
 import { createTestDb, type TestDb } from "./test-db";
 
@@ -374,5 +375,52 @@ describe("scheduling custom formats", () => {
         .flatMap((m) => (m.scheduledAt ? [m.scheduledAt] : []))
         .sort();
     expect(times("s2")[0]! > times("s1").at(-1)!).toBe(true);
+  });
+});
+
+describe("rules of ordinary formats", () => {
+  it("can play every match as a best-of, and two legs in knockout rounds only", async () => {
+    const series = await makeTournament(
+      t.db,
+      {
+        format: "ROUND_ROBIN",
+        matchRule: { type: "BEST_OF", games: 5 },
+        pointsForNarrowWin: 2,
+        pointsForNarrowLoss: 1,
+      },
+      2,
+    );
+    const match = open(await getPublicView(t.db, series.slug)) as PublicMatch;
+    const won = { home: 25, away: 20 };
+    const lost = { home: 20, away: 25 };
+    await recordResult(t.db, series.id, match.id, { games: [won, lost, won, lost, won] });
+    const view = await getPublicView(t.db, series.slug);
+    expect(view.stages[0]?.standings?.map((r) => r.points)).toEqual([2, 1]);
+
+    const { slug } = await makeTournament(
+      t.db,
+      {
+        format: "GROUP_KNOCKOUT",
+        groups: 2,
+        advancePerGroup: 1,
+        matchRule: { type: "TWO_LEGS", awayGoals: false },
+      },
+      4,
+    );
+    const rules = (await getPublicView(t.db, slug)).stages.map((s) => s.matches[0]?.rule.type);
+    expect(rules).toEqual(["SINGLE", "SINGLE", "TWO_LEGS"]);
+  });
+
+  it("can change before the start, not after", async () => {
+    const { id, slug } = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 4, { start: false });
+    await changeFormat(t.db, id, { format: "SINGLE_ELIM" });
+    expect((await getPublicView(t.db, slug)).tournament.format).toBe("SINGLE_ELIM");
+    await expect(
+      changeFormat(t.db, id, { format: "CUSTOM" } as TournamentConfigInput),
+    ).rejects.toMatchObject({ code: "VALIDATION" });
+    await startTournament(t.db, id);
+    await expect(changeFormat(t.db, id, { format: "SWISS" })).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
   });
 });

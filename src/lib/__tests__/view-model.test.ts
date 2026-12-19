@@ -7,6 +7,7 @@ import {
   configOf,
   indexMatches,
   isAutoDecided,
+  placesOf,
   roundsOf,
   slotText,
   specOf,
@@ -40,6 +41,9 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
         pointsForNarrowWin: config.pointsForNarrowWin ?? null,
         pointsForNarrowLoss: config.pointsForNarrowLoss ?? null,
         allowDraws: config.allowDraws ?? true,
+        matchRule: config.matchRule ?? null,
+        swissRounds: config.swissRounds ?? null,
+        walkoverScore: config.walkoverScore,
         custom: config.custom ?? null,
         tiebreakers: config.tiebreakers,
         thirdPlaceMatch: config.thirdPlaceMatch,
@@ -146,6 +150,18 @@ describe("custom formats", () => {
     expect(slotText(view, index, second, "away")).toBe("Eliminator winner");
     expect(slotText(view, index, byStage("s2").matches[0]!, "home")).toBe("League 1st");
     expect(roundsOf(view, byStage("s5"))[0]?.title).toBe("Final");
+  });
+
+  it("says what the places of a table lead to", () => {
+    const custom = viewFor({ format: "CUSTOM", custom: designFromTemplate("page-playoffs", 8) }, 8);
+    expect(placesOf(custom, custom.stages[0]!).map((p) => [p.first, p.last, p.text])).toEqual([
+      [1, 2, "Qualifier 1"],
+      [3, 4, "Eliminator"],
+    ]);
+    const groups = viewFor({ format: "GROUP_KNOCKOUT", groups: 2, advancePerGroup: 1 }, 8);
+    expect(placesOf(groups, groups.stages[1]!).map((p) => p.text)).toEqual(["Knockout"]);
+    const league = viewFor({ format: "ROUND_ROBIN" }, 4);
+    expect(placesOf(league, league.stages[0]!)).toEqual([]);
   });
 
   it("numbers the matches of a round that several teams survive", () => {

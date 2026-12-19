@@ -11,6 +11,8 @@ export const createTournamentBody = z.object({
 
 export const teamName = z.string().trim().min(1, "Team name is required").max(60);
 
+export const formatBody = z.object({ config: tournamentConfigSchema });
+
 /** A team with the optional details a draw can use. */
 export const teamBody = z.object({
   name: teamName,

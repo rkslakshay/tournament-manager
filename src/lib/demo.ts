@@ -12,4 +12,14 @@ export const DEMO_TOURNAMENTS = [
     label: "10-player Swiss",
     description: "Chess-style rounds ranked by points and Buchholz",
   },
+  {
+    slug: "demo-premier-t20",
+    label: "League with a second chance",
+    description: "Cricket: 8 teams, two qualifiers, an eliminator and a final",
+  },
+  {
+    slug: "demo-shuttle-open",
+    label: "Swiss, then best-of-three knockout",
+    description: "Badminton: 16 players, with the score of every game",
+  },
 ] as const;

@@ -1,9 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { slugify } from "@/lib/slug";
 import { createTournamentBody } from "@/lib/api-schemas";
-import type { TournamentConfigInput } from "@/lib/tournament-config";
+import { tournamentConfigSchema, type TournamentConfigInput } from "@/lib/tournament-config";
 import type { Db, Tx } from "../db";
 import { ServiceError } from "../errors";
+import { eventHub } from "../events";
+import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
 import { toTournamentRecord, type TournamentRecord } from "../repositories/tournament-repository";
 import { generateAdminToken, hashToken, randomSuffix, tokenMatchesHash } from "../security";
 
@@ -57,6 +59,33 @@ export async function createTournament(
     }
   }
   throw new ServiceError("INTERNAL", "Could not generate a unique slug");
+}
+
+/**
+ * Replace the format and rules. Only before the start: fixtures are made from them. What happens
+ * to edited results is not part of the format, so that choice stays.
+ */
+export async function changeFormat(
+  db: Db,
+  tournamentId: string,
+  input: TournamentConfigInput,
+): Promise<void> {
+  const parsed = tournamentConfigSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ServiceError("VALIDATION", "Invalid format", parsed.error.flatten());
+  }
+  const slug = await db.$transaction(async (tx) => {
+    const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
+    if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
+    const { slug, status, config } = toTournamentRecord(row);
+    assertStatus(status, TEAM_EDITABLE, "The format cannot change after the start");
+    await tx.tournament.update({
+      where: { id: tournamentId },
+      data: { config: { ...parsed.data, editPolicy: config.editPolicy } },
+    });
+    return slug;
+  });
+  eventHub.publish(slug, { type: "tournament_updated" });
 }
 
 /**

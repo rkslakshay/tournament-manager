@@ -6,7 +6,8 @@ export const MAX_STAGES = 12;
 const place = z.number().int().min(1).max(128);
 const stageId = z.string().regex(/^s[1-9]\d{0,2}$/);
 
-const tieSchema = z.discriminatedUnion("type", [
+/** How a match is decided: a single score, two legs, or best of several games. */
+export const tieSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("SINGLE") }),
   z.object({ type: z.literal("TWO_LEGS"), awayGoals: z.boolean() }),
   z.object({

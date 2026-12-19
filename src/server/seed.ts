@@ -1,10 +1,14 @@
 import { createRng } from "@/engine/random";
+import { decideTie, type TieRule } from "@/engine/tie";
+import type { Game } from "@/engine/types";
 import { DEMO_TOURNAMENTS } from "@/lib/demo";
+import { designFromTemplate } from "@/lib/design-templates";
 import { isLeagueStageType, type TournamentConfigInput } from "@/lib/tournament-config";
+import { configFromForm, DEFAULT_WIZARD_FORM, withSport } from "@/lib/wizard";
 import type { Db } from "./db";
 import { loadAggregate } from "./repositories/tournament-repository";
 import { setMatchStatus } from "./services/match-status";
-import { recordResult } from "./services/results";
+import { recordResult, tieRuleOf } from "./services/results";
 import { scheduleTournament } from "./services/schedule";
 import { startTournament } from "./services/start-tournament";
 import { addTeams } from "./services/teams";
@@ -78,6 +82,37 @@ const SPECS: DemoSpec[] = [
     playMatches: 15,
     oneLive: true,
   },
+  {
+    slug: DEMO_TOURNAMENTS[4].slug,
+    name: "Monsoon Premier T20",
+    sport: "Cricket",
+    config: configFromForm({
+      ...withSport(DEFAULT_WIZARD_FORM, "Cricket"),
+      format: "CUSTOM",
+      custom: designFromTemplate("page-playoffs", 8),
+    }),
+    teams: CLUBS.slice(0, 8),
+    playMatches: 30,
+    oneLive: true,
+  },
+  {
+    slug: DEMO_TOURNAMENTS[5].slug,
+    name: "Shuttle Open",
+    sport: "Badminton",
+    config: configFromForm(
+      withSport(
+        {
+          ...DEFAULT_WIZARD_FORM,
+          format: "CUSTOM",
+          custom: designFromTemplate("swiss-knockout", 16),
+        },
+        "Badminton",
+      ),
+    ),
+    teams: CLUBS,
+    playMatches: 38,
+    oneLive: false,
+  },
 ];
 
 export interface SeededDemo {
@@ -123,11 +158,24 @@ async function seedOne(db: Db, spec: DemoSpec, seed: number, startTime: Date): P
   for (let played = 0; played < spec.playMatches; played++) {
     const next = await nextOpenMatch(db, tournament.id);
     if (!next) break;
+    if (next.rule.type === "BEST_OF") {
+      const games: Game[] = [];
+      do {
+        const loser = 10 + Math.floor(random() * 10);
+        games.push(random() < 0.6 ? { home: 21, away: loser } : { home: loser, away: 21 });
+      } while (decideTie(next.rule, { games }, next.teams).state === "OPEN");
+      await recordResult(db, tournament.id, next.id, { games });
+      continue;
+    }
+    const runs = spec.sport === "Cricket" ? 120 + Math.floor(random() * 60) : 0;
     let home = score();
     let away = score();
     if (!next.allowsDraws && home === away) home += 1;
     if (random() < 0.15) [home, away] = [away, home];
-    await recordResult(db, tournament.id, next.id, { homeScore: home, awayScore: away });
+    await recordResult(db, tournament.id, next.id, {
+      homeScore: runs + home,
+      awayScore: runs + away,
+    });
   }
   if (spec.oneLive) {
     const next = await nextOpenMatch(db, tournament.id);
@@ -136,24 +184,33 @@ async function seedOne(db: Db, spec: DemoSpec, seed: number, startTime: Date): P
   return { slug: spec.slug, adminToken };
 }
 
+interface OpenMatch {
+  id: string;
+  allowsDraws: boolean;
+  rule: TieRule;
+  teams: { homeTeamId: string; awayTeamId: string };
+}
+
 /** The next match to play in a realistic order. */
-async function nextOpenMatch(
-  db: Db,
-  tournamentId: string,
-): Promise<{ id: string; allowsDraws: boolean } | null> {
-  const { stages } = await loadAggregate(db, tournamentId);
-  const open = stages.flatMap((stage) =>
-    stage.matches
+async function nextOpenMatch(db: Db, tournamentId: string): Promise<OpenMatch | null> {
+  const { tournament, stages } = await loadAggregate(db, tournamentId);
+  const { config } = tournament;
+  const open = stages.flatMap((stage) => {
+    const league = isLeagueStageType(stage.type);
+    const before = config.custom?.stages.findIndex((s) => s.id === stage.specId) ?? 0;
+    return stage.matches
       .filter((m) => m.status === "SCHEDULED")
       .map((m) => ({
         id: m.id,
         at: m.scheduledAt?.getTime() ?? Number.MAX_SAFE_INTEGER,
         round: m.round,
-        allowsDraws: isLeagueStageType(stage.type),
-      })),
-  );
-  // League stages first, then knockout rounds in order, each by kick-off time.
-  const phase = (m: { allowsDraws: boolean; round: number }) => (m.allowsDraws ? 0 : m.round);
-  open.sort((a, b) => phase(a) - phase(b) || a.at - b.at || a.round - b.round);
+        // League stages first, then knockout rounds in order, each by kick-off time.
+        phase: before * 100 + (league ? 0 : m.round),
+        allowsDraws: league && config.allowDraws !== false,
+        rule: tieRuleOf(m, stage, config),
+        teams: { homeTeamId: m.homeTeamId as string, awayTeamId: m.awayTeamId as string },
+      }));
+  });
+  open.sort((a, b) => a.phase - b.phase || a.at - b.at || a.round - b.round);
   return open[0] ?? null;
 }

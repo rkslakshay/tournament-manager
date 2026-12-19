@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_TIEBREAKERS, type StandingsConfig, type Tiebreaker } from "@/engine/types";
-import { designSchema } from "./design-schema";
+import { designSchema, tieSchema } from "./design-schema";
 
 export const FORMATS = [
   "ROUND_ROBIN",
@@ -37,6 +37,23 @@ export const TIEBREAKERS = [
   "alphabetical",
 ] as const satisfies readonly Tiebreaker[];
 
+/** What each tiebreaker compares, in words that fit any sport. */
+export const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
+  points: "Points",
+  headToHead: "Matches between the level teams",
+  goalDifference: "Score difference",
+  goalRatio: "Score ratio",
+  goalsFor: "Most scored",
+  awayGoals: "Most scored away",
+  wins: "Most wins",
+  awayWins: "Most away wins",
+  gamePointDifference: "Point difference within games or sets",
+  gamePointRatio: "Point ratio within games or sets",
+  opponentsPoints: "Strength of opponents",
+  seed: "Seeding",
+  alphabetical: "Name, alphabetically",
+};
+
 export const EDIT_POLICIES = ["RESET_DOWNSTREAM", "BLOCK_EDIT"] as const;
 export type EditPolicy = (typeof EDIT_POLICIES)[number];
 
@@ -52,7 +69,8 @@ export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 128;
 
-const points = z.number().int().min(-10).max(10);
+/** Halves are allowed, for chess. */
+const points = z.number().multipleOf(0.5).min(-10).max(10);
 
 /** Format and rules of a tournament, stored in the `config` JSON column. */
 export const tournamentConfigSchema = z
@@ -78,6 +96,8 @@ export const tournamentConfigSchema = z
     advancePerGroup: z.number().int().min(1).max(8).optional(),
     /** Swiss only: number of rounds. Default (at start) ceil(log2 teams). */
     swissRounds: z.number().int().min(1).max(127).optional(),
+    /** How matches are decided. Two legs apply to knockout rounds only. Default: one score. */
+    matchRule: tieSchema.optional(),
     /** Custom format only: the stages. */
     custom: designSchema.optional(),
     editPolicy: z.enum(EDIT_POLICIES).default("RESET_DOWNSTREAM"),

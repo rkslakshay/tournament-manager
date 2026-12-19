@@ -4,12 +4,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as createTournamentRoute } from "@/app/api/tournaments/route";
 import { GET as getViewRoute } from "@/app/api/t/[slug]/route";
 import { POST as addTeamsRoute } from "@/app/api/t/[slug]/teams/route";
-import { DELETE as removeTeamRoute } from "@/app/api/t/[slug]/teams/[teamId]/route";
+import {
+  DELETE as removeTeamRoute,
+  PATCH as renameTeamRoute,
+} from "@/app/api/t/[slug]/teams/[teamId]/route";
 import { PUT as reorderRoute } from "@/app/api/t/[slug]/teams/order/route";
 import { POST as startRoute } from "@/app/api/t/[slug]/start/route";
 import { PUT as resultRoute } from "@/app/api/t/[slug]/matches/[matchId]/result/route";
 import { POST as scheduleRoute } from "@/app/api/t/[slug]/schedule/route";
 import { PUT as forfeitRoute } from "@/app/api/t/[slug]/matches/[matchId]/forfeit/route";
+import { POST as clearRoute } from "@/app/api/t/[slug]/matches/[matchId]/clear/route";
 import { PUT as statusRoute } from "@/app/api/t/[slug]/matches/[matchId]/status/route";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
 import type { TestDb } from "@/server/__tests__/test-db";
@@ -26,6 +30,7 @@ const TESTED_ROUTES = [
   "t/[slug]/matches/[matchId]/result/route.ts",
   "t/[slug]/matches/[matchId]/status/route.ts",
   "t/[slug]/matches/[matchId]/forfeit/route.ts",
+  "t/[slug]/matches/[matchId]/clear/route.ts",
   "t/[slug]/schedule/route.ts",
   // Covered in events-route.test.ts.
   "t/[slug]/events/route.ts",
@@ -195,8 +200,13 @@ describe("admin authentication", () => {
       scheduleRoute(request("POST", { body: {}, ip }), ctx({ slug })),
       statusRoute(request("PUT", { body: { status: "LIVE" }, ip }), ctx({ slug, matchId: "x" })),
       forfeitRoute(request("PUT", { body: { teamId: "x" }, ip }), ctx({ slug, matchId: "x" })),
+      clearRoute(request("POST", { body: {}, ip }), ctx({ slug, matchId: "x" })),
+      renameTeamRoute(
+        request("PATCH", { body: { name: "C" }, ip }),
+        ctx({ slug, teamId: teams[0]!.id }),
+      ),
     ]);
-    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 401, 401]);
+    expect(responses.map((r) => r.status)).toEqual(Array(9).fill(401));
   });
 });
 
@@ -515,5 +525,39 @@ describe("knockout draws through the result route", () => {
       decidedBy: "PENALTIES",
       winnerTeamId: semi.awayTeamId,
     });
+  });
+});
+
+describe("PATCH /api/t/:slug/teams/:teamId", () => {
+  it("renames a team after the start, and refuses duplicates and empty names", async () => {
+    const { slug, adminToken: token, teams } = await started(["Loins", "Sharks"]);
+    const rename = (name: string) =>
+      renameTeamRoute(
+        request("PATCH", { body: { name }, token, ip }),
+        ctx({ slug, teamId: teams[0]!.id }),
+      );
+    const ok = await rename("Lions");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ teams: [{ name: "Lions" }, { name: "Sharks" }] });
+    expect(await errorOf(await rename("SHARKS"))).toEqual({ status: 409, code: "DUPLICATE" });
+    expect(await errorOf(await rename(" "))).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("POST /api/t/:slug/matches/:matchId/clear", () => {
+  it("clears a result, returns the view, and refuses a second time", async () => {
+    const { slug, adminToken: token, view } = await started(["A", "B"]);
+    const matchId = view.stages[0]!.matches[0]!.id;
+    const params = ctx({ slug, matchId });
+    await resultRoute(request("PUT", { body: { homeScore: 1, awayScore: 0 }, token, ip }), params);
+    const clear = () =>
+      clearRoute(request("POST", { body: { expectedVersion: 1 }, token, ip }), params);
+    const ok = await clear();
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({
+      status: "IN_PROGRESS",
+      view: { stages: [{ matches: [{ status: "SCHEDULED", homeScore: null }] }] },
+    });
+    expect(await errorOf(await clear())).toEqual({ status: 409, code: "VERSION_CONFLICT" });
   });
 });

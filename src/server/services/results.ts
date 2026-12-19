@@ -1,6 +1,8 @@
 import {
+  clearResultBody,
   forfeitBody,
   resultBody,
+  type ClearResultBody,
   type DecidedBy,
   type ForfeitBody,
   type ResultBody,
@@ -49,12 +51,13 @@ export interface ResultOutcome {
 
 const RESULT_STATES: readonly TournamentStatus[] = ["IN_PROGRESS", "COMPLETED"];
 
-/** The decided outcome of one match, computed once the match and its stage are loaded. */
+/** The new state of one match, computed once the match and its stage are loaded. */
 interface Outcome {
-  homeScore: number;
-  awayScore: number;
+  status: "FINISHED" | "SCHEDULED";
+  homeScore: number | null;
+  awayScore: number | null;
   winnerTeamId: string | null;
-  decidedBy: DecidedBy;
+  decidedBy: DecidedBy | null;
 }
 
 interface ApplyOptions {
@@ -100,6 +103,7 @@ export async function recordResult(
       );
       if (!decision.ok) throw new ServiceError("VALIDATION", decision.message);
       return {
+        status: "FINISHED",
         homeScore,
         awayScore,
         winnerTeamId: decision.winnerTeamId,
@@ -136,10 +140,39 @@ export async function forfeitMatch(
       const { winner, loser } = config.walkoverScore;
       const homeForfeits = teamId === match.homeTeamId;
       return {
+        status: "FINISHED",
         homeScore: homeForfeits ? loser : winner,
         awayScore: homeForfeits ? winner : loser,
         winnerTeamId: homeForfeits ? match.awayTeamId : match.homeTeamId,
         decidedBy: "WALKOVER",
+      };
+    },
+  });
+}
+
+/**
+ * Remove a result entered by mistake (walkovers too), so the match is open again. Teams that
+ * advanced because of it leave the next round; later results follow the edit policy. A Swiss
+ * round that was already paired stays as it is.
+ */
+export async function clearResult(
+  db: Db,
+  tournamentId: string,
+  matchId: MatchId,
+  input: ClearResultBody,
+): Promise<ResultOutcome> {
+  return applyResult(db, tournamentId, matchId, {
+    ...clearResultBody.parse(input),
+    decide: (match) => {
+      if (match.homeScore === null) {
+        throw new ServiceError("INVALID_STATE", "This match has no result to clear");
+      }
+      return {
+        status: "SCHEDULED",
+        homeScore: null,
+        awayScore: null,
+        winnerTeamId: null,
+        decidedBy: null,
       };
     },
   });
@@ -166,11 +199,7 @@ async function applyResult(
     assertCurrentVersion(match, options.expectedVersion);
     assertScorable(match);
 
-    const scored: StoredMatch = {
-      ...match,
-      ...options.decide(match, stage, tournament.config),
-      status: "FINISHED",
-    };
+    const scored: StoredMatch = { ...match, ...options.decide(match, stage, tournament.config) };
     const before = aggregate.stages.flatMap((s) => s.matches);
     const withScore = before.map((m) => (m.id === matchId ? scored : m));
     const { matches: after, invalidated } = propagate(withScore, {

@@ -15,6 +15,9 @@ export const addTeamsBody = z.object({
   names: z.array(teamName).min(1, "Add at least one team").max(MAX_TEAMS),
 });
 
+/** Correct a team's name, also after the start. */
+export const renameTeamBody = z.object({ name: teamName });
+
 export const reorderTeamsBody = z.object({
   teamIds: z.array(z.string().min(1)).min(1).max(MAX_TEAMS),
 });
@@ -60,6 +63,12 @@ export const forfeitBody = z.object({
   expectedVersion: z.number().int().min(0).optional(),
 });
 
+/** Remove a result entered by mistake; the match can be played again. */
+export const clearResultBody = z.object({
+  confirmReset: z.boolean().optional(),
+  expectedVersion: z.number().int().min(0).optional(),
+});
+
 export type CreateTournamentBody = z.infer<typeof createTournamentBody>;
 export type ResultBody = z.infer<typeof resultBody>;
 export type ScheduleBody = z.infer<typeof scheduleBody>;
@@ -70,3 +79,4 @@ export interface ApiErrorBody {
 }
 export type MatchStatusBody = z.infer<typeof matchStatusBody>;
 export type ForfeitBody = z.infer<typeof forfeitBody>;
+export type ClearResultBody = z.infer<typeof clearResultBody>;

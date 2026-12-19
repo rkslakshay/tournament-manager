@@ -1,14 +1,17 @@
 import type { Team } from "@/engine/types";
 import { teamName } from "@/lib/api-schemas";
-import { MAX_TEAMS } from "@/lib/tournament-config";
+import { MAX_TEAMS, type TournamentStatus } from "@/lib/tournament-config";
 import type { Db, Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
 import { toTeam, toTournamentRecord } from "../repositories/tournament-repository";
 
-const STARTED_MESSAGE =
-  "Teams cannot change after the tournament has started. Record a forfeit instead.";
+const BEFORE_START = {
+  allowed: TEAM_EDITABLE,
+  message: "Teams cannot change after the tournament has started. Record a forfeit instead.",
+};
+const RENAMABLE: readonly TournamentStatus[] = [...TEAM_EDITABLE, "IN_PROGRESS", "COMPLETED"];
 
 /**
  * Add teams (in order) with the next free seeds. Names are trimmed. Duplicates, compared
@@ -60,6 +63,37 @@ export async function removeTeam(db: Db, tournamentId: string, teamId: string): 
       remaining.map((t) => t.id),
     );
   });
+}
+
+/**
+ * Correct a team's name. Unlike other team changes this is allowed after the start, because
+ * fixtures and results refer to teams by id.
+ */
+export async function renameTeam(
+  db: Db,
+  tournamentId: string,
+  teamId: string,
+  newName: string,
+): Promise<Team[]> {
+  const parsed = teamName.safeParse(newName);
+  if (!parsed.success) throw new ServiceError("VALIDATION", "Team name is invalid");
+  const name = parsed.data;
+  return withTeamChange(
+    db,
+    tournamentId,
+    async (tx) => {
+      const others = await tx.team.findMany({ where: { tournamentId, id: { not: teamId } } });
+      if (others.some((t) => t.nameKey === nameKey(name))) {
+        throw new ServiceError("DUPLICATE", `Duplicate team name: ${name}`, { names: [name] });
+      }
+      const { count } = await tx.team.updateMany({
+        where: { id: teamId, tournamentId },
+        data: { name, nameKey: nameKey(name) },
+      });
+      if (count === 0) throw new ServiceError("NOT_FOUND", "Team not found");
+    },
+    { allowed: RENAMABLE, message: "This tournament is archived" },
+  );
 }
 
 /** Reseed: `teamIds` must list every team exactly once, strongest first. */
@@ -117,20 +151,16 @@ async function withTeamChange(
   db: Db,
   tournamentId: string,
   change: (tx: Tx) => Promise<void>,
+  states: { allowed: readonly TournamentStatus[]; message: string } = BEFORE_START,
 ): Promise<Team[]> {
   const { slug, teams } = await db.$transaction(async (tx) => {
-    const tournament = await loadEditable(tx, tournamentId);
+    const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
+    if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
+    const tournament = toTournamentRecord(row);
+    assertStatus(tournament.status, states.allowed, states.message);
     await change(tx);
     return { slug: tournament.slug, teams: await listTeams(tx, tournamentId) };
   });
   eventHub.publish(slug, { type: "tournament_updated" });
   return teams;
-}
-
-async function loadEditable(tx: Tx, tournamentId: string) {
-  const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
-  if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
-  const tournament = toTournamentRecord(row);
-  assertStatus(tournament.status, TEAM_EDITABLE, STARTED_MESSAGE);
-  return tournament;
 }

@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_TEAMS, TOURNAMENT_STATUSES } from "@/lib/tournament-config";
 import { assertTransition, canTransition } from "@/server/lifecycle";
-import { addTeams, nameKey, removeTeam, reorderTeams } from "@/server/services/teams";
+import { addTeams, nameKey, removeTeam, renameTeam, reorderTeams } from "@/server/services/teams";
+import { startTournament } from "@/server/services/start-tournament";
 import { createTournament } from "@/server/services/tournaments";
 import { createTestDb, type TestDb } from "./test-db";
 
@@ -117,5 +118,39 @@ describe("team management", () => {
 
   it("reports unknown tournaments", async () => {
     await expect(addTeams(t.db, "missing", ["A"])).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("renameTeam", () => {
+  it("renames a team before and after the start, keeping its seed", async () => {
+    const id = await newTournament();
+    const [first] = await addTeams(t.db, id, ["Loins", "Sharks"]);
+    expect((await renameTeam(t.db, id, first!.id, " Lions "))[0]).toMatchObject({
+      id: first!.id,
+      name: "Lions",
+      seed: 1,
+    });
+    await startTournament(t.db, id);
+    expect((await renameTeam(t.db, id, first!.id, "LIONS"))[0]!.name).toBe("LIONS");
+    // The duplicate check must follow the new name.
+    await expect(renameTeam(t.db, id, first!.id, "sharks")).rejects.toMatchObject({
+      code: "DUPLICATE",
+    });
+  });
+
+  it("rejects empty names, unknown teams and archived tournaments", async () => {
+    const id = await newTournament();
+    const other = await newTournament();
+    const [team] = await addTeams(t.db, id, ["A", "B"]);
+    await expect(renameTeam(t.db, id, team!.id, "  ")).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
+    await expect(renameTeam(t.db, other, team!.id, "C")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await t.db.tournament.update({ where: { id }, data: { status: "ARCHIVED" } });
+    await expect(renameTeam(t.db, id, team!.id, "C")).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
   });
 });

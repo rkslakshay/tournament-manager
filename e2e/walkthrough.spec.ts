@@ -74,6 +74,7 @@ test("organizer runs a knockout from creation to champion, viewers see it", asyn
 });
 
 async function enterResultExpectingConfirmation(page: Page) {
+  await page.getByRole("button", { name: /^Finished/ }).click();
   const form = page.getByRole("form", { name: /Lions vs Eagles/ });
   await form.getByLabel("Lions score").fill("0");
   await form.getByLabel("Eagles score").fill("1");
@@ -82,6 +83,8 @@ async function enterResultExpectingConfirmation(page: Page) {
   await expect(dialog).toContainText("Lions vs Wolves");
   await dialog.getByRole("button", { name: "Save and reset" }).click();
   await expect(page.getByRole("status")).toHaveText("Result saved. 1 later result(s) were reset.");
+  // The final is open again, so it has left the finished list.
+  await page.getByRole("button", { name: /^To play/ }).click();
   await enterResult(page, "Eagles", "Wolves", 2, 1);
 }
 

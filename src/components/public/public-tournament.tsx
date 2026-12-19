@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CopyButton } from "@/components/copy-button";
+import { useMemo, useState } from "react";
+import { ShareButton } from "@/components/share-button";
 import { StatusBadge } from "@/components/status-badge";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useLiveView, type LiveMode } from "@/components/use-live-view";
 import type { PublicView } from "@/lib/public-view";
+import { Select } from "@/components/ui/field";
 import { FORMAT_LABELS } from "@/lib/tournament-config";
 import { indexMatches, stageTitle, teamNamer, type MatchInfo } from "@/lib/view-model";
 import { fixturesCsv, standingsCsv } from "@/lib/csv";
@@ -21,6 +22,9 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
   const index = useMemo(() => indexMatches(view), [view]);
   const name = teamNamer(view);
   const leagueStages = view.stages.filter((s) => s.standings !== null);
+
+  /** Fixtures filter: one team's matches, or all of them when empty. */
+  const [teamId, setTeamId] = useState("");
 
   const tabs: TabItem[] = [];
   if (leagueStages.length > 0) {
@@ -58,14 +62,27 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
     label: "Fixtures",
     content: (
       <div className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            Show
+            <Select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="w-48">
+              <option value="">All teams</option>
+              {[...view.teams]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </Select>
+          </label>
           <DownloadCsv
             label="Download fixtures (CSV)"
             filename={`${view.tournament.slug}-fixtures.csv`}
             build={() => fixturesCsv(view)}
           />
         </div>
-        <FixturesList view={view} index={index} />
+        <FixturesList view={view} index={index} teamId={teamId} />
       </div>
     ),
   });
@@ -105,7 +122,7 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
             <LiveIndicator mode={mode} />
           </div>
         </div>
-        <ShareButton />
+        <ShareButton slug={view.tournament.slug} />
       </header>
 
       {view.championTeamId && (
@@ -148,13 +165,6 @@ function Upcoming({ view }: { view: PublicView }) {
       )}
     </section>
   );
-}
-
-function ShareButton() {
-  const [url, setUrl] = useState("");
-  // Read after hydration so server and first client render match.
-  useEffect(() => setUrl(window.location.href), []);
-  return url ? <CopyButton text={url} label="Share" /> : null;
 }
 
 /** Tells viewers the page updates itself, and how. */

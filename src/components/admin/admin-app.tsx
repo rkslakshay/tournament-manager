@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ShareButton } from "@/components/share-button";
 import { StatusBadge } from "@/components/status-badge";
 import { useLiveView } from "@/components/use-live-view";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -11,6 +12,7 @@ import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
 import { StartPanel } from "./start-panel";
 import { TeamManager } from "./team-manager";
+import { TeamNames } from "./team-names";
 import { useAdminToken } from "./use-admin-token";
 
 type ApiOptions = { method?: string; body?: unknown };
@@ -43,6 +45,13 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     (text: string, tone: "success" | "error" = "success") => setMessage({ text, tone }),
     [],
   );
+
+  // Confirmations fade; errors stay until dismissed or replaced.
+  useEffect(() => {
+    if (message?.tone !== "success") return;
+    const timer = setTimeout(() => setMessage(null), 5_000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   const api = useCallback(
     <T,>(path: string, options: ApiOptions = {}) =>
@@ -88,7 +97,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           </p>
           <h1 className="text-3xl font-bold tracking-tight">{view.tournament.name}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={view.tournament.status} />
           <Link
             href={`/t/${slug}`}
@@ -96,17 +105,25 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           >
             Public page
           </Link>
+          <ShareButton slug={slug} label="Copy public link" />
         </div>
       </div>
 
-      <div aria-live="polite" className="mt-4 min-h-6">
+      <div aria-live="polite" className="sticky top-2 z-10 mt-4 min-h-6">
         {message && (
-          <p
-            role={message.tone === "error" ? "alert" : "status"}
-            className={`rounded-md px-3 py-2 text-sm ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900/40 dark:text-accent-100"}`}
+          <div
+            className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm shadow-md ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900 dark:text-accent-100"}`}
           >
-            {message.text}
-          </p>
+            <p role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>
+            <button
+              type="button"
+              aria-label="Dismiss message"
+              onClick={() => setMessage(null)}
+              className="shrink-0 rounded px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10"
+            >
+              ✕
+            </button>
+          </div>
         )}
       </div>
 
@@ -127,6 +144,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               <StartPanel view={view} actions={actions} />
             </>
           )}
+          <TeamNames teams={view.teams} actions={actions} />
         </div>
       )}
     </div>

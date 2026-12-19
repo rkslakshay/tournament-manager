@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { saveAdminToken } from "@/components/admin/use-admin-token";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
@@ -69,6 +70,8 @@ export function CreateWizard() {
           body: request.body,
         },
       );
+      // So closing this page before opening the admin link does not lose the tournament.
+      saveAdminToken(slug, adminToken);
       setCreated({ slug, url: adminUrl(window.location.origin, slug, adminToken) });
     } catch (error) {
       setSubmitError(

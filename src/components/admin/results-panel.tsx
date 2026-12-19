@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { KickOffTime } from "@/components/kick-off-time";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -28,7 +29,8 @@ export type Submission =
       decidedBy?: PlayedDecision;
       winnerTeamId?: string;
     }
-  | { kind: "forfeit"; teamId: string };
+  | { kind: "forfeit"; teamId: string }
+  | { kind: "clear" };
 
 interface PendingEdit {
   match: PublicMatch;
@@ -36,12 +38,40 @@ interface PendingEdit {
   invalidated: string[];
 }
 
+type Filter = "open" | "done" | "all";
+const FILTERS: ReadonlyArray<{ id: Filter; label: string }> = [
+  { id: "open", label: "To play" },
+  { id: "done", label: "Finished" },
+  { id: "all", label: "All" },
+];
+const FILTER_TEST: Record<Filter, (m: PublicMatch) => boolean> = {
+  open: (m) => m.status !== "FINISHED",
+  // Byes have no result to look up or correct.
+  done: (m) => m.status === "FINISHED" && !isAutoDecided(m),
+  all: () => true,
+};
+
 /** Inline result entry for every match, with confirmation when an edit resets later results. */
 export function ResultsPanel({ view, actions }: { view: PublicView; actions: AdminActions }) {
   const index = useMemo(() => indexMatches(view), [view]);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingEdit | null>(null);
   const [forfeiting, setForfeiting] = useState<{ match: PublicMatch; teamId: string } | null>(null);
+
+  const [clearing, setClearing] = useState<PublicMatch | null>(null);
+  // Matches still to play come first; once everything is played, show it all.
+  const [picked, setPicked] = useState<Filter | null>(null);
+  const matches = view.stages.flatMap((s) => s.matches);
+  const count = (f: Filter) => matches.filter(FILTER_TEST[f]).length;
+  const filter = picked ?? (count("open") > 0 ? "open" : "all");
+  const stages = view.stages
+    .map((stage) => ({
+      stage,
+      rounds: roundsOf(stage)
+        .map((r) => ({ ...r, matches: r.matches.filter(FILTER_TEST[filter]) }))
+        .filter((r) => r.matches.length > 0),
+    }))
+    .filter(({ rounds }) => rounds.length > 0);
 
   async function toggleLive(match: PublicMatch) {
     const live = match.status === "LIVE";
@@ -74,7 +104,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
       const res = await actions.api<{ view: PublicView; resetMatchIds: string[] }>(
         `matches/${match.id}/${kind}`,
         {
-          method: "PUT",
+          method: kind === "clear" ? "POST" : "PUT",
           body: {
             ...fields,
             expectedVersion: match.version,
@@ -83,7 +113,11 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
         },
       );
       actions.setView(res.view);
-      const done = kind === "forfeit" ? "Walkover recorded" : "Result saved";
+      const done = {
+        result: "Result saved",
+        forfeit: "Walkover recorded",
+        clear: "Result cleared",
+      }[kind];
       const reset = res.resetMatchIds.length;
       actions.notify(reset > 0 ? `${done}. ${reset} later result(s) were reset.` : done);
     } catch (error) {
@@ -111,11 +145,33 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
 
   return (
     <div className="space-y-6">
-      {view.stages.map((stage) => (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Show matches" className="flex gap-1">
+          {FILTERS.map((f) => (
+            <Button
+              key={f.id}
+              size="sm"
+              variant={filter === f.id ? "primary" : "secondary"}
+              aria-pressed={filter === f.id}
+              onClick={() => setPicked(f.id)}
+            >
+              {f.label} ({count(f.id)})
+            </Button>
+          ))}
+        </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {count("done")} of {count("done") + count("open")} matches played
+        </p>
+      </div>
+      {stages.length === 0 && (
+        <p className="text-sm text-slate-500 dark:text-slate-400">No matches here yet.</p>
+      )}
+
+      {stages.map(({ stage, rounds }) => (
         <Card key={stage.id}>
           <h2 className="text-lg font-semibold">{stageTitle(stage)}</h2>
           <div className="mt-3 space-y-5">
-            {roundsOf(stage).map((round) => (
+            {rounds.map((round) => (
               <section key={round.key} aria-label={`${stageTitle(stage)}, ${round.title}`}>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   {round.title}
@@ -132,6 +188,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                       onSave={(result) => save(match, { kind: "result", ...result })}
                       onForfeit={() => setForfeiting({ match, teamId: match.homeTeamId ?? "" })}
                       onToggleLive={() => toggleLive(match)}
+                      onClear={() => setClearing(match)}
                     />
                   ))}
                 </ul>
@@ -169,6 +226,27 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
             );
           })}
         </ul>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={clearing !== null}
+        title="Clear this result?"
+        confirmLabel="Clear result"
+        tone="danger"
+        onCancel={() => setClearing(null)}
+        onConfirm={() => {
+          const match = clearing as PublicMatch;
+          setClearing(null);
+          void save(match, { kind: "clear" });
+        }}
+      >
+        {clearing && (
+          <p>
+            {slotText(view, index, clearing, "home")} {clearing.homeScore}–{clearing.awayScore}{" "}
+            {slotText(view, index, clearing, "away")} will go back to &ldquo;To play&rdquo;, and
+            standings and brackets will update.
+          </p>
+        )}
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -216,6 +294,7 @@ interface RowProps {
   onSave: (result: Omit<Extract<Submission, { kind: "result" }>, "kind">) => void;
   onToggleLive: () => void;
   onForfeit: () => void;
+  onClear: () => void;
 }
 
 function ResultRow({
@@ -227,6 +306,7 @@ function ResultRow({
   onSave,
   onToggleLive,
   onForfeit,
+  onClear,
 }: RowProps) {
   const { match } = info;
   const [home, setHome] = useState(match.homeScore?.toString() ?? "");
@@ -243,6 +323,7 @@ function ResultRow({
   );
   const homeName = slotText(view, index, match, "home");
   const awayName = slotText(view, index, match, "away");
+  const venue = view.venues.find((v) => v.id === match.venueId)?.name;
   const ready = match.homeTeamId !== null && match.awayTeamId !== null && !isAutoDecided(match);
 
   function submit(event: FormEvent) {
@@ -300,6 +381,13 @@ function ResultRow({
         <div className="col-span-full flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
             {info.label}
+            {match.scheduledAt && (
+              <>
+                {" · "}
+                <KickOffTime iso={match.scheduledAt} />
+              </>
+            )}
+            {venue && ` · ${venue}`}
             {match.decidedBy === "WALKOVER" && (
               <span className="ml-2 font-semibold">
                 <abbr title="Walkover">W/O</abbr>
@@ -318,7 +406,7 @@ function ResultRow({
                 type="button"
                 onClick={onToggleLive}
                 disabled={saving}
-                className="rounded px-2 py-0.5 font-medium text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800"
+                className="rounded px-2 py-2 font-medium text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800"
               >
                 {match.status === "LIVE" ? "End live" : "Mark live"}
               </button>
@@ -327,10 +415,20 @@ function ResultRow({
               type="button"
               onClick={onForfeit}
               disabled={saving}
-              className="rounded px-2 py-0.5 font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded px-2 py-2 font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Forfeit…
             </button>
+            {done && (
+              <button
+                type="button"
+                onClick={onClear}
+                disabled={saving}
+                className="rounded px-2 py-2 font-medium text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-800"
+              >
+                Clear…
+              </button>
+            )}
           </span>
         </div>
         <span

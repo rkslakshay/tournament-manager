@@ -3,7 +3,28 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-const storageKey = (slug: string) => `tm-admin-token:${slug}`;
+const PREFIX = "tm-admin-token:";
+const storageKey = (slug: string) => `${PREFIX}${slug}`;
+
+/** Remember an admin token on this device. */
+export function saveAdminToken(slug: string, token: string): void {
+  try {
+    localStorage.setItem(storageKey(slug), token);
+  } catch {
+    // Storage can be unavailable (private mode); the token still works for this visit.
+  }
+}
+
+/** Slugs of the tournaments this device can manage. */
+export function managedSlugs(): string[] {
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(PREFIX))
+      .map((key) => key.slice(PREFIX.length));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The admin token for a tournament. A `?token=` from the admin link is moved into localStorage
@@ -22,11 +43,7 @@ export function useAdminToken(slug: string): {
     const url = new URL(window.location.href);
     const fromUrl = url.searchParams.get("token");
     if (fromUrl) {
-      try {
-        localStorage.setItem(storageKey(slug), fromUrl);
-      } catch {
-        // Storage can be unavailable (private mode); the token still works for this visit.
-      }
+      saveAdminToken(slug, fromUrl);
       url.searchParams.delete("token");
       // Through the router: a raw history.replaceState here is undone when the App Router
       // records its own initial history entry after child effects have run.

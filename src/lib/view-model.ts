@@ -31,7 +31,7 @@ export function stageTitle(stage: PublicStage): string {
     case "ROUND_ROBIN":
       return "League";
     case "SWISS":
-      return "Swiss standings";
+      return "Swiss";
     case "DOUBLE_ELIM":
       return "Bracket";
     default:

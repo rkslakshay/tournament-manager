@@ -3,6 +3,21 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Podium transformation (2026-12-20)
+
+| Check                            | Command                                  | Result                                                |
+| -------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| Lint, types                      | `npm run lint`, `npm run typecheck`      | Clean                                                 |
+| Unit and integration             | `npm run test:cov`                       | 435 passed; engine 99.94% lines, 96.29% branches      |
+| Server on PostgreSQL 17          | `npm run test:pg` (`TEST_PG_PORT=25431`) | 160 passed                                            |
+| Browser, SQLite production build | `npm run test:e2e`                       | 34 of 34 (17 scenarios, desktop and emulated Pixel 7) |
+| GitHub Actions, live hosting     |                                          | **Not run**: nothing was pushed                       |
+
+Found by the new browser tests and fixed: adding a stage after a two-team final crashed the designer;
+format choices could not be clicked reliably; the admin page was too wide on a phone before the start.
+
+Not tested: real phones, screen readers.
+
 ## Milestone 9: visual inspection (2026-12-20)
 
 | Check                                 | Command                                  | Result                                                     |

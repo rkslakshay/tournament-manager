@@ -115,6 +115,35 @@ try {
       await page.getByRole("button", { name: "Next", exact: true }).click();
     },
   });
+  await shoot(browser, "home-full", `${base}/`);
+  const openDesigner = async (page) => {
+    await page.getByLabel("Tournament name").fill("Monsoon Premier T20");
+    await page.getByLabel("Sport").fill("Cricket");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page
+      .getByRole("group", { name: /Stages and who goes through/ })
+      .getByRole("button", { name: /^Qualifier 2/ })
+      .click();
+  };
+  const designer = `${base}/new?template=page-playoffs`;
+  await shoot(browser, "designer", designer, { act: openDesigner });
+  await shoot(browser, "designer-mobile", designer, { device: phone, act: openDesigner });
+  await shoot(browser, "templates", `${base}/new?format=CUSTOM`, {
+    act: async (page) => {
+      await page.getByLabel("Tournament name").fill("Summer Cup 2027");
+      await page.getByLabel("Sport").fill("Football");
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    },
+  });
+  await shoot(browser, "format-tab", `${base}/t/demo-premier-t20`, { tab: "Format" });
+  await shoot(browser, "custom-bracket", `${base}/t/demo-premier-t20`, { tab: "Bracket" });
+  const open = server.adminUrls["demo-shuttle-open"];
+  await shoot(browser, "admin-games", open, { fullPage: false });
+  await shoot(browser, "admin-games-mobile", open, { device: phone, fullPage: false });
+  await shoot(browser, "replace-link", league, {
+    act: (page) => page.getByRole("button", { name: "Replace admin link…" }).click(),
+    fullPage: false,
+  });
   // The admin link is opened first, so the home page remembers the tournament.
   await shoot(browser, "your-tournaments", league, {
     act: async (page) => {

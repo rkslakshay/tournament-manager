@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-12-20: Podium transformation, stages D to G
+
+- Designer, sport profiles, results per set or leg, format changes before the start, new landing, admin and public pages. Two new demo tournaments: `demo-premier-t20`, `demo-shuttle-open`.
+- Checks: see TEST_REPORT. Limits of the engine: see TOURNAMENT_ENGINE.
+- Not done: older guides (ROADMAP 8.18) still describe the five original formats only.
+
 ## Milestone 9: visual inspection (2026-12-20)
 
 - **Built:** `npm run inspection` (46 screenshots of one tournament from creation to standings); accessibility fixes; "Admin access on this device" (copy the link, remove it); undo details after clearing or renaming.

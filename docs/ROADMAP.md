@@ -128,6 +128,12 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 8.6 Fix: draws in Swiss matches could not be entered on the admin page
 - [x] 8.11 Visual inspection package, accessibility checks, forget a tournament on a shared computer
 - [x] 8.12 "Replace admin link": a new code that stops every old one
+- [x] 8.13 Rename to Podium; logo, typeface, palette
+- [x] 8.14 Research catalogue: 17 verified, 559 machine-read
+- [x] 8.15 Multi-stage engine, sport profiles, match rules
+- [x] 8.16 Tournament designer and format changes before the start
+- [x] 8.17 Landing page and redesigned admin and public pages
+- [ ] 8.18 Bring ARCHITECTURE, DESIGN, README, INSPECTION and TECHSTACK text up to date with custom formats
 - [ ] 8.7 Deploy (needs the owner's accounts and approval to push)
 - [ ] 8.8 Run REAL_TOURNAMENT_TEST.md with real people on the live site
 - [ ] 8.9 Withdraw a team: forfeit all its remaining matches at once

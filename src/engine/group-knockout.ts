@@ -172,7 +172,9 @@ function validate(teamCount: number, options: GroupKnockoutOptions): void {
     advancePerGroup < 1 ||
     advancePerGroup > smallestGroup
   ) {
-    throw new Error(`advancePerGroup must be between 1 and ${smallestGroup}`);
+    throw new Error(
+      `The smallest group has ${smallestGroup} teams, so between 1 and ${smallestGroup} per group can advance`,
+    );
   }
   if (groups * advancePerGroup < 2) throw new Error("The knockout needs at least 2 qualifiers");
 }

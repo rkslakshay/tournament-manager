@@ -126,6 +126,7 @@ function applySlots(match: Match, [home, away]: [Slot, Slot]): Match {
     awayScore: null,
     winnerTeamId: null,
     ...(match.games && { games: null }),
+    ...(match.decidedBy && { decidedBy: null }),
   };
 
   if (home.kind === "unknown" || away.kind === "unknown") return { ...cleared, status: "PENDING" };

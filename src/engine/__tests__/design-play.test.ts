@@ -100,8 +100,10 @@ describe("every template", () => {
             .filter((s) => s.specId === summary.id)
             .flatMap((s) => s.matches)
             .filter((m) => m.homeScore !== null).length;
-          expect(real).toBeLessThanOrEqual(summary.matches);
-          expect(real).toBeGreaterThanOrEqual(summary.matches - 1);
+          // A Swiss stage that ends at a record depends on who beats whom.
+          const spread = template.id === "swiss-record" ? 4 : 0;
+          expect(real).toBeLessThanOrEqual(summary.matches + spread);
+          expect(real).toBeGreaterThanOrEqual(summary.matches - 1 - spread);
         }
         const ids = stages.flatMap((s) => s.matches.map((m) => m.id));
         expect(new Set(ids).size).toBe(ids.length);
@@ -114,7 +116,11 @@ describe("every template", () => {
       const n = template.typicalTeams;
       const ctx = context(designFromTemplate(template.id, n), n);
       const { stages } = playOut(ctx);
-      const last = stages[stages.length - 1] as PlayedStage;
+      const final = stages[stages.length - 1] as PlayedStage;
+      // Where every group has its own winner, the top seed is in the first.
+      const last = spec(ctx.design, final.specId).separateWinners
+        ? (stages.find((s) => s.specId === final.specId) as PlayedStage)
+        : final;
       const table = stageTable(spec(ctx.design, last.specId), last, ctx, stages);
       expect(table ? table[0]?.teamId : champion(stages), template.id).toBe("t001");
     }

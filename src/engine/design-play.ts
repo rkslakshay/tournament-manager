@@ -7,8 +7,8 @@ import { propagate } from "./propagation";
 import { generateRoundRobin } from "./round-robin";
 import { firstRoundPairs, orderBySeed } from "./seeding";
 import { buildSingleElimination } from "./single-elimination";
-import { tallyStandings, type Tally } from "./standings";
-import { pairSwissRound, swissStandings } from "./swiss";
+import { adjustTallies, countedMatches, tallyStandings, voidedLast, type Tally } from "./standings";
+import { advanceSwiss, swissStandings } from "./swiss";
 import { rankTeams } from "./tiebreakers";
 import type {
   Match,
@@ -32,6 +32,7 @@ export interface PlayedStage {
   id: StageId;
   order: number;
   type: StageType;
+  /** Null without groups, and for the matches between teams of different groups. */
   groupLabel: string | null;
   /** Id of the `StageSpec` it belongs to. */
   specId: string;
@@ -114,14 +115,18 @@ export function planDesign(context: PlayContext, prefix: string): PlayedStage[] 
     const seed = design.drawSeed + index * 104_729;
     const entrants = entrantSources(spec, design, bySeed);
     switch (spec.kind) {
-      case "LEAGUE":
-        drawLeague(spec, entrants, bySeed, seed).forEach((members, g) => {
-          const single = spec.groups === 1;
+      case "LEAGUE": {
+        const groups = drawLeague(spec, entrants, bySeed, seed);
+        const single = spec.groups === 1;
+        groups.forEach((members, g) =>
           add(spec, single ? "ROUND_ROBIN" : "GROUP", single ? null : groupLabel(g), (id) =>
-            leagueMatches(members, spec.legs, id),
-          );
-        });
+            leagueMatches([members], spec.legs, id),
+          ),
+        );
+        if (!single && spec.crossLegs)
+          add(spec, "GROUP", null, (id) => leagueMatches(groups, spec.crossLegs as number, id));
         break;
+      }
       case "SWISS":
         add(spec, "SWISS", null, () => []);
         break;
@@ -171,28 +176,40 @@ export function settleDesign(context: PlayContext, stages: readonly PlayedStage[
 
   for (const spec of context.design.stages) {
     arrangeBest(spec, context, played, rankings);
-    for (const part of stages.filter((s) => s.specId === spec.id)) {
-      const matches =
-        spec.kind === "SWISS"
-          ? settleSwiss(spec, part, context, rankings, settled)
-          : settleSlots(part, rankings, settled);
-      const after = { ...part, matches };
-      played = played.map((s) => (s.id === part.id ? after : s));
-      settled.matches.push(...matches);
-      if (isFinished(spec, matches)) {
-        rankings[rankingKey(spec.id, part.groupLabel)] = stageRanking(
-          spec,
-          after,
-          context,
-          played,
-          rankings,
-        );
+    const parts = stages.filter((s) => s.specId === spec.id);
+    const finished = new Map<StageId, boolean>();
+    for (const part of parts) {
+      let matches: Match[];
+      if (spec.kind === "SWISS") {
+        const swiss = settleSwiss(spec, part, context, rankings, settled);
+        matches = swiss.matches;
+        finished.set(part.id, swiss.complete);
       } else {
-        settled.complete = false;
+        matches = settleSlots(part, rankings, settled);
+        const done = matches.length > 0 && matches.every((m) => m.status === "FINISHED");
+        finished.set(part.id, done);
       }
+      played = played.map((s) => (s.id === part.id ? { ...part, matches } : s));
+      settled.matches.push(...matches);
     }
+    if (![...finished.values()].every(Boolean)) settled.complete = false;
+    // Matches between groups count in every table, so no group is decided before they are over.
+    if (parts.some((p) => isBetweenGroups(spec, p) && !finished.get(p.id))) continue;
+    for (const part of played.filter((s) => finished.get(s.id) && !isBetweenGroups(spec, s)))
+      rankings[rankingKey(spec.id, part.groupLabel)] = stageRanking(
+        spec,
+        part,
+        context,
+        played,
+        rankings,
+      );
   }
   return settled;
+}
+
+/** True for the part of a league that holds the matches between its groups. */
+export function isBetweenGroups(spec: StageSpec, stage: Pick<PlayedStage, "groupLabel">): boolean {
+  return spec.kind === "LEAGUE" && spec.groups > 1 && stage.groupLabel === null;
 }
 
 function settleSlots(stage: PlayedStage, rankings: Rankings, settled: Settled): Match[] {
@@ -208,43 +225,42 @@ function settleSwiss(
   context: PlayContext,
   rankings: Rankings,
   settled: Settled,
-): Match[] {
+): { matches: Match[]; complete: boolean } {
   const entrants = resolvedEntrants(spec, context, rankings);
   const paired = new Set(stage.matches.flatMap(participants));
   const sameTeams =
     entrants !== null && entrants.length === paired.size && entrants.every((t) => paired.has(t));
 
-  let matches = stage.matches;
-  if (matches.length > 0 && !sameTeams) {
-    settled.removed.push(...matches.map((m) => m.id));
+  const drop = (gone: readonly Match[]) => {
+    settled.removed.push(...gone.map((m) => m.id));
     settled.invalidated.push(
-      ...matches.filter((m) => hasResult(m) || m.status === "LIVE").map((m) => m.id),
+      ...gone.filter((m) => hasResult(m) || m.status === "LIVE").map((m) => m.id),
     );
-    matches = [];
-  }
-  const latest = Math.max(0, ...matches.map((m) => m.round));
-  const roundDone = matches.every((m) => m.status === "FINISHED");
-  if (entrants === null || !roundDone || latest >= spec.rounds) return matches;
+  };
+  if (!sameTeams) drop(stage.matches);
+  if (entrants === null) return { matches: [], complete: false };
 
   const teams = new Map(context.teams.map((t) => [t.id, t]));
-  const next = pairSwissRound(
+  const { matches, added, removed, complete } = advanceSwiss(
     entrants.map((id, i) => ({ ...(teams.get(id) as Team), seed: i + 1 })),
-    matches,
+    sameTeams ? stage.matches : [],
     context.standings,
-    { round: latest + 1, stageId: stage.id, idPrefix: `${stage.id}-` },
-  ).matches;
-  settled.added.push(...next.map((m) => m.id));
-  return [...matches, ...next];
-}
-
-function isFinished(spec: StageSpec, matches: readonly Match[]): boolean {
-  if (matches.length === 0 || !matches.every((m) => m.status === "FINISHED")) return false;
-  return spec.kind !== "SWISS" || Math.max(...matches.map((m) => m.round)) >= spec.rounds;
+    {
+      rounds: spec.rounds,
+      ending: spec.ending,
+      stageId: stage.id,
+      idPrefix: `${stage.id}-`,
+      adjustedIn: spec.id,
+    },
+  );
+  drop(removed);
+  settled.added.push(...added.map((m) => m.id));
+  return { matches, complete };
 }
 
 /**
- * A stage's table, with earlier results counted if the design says so. Null for brackets. Empty
- * until the stage's teams are known.
+ * A stage's table, with earlier results and matches between groups counted if the design says
+ * so. Null for brackets and for those matches themselves. Empty until the stage's teams are known.
  */
 export function stageTable(
   spec: StageSpec,
@@ -253,18 +269,55 @@ export function stageTable(
   stages: readonly PlayedStage[],
 ): Array<StandingRow & { buchholz?: number }> | null {
   if (spec.kind === "KNOCKOUT" || spec.kind === "DOUBLE_ELIM") return null;
+  if (isBetweenGroups(spec, stage)) return null;
   const present = new Set(stage.matches.flatMap(participants));
   const members = orderBySeed(context.teams).filter((t) => present.has(t.id));
-  if (spec.kind === "SWISS") return swissStandings(members, stage.matches, context.standings);
+  if (spec.kind === "SWISS")
+    return swissStandings(members, stage.matches, context.standings, spec.ending, [spec.id]);
 
-  const matches = [...earlierMatches(spec, context.design, stages), ...stage.matches];
-  // With ALL, results against teams that went elsewhere still count, so everyone is tallied.
-  const tallied = spec.carryOver === "ALL" ? context.teams : members;
+  const between = stages.filter((s) => s.specId === spec.id && isBetweenGroups(spec, s));
+  const matches = countedMatches(context.teams, [
+    ...earlierMatches(spec, context.design, stages),
+    ...stage.matches,
+    ...between.flatMap((s) => s.matches),
+  ]);
+  // Opponents can be in no table here: they went elsewhere, or are in another group.
+  const tallied = spec.carryOver === "ALL" || between.length > 0 ? context.teams : members;
   const tallies = tallyStandings(tallied, matches, context.standings);
-  return rankTeams(members, tallies, matches, context.standings).map((id, i) => ({
-    ...(tallies.get(id) as Tally),
-    rank: i + 1,
-  }));
+  adjustTallies(tallies, context.teams, adjustedStages(spec, context.design));
+  const order = voidedLast(rankTeams(members, tallies, matches, context.standings), context.teams);
+  return order.map((id, i) => ({ ...(tallies.get(id) as Tally), rank: i + 1 }));
+}
+
+/**
+ * One table of all groups of a stage, in the order used for the best teams of one place: per
+ * match, and without head-to-head. Empty until the teams are known.
+ */
+export function overallTable(
+  spec: StageSpec,
+  context: PlayContext,
+  stages: readonly PlayedStage[],
+): StandingRow[] {
+  const matches = stages.filter((s) => s.specId === spec.id).flatMap((s) => s.matches);
+  const { order, tallies } = compareAcrossGroups(
+    new Set(matches.flatMap(participants)),
+    matches,
+    context,
+    spec.id,
+  );
+  return order.map((id, i) => ({ ...(tallies.get(id) as Tally), rank: i + 1 }));
+}
+
+/** The stages whose point adjustments a table includes: its own, and those it carries fully. */
+function adjustedStages(spec: StageSpec, design: Design): string[] {
+  if (spec.carryOver !== "ALL") return [spec.id];
+  const origins = new Set(spec.entries.flatMap((e) => (e.from === "SEEDS" ? [] : [e.stage])));
+  return [
+    spec.id,
+    ...design.stages
+      .filter((s) => s.kind === "LEAGUE" && origins.has(s.id))
+      .flatMap((s) => adjustedStages(s, design)),
+  ];
 }
 
 /** Carried-over matches: those of the leagues a stage draws from, and what they carried in turn. */
@@ -355,19 +408,22 @@ function arrangeBest(
 ): void {
   for (const entry of consumer.entries) {
     if (entry.from !== "BEST") continue;
-    const groups = stages.filter((s) => s.specId === entry.stage);
+    const parts = stages.filter((s) => s.specId === entry.stage);
+    const groups = parts.filter((s) => s.groupLabel !== null);
     const groupOf = new Map<TeamId, string | null>();
     for (const g of groups) {
-      const teamId = rankings[rankingKey(entry.stage, g.groupLabel)]?.[entry.place - 1];
-      if (teamId !== undefined) groupOf.set(teamId, g.groupLabel);
+      const ranking = rankings[rankingKey(entry.stage, g.groupLabel)] ?? [];
+      const end = entry.orLower ? undefined : entry.place;
+      for (const teamId of ranking.slice(entry.place - 1, end)) groupOf.set(teamId, g.groupLabel);
     }
-    if (groupOf.size < groups.length) continue;
+    if (groups.some((g) => !rankings[rankingKey(entry.stage, g.groupLabel)])) continue;
 
     const best = compareAcrossGroups(
       new Set(groupOf.keys()),
-      groups.flatMap((g) => g.matches),
+      parts.flatMap((g) => g.matches),
       context,
-    ).slice(0, entry.count);
+      entry.stage,
+    ).order.slice(0, entry.count);
     const key = bestKey(entry, consumer);
     const opponents = firstOpponentGroups(consumer, entry.stage, key, stages);
     const order = matchUp(
@@ -381,10 +437,13 @@ function arrangeBest(
 
 function compareAcrossGroups(
   candidates: ReadonlySet<TeamId>,
-  matches: readonly Match[],
+  allMatches: readonly Match[],
   context: PlayContext,
-): TeamId[] {
+  stage: string,
+): { order: TeamId[]; tallies: Map<TeamId, Tally> } {
+  const matches = countedMatches(context.teams, allMatches);
   const tallies = tallyStandings(context.teams, matches, context.standings);
+  adjustTallies(tallies, context.teams, [stage]);
   const perMatch = new Map(
     [...tallies].map(([id, t]) => {
       const played = Math.max(1, t.played);
@@ -401,12 +460,13 @@ function compareAcrossGroups(
     }),
   );
   const tiebreakers = context.standings.tiebreakers.filter((t) => t !== "headToHead");
-  return rankTeams(
+  const order = rankTeams(
     context.teams.filter((t) => candidates.has(t.id)),
     perMatch,
     matches,
     { ...context.standings, tiebreakers },
   );
+  return { order: voidedLast(order, context.teams), tallies };
 }
 
 /** For each rank of `key`, the group its first opponent in a bracket comes from. */
@@ -540,19 +600,32 @@ function drawnEntrants(
   }));
 }
 
-function leagueMatches(members: readonly Source[], legs: number, stageId: StageId): Match[] {
+/** Every meeting inside one group, or between the teams of several. */
+function leagueMatches(
+  groups: ReadonlyArray<readonly Source[]>,
+  legs: number,
+  stageId: StageId,
+): Match[] {
+  const members = groups.flatMap((group, g) => group.map((source) => ({ source, g })));
+  const at = (slot: TeamId) => members[Number(slot)] as { source: Source; g: number };
+  const fixtures = generateRoundRobin(
+    members.map((_, i) => String(i)),
+    { legs },
+  ).fixtures.filter((f) => groups.length === 1 || at(f.homeTeamId).g !== at(f.awayTeamId).g);
+  // Rounds that only had meetings inside a group are gone, so number them again.
+  const rounds = [...new Set(fixtures.map((f) => f.round))];
   const perRound = new Map<number, number>();
-  const slots = members.map((_, i) => String(i));
-  return generateRoundRobin(slots, { legs }).fixtures.map((f) => {
-    const position = (perRound.get(f.round) ?? 0) + 1;
-    perRound.set(f.round, position);
+  return fixtures.map((f) => {
+    const round = rounds.indexOf(f.round) + 1;
+    const position = (perRound.get(round) ?? 0) + 1;
+    perRound.set(round, position);
     return createMatch({
-      id: `${stageId}-r${f.round}m${position}`,
+      id: `${stageId}-r${round}m${position}`,
       stageId,
-      round: f.round,
+      round,
       position,
-      homeSource: members[Number(f.homeTeamId)],
-      awaySource: members[Number(f.awayTeamId)],
+      homeSource: at(f.homeTeamId).source,
+      awaySource: at(f.awayTeamId).source,
     });
   });
 }

@@ -1,7 +1,16 @@
-import { createMatch, hasResult } from "./match";
+import { createMatch, hasResult, loserOf } from "./match";
 import { orderBySeed } from "./seeding";
-import { tallyStandings, type Tally } from "./standings";
-import type { Match, MatchId, StageId, StandingRow, StandingsConfig, Team, TeamId } from "./types";
+import { adjustTallies, tallyStandings, type Tally } from "./standings";
+import type {
+  Match,
+  MatchId,
+  StageId,
+  StandingRow,
+  StandingsConfig,
+  SwissEnding,
+  Team,
+  TeamId,
+} from "./types";
 
 /** A Swiss standings row: the usual columns plus Buchholz. */
 export interface SwissRow extends StandingRow {
@@ -10,6 +19,8 @@ export interface SwissRow extends StandingRow {
 }
 
 export interface SwissRoundOptions {
+  /** Custom formats: the stage whose point adjustments count. */
+  adjustedIn?: string | null;
   /** 1-based round to pair. */
   round: number;
   stageId: StageId;
@@ -36,9 +47,148 @@ export function defaultSwissRounds(teamCount: number): number {
   return Math.max(1, Math.min(teamCount - 1, Math.ceil(Math.log2(teamCount))));
 }
 
+/** Most rounds a Swiss stage can take: with a record to reach, every team is decided by then. */
+export function swissRoundLimit(rounds: number, ending?: SwissEnding | null): number {
+  return ending?.type === "RECORD" ? ending.wins + ending.losses - 1 : rounds;
+}
+
+export interface SwissAdvance {
+  /** Every match afterwards. */
+  matches: Match[];
+  added: Match[];
+  /** Matches dropped because a correction changed who was still playing in that round. */
+  removed: Match[];
+  complete: boolean;
+}
+
+/**
+ * Pair the next round of a Swiss stage when one is due. Pairings already made stay after a
+ * correction, except where teams stop at a record: then a round in which the wrong teams took
+ * part is dropped with everything after it, and paired again.
+ *
+ * @example
+ * advanceSwiss(teams, [], config, { rounds: 3, stageId: "sw", idPrefix: "" }).added; // round 1
+ */
+export function advanceSwiss(
+  teams: readonly Team[],
+  matches: readonly Match[],
+  config: StandingsConfig,
+  options: {
+    rounds: number;
+    ending?: SwissEnding | null;
+    stageId: StageId;
+    idPrefix: string;
+    adjustedIn?: string | null;
+  },
+): SwissAdvance {
+  const { ending } = options;
+  const limit = swissRoundLimit(options.rounds, ending);
+  let kept = [...matches];
+  let latest = Math.max(0, ...kept.map((m) => m.round));
+  if (ending?.type === "RECORD") {
+    for (let round = 2; round <= latest; round++) {
+      const active = activeTeams(
+        teams,
+        kept.filter((m) => m.round < round),
+        ending,
+      );
+      const paired = kept
+        .filter((m) => m.round === round)
+        .flatMap((m) => [m.homeTeamId, m.awayTeamId].filter((t): t is TeamId => t !== null));
+      if (paired.length === active.length && active.every((t) => paired.includes(t.id))) continue;
+      kept = kept.filter((m) => m.round < round);
+      latest = round - 1;
+    }
+  }
+  const removed = matches.filter((m) => !kept.includes(m));
+  const roundDone = kept.every((m) => m.status === "FINISHED");
+  const over =
+    latest >= limit ||
+    (latest > 0 && roundDone && isDecided(teams, kept, config, limit - latest, options));
+  if (!roundDone || over) return { matches: kept, added: [], removed, complete: roundDone && over };
+
+  const added = pairSwissRound(
+    ending?.type === "RECORD" ? activeTeams(teams, kept, ending) : teams,
+    kept,
+    config,
+    { ...options, round: latest + 1 },
+  ).matches;
+  return { matches: [...kept, ...added], added, removed, complete: false };
+}
+
+/** True when no more rounds are needed, whatever the number allowed. */
+function isDecided(
+  teams: readonly Team[],
+  matches: readonly Match[],
+  config: StandingsConfig,
+  roundsLeft: number,
+  { ending, adjustedIn }: { ending?: SwissEnding | null; adjustedIn?: string | null },
+): boolean {
+  if (ending?.type === "RECORD") return activeTeams(teams, matches, ending).length < 2;
+  if (ending?.type !== "CLEAR_LEADER") return false;
+  const [leader, second] = swissStandings(teams, matches, config, null, [adjustedIn ?? null]);
+  return (leader?.points ?? 0) > (second?.points ?? 0) + roundsLeft * bestPerMatch(config);
+}
+
+/** The most points one match can bring. */
+function bestPerMatch({ pointsForWin, pointsForNarrowWin, bonus }: StandingsConfig): number {
+  return (
+    Math.max(pointsForWin, pointsForNarrowWin ?? pointsForWin) +
+    (bonus ? bonus.manual + (bonus.winBy?.points ?? 0) : 0)
+  );
+}
+
+/** Teams that have reached neither the wins nor the losses that end their stage. */
+function activeTeams(
+  teams: readonly Team[],
+  matches: readonly Match[],
+  ending: Extract<SwissEnding, { type: "RECORD" }>,
+): Team[] {
+  const wins = new Map<TeamId, number>();
+  const losses = new Map<TeamId, number>();
+  const add = (counts: Map<TeamId, number>, id: TeamId) =>
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const m of matches) {
+    if (m.winnerTeamId === null) continue;
+    add(wins, m.winnerTeamId);
+    const loser = loserOf(m);
+    if (loser !== null) add(losses, loser);
+  }
+  return teams.filter(
+    (t) => (wins.get(t.id) ?? 0) < ending.wins && (losses.get(t.id) ?? 0) < ending.losses,
+  );
+}
+
+/**
+ * How many matches a Swiss stage has at most. With a record to reach it is the number when teams
+ * meet others with the same record; a few more or fewer are possible with uneven numbers.
+ *
+ * @example
+ * swissMatchCount(16, 5, { type: "RECORD", wins: 3, losses: 3 }); // 33
+ */
+export function swissMatchCount(
+  teams: number,
+  rounds: number,
+  ending?: SwissEnding | null,
+): number {
+  if (ending?.type !== "RECORD") return Math.floor(teams / 2) * rounds;
+  let records = Array.from({ length: teams }, () => ({ wins: 0, losses: 0 }));
+  let total = 0;
+  while (records.length >= 2) {
+    records.sort((a, b) => b.wins - a.wins || a.losses - b.losses);
+    total += Math.floor(records.length / 2);
+    records = records
+      .map((r, i) => (i % 2 === 0 ? { ...r, wins: r.wins + 1 } : { ...r, losses: r.losses + 1 }))
+      .filter((r) => r.wins < ending.wins && r.losses < ending.losses);
+  }
+  return total;
+}
+
 /**
  * Swiss standings: a bye counts as a win (no goals), and ties on points are broken by Buchholz,
- * then goal difference, goals scored, seed and id, so the order is total.
+ * then goal difference, goals scored, seed and id, so the order is total. Where teams stop at a
+ * record (`ending`), fewer losses come before all of those: 3-0 is better than 3-1. `stages` are
+ * the stages whose point adjustments apply.
  *
  * @example
  * swissStandings(teams, matches, config)[0]; // { teamId, points, buchholz, rank: 1, ... }
@@ -47,6 +197,8 @@ export function swissStandings(
   teams: readonly Team[],
   matches: readonly Match[],
   config: StandingsConfig,
+  ending?: SwissEnding | null,
+  stages: ReadonlyArray<string | null> = [null],
 ): SwissRow[] {
   const tallies = tallyStandings(teams, matches, config);
   for (const m of matches) {
@@ -60,16 +212,23 @@ export function swissStandings(
 
   const opponents = opponentsByTeam(matches);
   const seedOf = new Map(teams.map((t) => [t.id, t.seed]));
+  const buchholz = new Map(
+    [...tallies.keys()].map((id) => [
+      id,
+      (opponents.get(id) ?? []).reduce((sum, o) => sum + (tallies.get(o)?.points ?? 0), 0),
+    ]),
+  );
+  // After Buchholz, so an opponent's deduction costs nobody else.
+  adjustTallies(tallies, teams, stages);
   const rows = [...tallies.values()].map((row: Tally) => ({
     ...row,
-    buchholz: (opponents.get(row.teamId) ?? []).reduce(
-      (sum, o) => sum + (tallies.get(o)?.points ?? 0),
-      0,
-    ),
+    buchholz: buchholz.get(row.teamId) as number,
   }));
+  const byLosses = ending?.type === "RECORD";
   rows.sort(
     (a, b) =>
       b.points - a.points ||
+      (byLosses ? a.lost - b.lost : 0) ||
       b.buchholz - a.buchholz ||
       b.goalDifference - a.goalDifference ||
       b.goalsFor - a.goalsFor ||
@@ -100,7 +259,9 @@ export function pairSwissRound(
   if (!Number.isInteger(options.round) || options.round < 1)
     throw new Error("The round must be a positive integer");
 
-  const ordered = swissStandings(orderBySeed(teams), previous, config).map((r) => r.teamId);
+  const ordered = swissStandings(orderBySeed(teams), previous, config, null, [
+    options.adjustedIn ?? null,
+  ]).map((r) => r.teamId);
   const met = new Set(
     previous
       .filter(isPlayedPair)

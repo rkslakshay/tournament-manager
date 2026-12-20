@@ -14,8 +14,9 @@ export interface DrawTeam {
  * - POTS: teams of similar strength share a pot and are drawn at random from it.
  * - RANDOM: everyone is drawn from one pot.
  * - REGIONAL: teams from the same region share a group (groups only).
+ * - BLOCKS: the strongest teams together, then the next ones, as in divisions (groups only).
  */
-export type DrawMethod = "SEEDED" | "POTS" | "RANDOM" | "REGIONAL";
+export type DrawMethod = "SEEDED" | "POTS" | "RANDOM" | "REGIONAL" | "BLOCKS";
 
 /** Attempts before a constrained draw is declared impossible. */
 const ATTEMPTS = 400;
@@ -36,6 +37,7 @@ export function drawGroups(
 ): TeamId[][] {
   if (options.method === "SEEDED") return snake(teams, groupCount);
   if (options.method === "REGIONAL") return byRegion(teams, groupCount);
+  if (options.method === "BLOCKS") return inBlocks(teams, groupCount);
 
   const limit = options.maxPerRegion ?? Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -46,6 +48,16 @@ export function drawGroups(
   }
   throw new Error(
     "No draw keeps teams from one region apart as asked. Allow more of them in a group",
+  );
+}
+
+/** Consecutive teams share a group; the first groups take the extra teams. */
+function inBlocks(teams: readonly DrawTeam[], groupCount: number): TeamId[][] {
+  const size = Math.floor(teams.length / groupCount);
+  const larger = teams.length % groupCount;
+  const start = (g: number) => g * size + Math.min(g, larger);
+  return Array.from({ length: groupCount }, (_, g) =>
+    teams.slice(start(g), start(g + 1)).map((t) => t.id),
   );
 }
 

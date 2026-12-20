@@ -1,6 +1,8 @@
 import type { DrawMethod } from "./draw";
 import { bracketSize } from "./seeding";
+import { swissMatchCount, swissRoundLimit } from "./swiss";
 import { winsNeeded, type TieRule } from "./tie";
+import type { SwissEnding } from "./types";
 
 export type StageKind = "LEAGUE" | "SWISS" | "KNOCKOUT" | "DOUBLE_ELIM";
 
@@ -10,8 +12,11 @@ export type Entry =
   | { from: "SEEDS"; first: number; last: number | null }
   /** Finishing places of an earlier stage: in each of its groups, or overall without groups. */
   | { from: "PLACES"; stage: string; first: number; last: number }
-  /** The best `count` of the teams finishing in `place` across an earlier stage's groups. */
-  | { from: "BEST"; stage: string; place: number; count: number };
+  /**
+   * The best `count` of the teams finishing in `place` across an earlier stage's groups, or with
+   * `orLower` of all teams from that place down (wild cards).
+   */
+  | { from: "BEST"; stage: string; place: number; count: number; orLower?: boolean };
 
 /** Places of a table with a meaning of their own. Display only, e.g. relegation. */
 export interface Zone {
@@ -37,11 +42,21 @@ export interface StageSpec {
   /** League: number of groups, and how often everyone meets. */
   groups: number;
   legs: number;
+  /** Names of the groups in order, e.g. "Premier Division". Letters for those left out. */
+  groupNames?: string[];
+  /** How often teams of different groups meet. These matches count in the group tables. */
+  crossLegs?: number;
+  /** Also show one table of all groups together. */
+  overallTable?: boolean;
+  /** As the last stage: every group has its own winner, and there is no overall champion. */
+  separateWinners?: boolean;
   /** League: earlier results that count in this table too. */
   carryOver: "NONE" | "HEAD_TO_HEAD" | "ALL";
   zones: Zone[];
   /** Swiss: rounds to play. */
   rounds: number;
+  /** Swiss: another way to end than after `rounds`. */
+  ending?: SwissEnding;
   /** Knockout: stop when this many teams are left. */
   survivors: number;
   thirdPlaceMatch: boolean;
@@ -138,7 +153,9 @@ export function checkDesign(design: Design, teamCount: number): DesignCheck {
         continue;
       }
       const [first, last] =
-        entry.from === "PLACES" ? [entry.first, entry.last] : [entry.place, entry.place];
+        entry.from === "PLACES"
+          ? [entry.first, entry.last]
+          : [entry.place, entry.orLower ? Math.max(...origin.groupSizes) : entry.place];
       for (let place = first; place <= last; place++) {
         const key = `${entry.stage}:${place}`;
         const other = taken.get(key);
@@ -188,6 +205,12 @@ function entryProblem(
   }
   if (entry.from === "BEST") {
     if (groups < 2) return `${name} has no groups to compare. Choose its places instead`;
+    if (entry.orLower) {
+      const available = origin.groupSizes.reduce((sum, n) => sum + n - entry.place + 1, 0);
+      return entry.count > available
+        ? `${name} has only ${count(available, "team")} from place ${entry.place} down`
+        : null;
+    }
     if (entry.count >= groups)
       return `${name} has ${groups} groups, so choose at most ${groups - 1} of the teams in one place`;
   }
@@ -203,16 +226,25 @@ function stageProblems(spec: StageSpec, entrants: number, groupSizes: number[]):
     problems.push(`${teams} cannot fill ${spec.groups} groups of at least 2`);
   if (spec.kind === "KNOCKOUT" && spec.survivors >= entrants)
     problems.push(`${teams} enter, so fewer than ${entrants} can be left at the end`);
-  if (spec.kind === "SWISS" && spec.rounds > entrants - 1)
+  if (spec.kind === "SWISS" && swissRoundLimit(spec.rounds, spec.ending) > entrants - 1)
     problems.push(
       `${teams} can play at most ${count(entrants - 1, "round")} without meeting twice`,
     );
   if (spec.kind !== "KNOCKOUT" && spec.tie.type === "TWO_LEGS")
     problems.push("Two-legged ties are for knockouts. In a league, let everyone meet twice");
-  if (spec.draw !== "SEEDED" && !spec.entries.every((e) => e.from === "SEEDS"))
+  if (
+    spec.draw !== "SEEDED" &&
+    spec.draw !== "BLOCKS" &&
+    !spec.entries.every((e) => e.from === "SEEDS")
+  )
     problems.push("Only teams that start in this stage can be drawn at random or by region");
   if (spec.draw === "REGIONAL" && spec.kind !== "LEAGUE")
     problems.push("Grouping by region needs a league");
+  if (spec.draw === "BLOCKS" && spec.kind !== "LEAGUE")
+    problems.push("Divisions by strength need a league");
+  const named = (spec.groupNames ?? []).slice(0, spec.groups).filter((n) => n !== "");
+  if (new Set(named.map((n) => n.toLowerCase())).size < named.length)
+    problems.push("Two groups have the same name");
   if (
     spec.carryOver !== "NONE" &&
     (spec.groups > 1 || spec.entries.some((e) => e.from !== "PLACES"))
@@ -247,11 +279,20 @@ function overallProblems(
       message: `More than one stage takes number ${twice} of the team list`,
     });
 
-  if (last.kind === "LEAGUE" && last.groups > 1)
+  if (last.kind === "LEAGUE" && last.groups > 1 && !last.separateWinners)
     problems.push({
       stage: last.id,
-      message: "The last stage decides the champion, so it needs a single group",
+      message:
+        "The last stage decides the champion, so it needs a single group, or a winner for each group",
     });
+  for (const spec of design.stages) {
+    const leadsOn = stages.find((s) => s.id === spec.id)?.exits.some((e) => e.to !== null);
+    if (spec.kind === "SWISS" && spec.ending?.type === "CLEAR_LEADER" && leadsOn)
+      problems.push({
+        stage: spec.id,
+        message: "It can only end early if no other stage needs its places",
+      });
+  }
   if (last.kind === "KNOCKOUT" && last.survivors > 1)
     problems.push({
       stage: last.id,
@@ -271,9 +312,12 @@ function matchCount(spec: StageSpec, entrants: number, groupSizes: number[]): nu
   if (entrants < 2) return 0;
   switch (spec.kind) {
     case "LEAGUE":
-      return groupSizes.reduce((sum, n) => sum + ((n * (n - 1)) / 2) * spec.legs, 0);
+      return (
+        groupSizes.reduce((sum, n) => sum + ((n * (n - 1)) / 2) * spec.legs, 0) +
+        (groupSizes.reduce((sum, n) => sum + n * (entrants - n), 0) / 2) * (spec.crossLegs ?? 0)
+      );
     case "SWISS":
-      return Math.floor(entrants / 2) * spec.rounds;
+      return swissMatchCount(entrants, spec.rounds, spec.ending);
     case "DOUBLE_ELIM":
       return 2 * entrants - 2 + (spec.grandFinalReset ? 1 : 0);
     case "KNOCKOUT": {
@@ -296,6 +340,17 @@ function completeExits(summary: StageSummary): StageExit[] {
   }
   if (next <= size) exits.push({ first: next, last: size, to: null, best: null });
   return exits;
+}
+
+/**
+ * What a group is called: its own name, or "Group A".
+ *
+ * @example
+ * groupTitle({ groupNames: ["North"] }, "A"); // "North"
+ */
+export function groupTitle(spec: Pick<StageSpec, "groupNames"> | null | undefined, label: string) {
+  const index = [...label].reduce((sum, c) => sum * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  return spec?.groupNames?.[index] || `Group ${label}`;
 }
 
 /**

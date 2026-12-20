@@ -115,6 +115,8 @@ function scorer(
           (m, home) => context.tallies.get((home ? m.awayTeamId : m.homeTeamId) ?? "")?.points ?? 0,
         ),
       ];
+    case "netRunRate":
+      return (id) => [tally(id).netRunRate ?? 0];
     case "wins":
       return (id) => [tally(id).won];
     case "seed":

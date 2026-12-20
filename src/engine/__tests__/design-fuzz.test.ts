@@ -3,6 +3,7 @@ import { newStage } from "@/lib/design-schema";
 import { stageFlow } from "@/lib/stage-flow";
 import { checkDesign, type Design, type Entry, type StageKind, type StageSpec } from "../design";
 import {
+  isBetweenGroups,
   planDesign,
   settleDesign,
   stageTable,
@@ -17,7 +18,7 @@ import { DEFAULT_STANDINGS_CONFIG, type Match, type TeamId } from "../types";
  * Designs nobody thought of: random stages, sizes and links, played with draws, walkovers and
  * corrections, and checked against rules written here rather than taken from the engine.
  */
-/** 3000 passed on 2026-12-20 in 154 s; this many keep the suite quick. */
+/** 3000 passed on 2026-12-20 in 66 s; this many keep the suite quick. */
 const DESIGNS = 150;
 const KINDS: StageKind[] = ["LEAGUE", "LEAGUE", "SWISS", "KNOCKOUT", "DOUBLE_ELIM"];
 
@@ -49,13 +50,15 @@ function randomDesign(teams: number, random: () => number): Design | null {
       entries.push({ from: "PLACES", stage: origin.id, first, last: to });
       free.set(origin.id, to + 1);
       if (origin.kind === "LEAGUE" && origin.groups > 1 && to < smallest && random() < 0.5) {
+        const orLower = random() < 0.4;
         entries.push({
           from: "BEST",
           stage: origin.id,
           place: to + 1,
-          count: int(1, origin.groups - 1),
+          count: int(1, orLower ? origin.groups + 1 : origin.groups - 1),
+          ...(orLower && { orLower }),
         });
-        free.set(origin.id, to + 2);
+        free.set(origin.id, orLower ? 999 : to + 2);
       }
     }
     if (nextSeed <= teams && (s === 1 || last || random() < 0.3)) {
@@ -65,15 +68,26 @@ function randomDesign(teams: number, random: () => number): Design | null {
     }
     const kind = pick(KINDS);
     const onlySeeds = entries.every((e) => e.from === "SEEDS");
-    const groups = last ? 1 : int(1, 5);
+    const separateWinners = last && random() < 0.3;
+    const groups = last && !separateWinners ? 1 : int(1, 5);
+    const ending =
+      kind !== "SWISS"
+        ? undefined
+        : pick([
+            undefined,
+            { type: "RECORD" as const, wins: int(1, 3), losses: int(1, 3) },
+            { type: "CLEAR_LEADER" as const },
+          ]);
     stages.push(
       newStage(id, {
         name: `Stage ${s}`,
         kind,
         entries,
-        draw: onlySeeds ? pick(["SEEDED", "POTS", "RANDOM"] as const) : "SEEDED",
+        draw: onlySeeds ? pick(["SEEDED", "POTS", "RANDOM", "BLOCKS"] as const) : "SEEDED",
         groups,
         legs: int(1, 3),
+        ...(kind === "LEAGUE" && { separateWinners, crossLegs: random() < 0.3 ? int(1, 2) : 0 }),
+        ...(ending && { ending }),
         carryOver:
           kind === "LEAGUE" && groups === 1 && entries.every((e) => e.from === "PLACES")
             ? pick(["NONE", "HEAD_TO_HEAD", "ALL"] as const)
@@ -135,7 +149,9 @@ function playOut(ctx: PlayContext, start: PlayedStage[], random: () => number): 
       [0, 3],
       [2, 1],
     ] as const;
-    const drawn = table && random() < 0.25;
+    const toRecord =
+      ctx.design.stages.find((s) => s.id === stage.specId)?.ending?.type === "RECORD";
+    const drawn = table && !toRecord && random() < 0.25;
     const result = drawn ? ([1, 1] as const) : results[Math.floor(random() * results.length)]!;
     const after = settle(ctx, replace(stages, score(match, result)));
     expect(after.settled.invalidated).toEqual([]);
@@ -152,11 +168,33 @@ function finalOrder(spec: StageSpec, part: PlayedStage, ctx: PlayContext, all: P
 }
 
 function checkStage(spec: StageSpec, ctx: PlayContext, all: PlayedStage[]): void {
-  const parts = partsOf(all, spec.id);
+  const between = partsOf(all, spec.id).filter((p) => isBetweenGroups(spec, p));
+  const parts = partsOf(all, spec.id).filter((p) => !between.includes(p));
   const summary = checkDesign(ctx.design, ctx.teams.length).stages.find((s) => s.id === spec.id)!;
   const sizes = parts.map((p) => present(p.matches).length).sort();
   expect(sizes).toEqual([...summary.groupSizes].sort());
   expect(present(parts.flatMap((p) => p.matches))).toHaveLength(summary.entrants);
+
+  const crossing = spec.kind === "LEAGUE" && spec.groups > 1 ? (spec.crossLegs ?? 0) : 0;
+  expect(between).toHaveLength(crossing > 0 ? 1 : 0);
+  const groupOf = new Map(parts.flatMap((p) => present(p.matches).map((t) => [t, p.id] as const)));
+  const meetings = new Map<string, number>();
+  for (const m of between.flatMap((p) => p.matches)) {
+    expect(groupOf.get(m.homeTeamId as string)).not.toBe(groupOf.get(m.awayTeamId as string));
+    const pair = [m.homeTeamId, m.awayTeamId].sort().join();
+    meetings.set(pair, (meetings.get(pair) ?? 0) + 1);
+  }
+  expect([...meetings.values()].every((n) => n === crossing)).toBe(true);
+  const perTeam = (id: TeamId) =>
+    parts
+      .find((p) => p.id === groupOf.get(id))!
+      .matches.filter((m) => [m.homeTeamId, m.awayTeamId].includes(id)).length +
+    crossing *
+      (summary.entrants - present(parts.find((p) => p.id === groupOf.get(id))!.matches).length);
+  if (crossing > 0 && spec.carryOver === "NONE")
+    for (const part of parts)
+      for (const row of stageTable(spec, part, ctx, all)!)
+        if (!ctx.teams.some((t) => t.voided)) expect(row.played).toBe(perTeam(row.teamId));
 
   for (const part of parts) {
     const { matches } = part;
@@ -175,10 +213,24 @@ function checkStage(spec: StageSpec, ctx: PlayContext, all: PlayedStage[]): void
       expect([...meetings.values()].every((n) => n === spec.legs)).toBe(true);
     }
     if (spec.kind === "SWISS") {
-      for (let round = 1; round <= spec.rounds; round++)
-        expect(present(matches.filter((m) => m.round === round))).toEqual(members);
+      const latest = Math.max(...matches.map((m) => m.round));
+      const { ending } = spec;
+      if (ending?.type === "RECORD") {
+        expect(latest).toBeLessThanOrEqual(ending.wins + ending.losses - 1);
+        const open = members.filter(
+          (t) =>
+            matches.filter((m) => m.winnerTeamId === t).length < ending.wins &&
+            matches.filter((m) => loserOf(m) === t).length < ending.losses,
+        );
+        expect(open.length).toBeLessThanOrEqual(1);
+      } else {
+        for (let round = 1; round <= latest; round++)
+          expect(present(matches.filter((m) => m.round === round))).toEqual(members);
+        if (ending) expect(latest).toBeLessThanOrEqual(spec.rounds);
+        else expect(latest).toBe(spec.rounds);
+      }
       const byes = matches.filter((m) => m.awayTeamId === null).map((m) => m.homeTeamId);
-      expect(new Set(byes).size).toBe(byes.length);
+      if (ending?.type !== "RECORD") expect(new Set(byes).size).toBe(byes.length);
     }
     const defeats = (team: TeamId) => matches.filter((m) => loserOf(m) === team).length;
     if (spec.kind === "KNOCKOUT") {
@@ -205,9 +257,14 @@ function checkLinks(ctx: PlayContext, all: PlayedStage[]): void {
         continue;
       }
       const origin = design.stages.find((s) => s.id === entry.stage)!;
-      const orders = partsOf(all, origin.id).map((p) => finalOrder(origin, p, ctx, all));
+      const orders = partsOf(all, origin.id)
+        .filter((p) => !isBetweenGroups(origin, p))
+        .map((p) => finalOrder(origin, p, ctx, all));
+      const lowest = Math.max(...orders.map((o) => o?.length ?? 0));
       const [first, last] =
-        entry.from === "PLACES" ? [entry.first, entry.last] : [entry.place, entry.place];
+        entry.from === "PLACES"
+          ? [entry.first, entry.last]
+          : [entry.place, entry.orLower ? lowest : entry.place];
       const sent = orders.flatMap((o) => (o ? o.slice(first - 1, last) : []));
       if (orders.every((o) => o !== null)) {
         const arrived = sent.filter((t) => here.has(t)).length;
@@ -238,11 +295,21 @@ describe("random designs", () => {
         const design = randomDesign(n, random);
         if (!design) continue;
         played += 1;
-        for (const s of design.stages) seen.set(s.kind, (seen.get(s.kind) ?? 0) + 1);
+        const count = (key: string) => seen.set(key, (seen.get(key) ?? 0) + 1);
+        for (const s of design.stages) {
+          count(s.kind);
+          if (s.ending) count(s.ending.type);
+          if (s.crossLegs && s.groups > 1) count("crossLegs");
+          if (s.separateWinners && s.groups > 1) count("separateWinners");
+          if (s.entries.some((e) => e.from === "BEST" && e.orLower)) count("orLower");
+        }
         const teams = Array.from({ length: n }, (_, i) => ({
           id: `t${String(i + 1).padStart(2, "0")}`,
           name: `Team ${i + 1}`,
           seed: i + 1,
+          // Now and then a team that was struck out, or had points taken away.
+          ...(random() < 0.03 && { voided: true }),
+          ...(random() < 0.05 && { adjustments: [{ points: -3, reason: "", stage: "s1" }] }),
         }));
         const ctx: PlayContext = { design, teams, standings: DEFAULT_STANDINGS_CONFIG };
         const consistent = (stages: PlayedStage[]) => {
@@ -288,6 +355,8 @@ describe("random designs", () => {
       }
       // The generator must not quietly stop producing some kind of stage.
       for (const kind of KINDS) expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(20);
+      for (const option of ["RECORD", "CLEAR_LEADER", "crossLegs", "separateWinners", "orLower"])
+        expect(seen.get(option) ?? 0, option).toBeGreaterThan(3);
     },
   );
 });

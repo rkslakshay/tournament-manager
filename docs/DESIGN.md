@@ -44,7 +44,9 @@ PUT    /api/t/:slug/matches/:id/result       (admin) record or edit result
 PUT    /api/t/:slug/matches/:id/status       (admin) mark LIVE or back to SCHEDULED
 POST   /api/t/:slug/matches/:id/clear        (admin) remove a result entered by mistake
 PATCH  /api/t/:slug/teams/:id                (admin) { name } correct a name, at any time
-PUT    /api/t/:slug/teams/:id/withdrawn      (admin) { withdrawn } leave, or come back
+PUT    /api/t/:slug/teams/:id/withdrawn      (admin) { withdrawn, voidResults?, reopen?, confirmReset? }
+PUT    /api/t/:slug/teams/:id/adjustments    (admin) { adjustments, confirmReset? } points added or taken away
+GET    /api/t/:slug/history                  (admin) the latest 200 changes
 PUT    /api/t/:slug/format                   (admin) { config } change the format before the start
 GET    /api/t/:slug/admin-link               (admin) is this code valid?
 POST   /api/t/:slug/admin-link               (admin) prepare a new code
@@ -67,8 +69,8 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
   server and the admin form.
 - Editing a result that already advanced a team (invalidate downstream with confirmation).
 - Removing a team after start: not allowed. A team that leaves is **withdrawn**: its results stay and
-  its opponents win every match it still has, also in later rounds. It can be let back in. Some
-  federations delete its results instead; that is not supported.
+  its opponents win every match it still has, also in later rounds. It can be let back in, and
+  can then play what it missed. Where the rules say so, its results are left out of league tables instead.
 - A single missed match is a **forfeit**: the organizer picks which team forfeits and the opponent wins with the
   tournament's walkover score (default 3-0; 1-0 for game-scored sports such as chess or tennis).
   It is stored as a normal result marked `WALKOVER`, so it counts in standings, advances the
@@ -81,13 +83,27 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
 
 For somebody who has never heard "seed" or "bracket":
 
-- It starts from twelve ready-made shapes fitted to the number of teams, not from an empty page.
+- It starts from fifteen ready-made shapes fitted to the number of teams, not from an empty page.
 - The diagram comes first. Every box is a stage; gold lines are teams going through. Pressing a box
   opens its settings. A box with a problem is marked **Fix**.
 - Under it, each stage is told in a sentence made from the engine's own answer, not from the form.
 - Problems say what to change ("Place 6 of Pools is chosen, but it has 4 teams in its smallest
   group"). Only causes are listed, not what follows from them.
 - Details that do not apply are hidden, such as the draw for a single table.
+
+## On a phone
+
+Not a smaller desktop page; the work is arranged differently.
+
+- **Entering results:** one team per line with its score beside it, the overs under it, and Save as wide as a
+  thumb. Later rounds are folded away. One team's matches can be picked from a list.
+- **Managing:** one section at a time (Results, Schedule, Teams, History, Access) from a bar that stays in
+  reach, instead of one very long page.
+- **Brackets:** one round at a time, opened at the round being played. Under each match stands where its
+  winner goes.
+- **Following a team:** pressing a name in a table shows its next match, place, form and results. The choice
+  is remembered on the device, and a link opens the same view for others.
+- **Designing:** a list of stages, each opening in place, with the same sentences as on a desktop.
 
 ## Visual design
 

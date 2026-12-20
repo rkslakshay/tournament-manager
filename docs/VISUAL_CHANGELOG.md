@@ -26,10 +26,24 @@ Loading them again resets the demos and replaces their admin links.
 3. In the admin window type a score and press **Save**. The table in the other window changes by
    itself.
 4. Press **Finished**, then **Clear…** on that match, and confirm. The points disappear again.
-5. At the bottom, open **Edit or withdraw teams** and rename a team. The public page follows.
+5. Open **Teams: names, points, withdrawals** (on a phone, press **Teams** first) and rename a team. The public page follows.
 6. On the public page open **Fixtures** and choose a team under **Show**.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
+
+## Phase 9: release quality (2026-12-20)
+
+| Screen          | Before                      | Now                                            | Picture                                                                                   |
+| --------------- | --------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Cricket table   | Run difference only         | Net run rate                                   | [desktop](screenshots/net-run-rate.png), [phone](screenshots/net-run-rate-mobile.png)     |
+| Cricket result  | Two scores                  | Scores, overs and all out                      | [desktop](screenshots/cricket-result.png), [phone](screenshots/cricket-result-mobile.png) |
+| Admin, phone    | One very long page          | Five sections, one at a time                   | [results](inspection/mobile/10-admin-dashboard.png)                                       |
+| Teams           | Names and withdrawal        | Also points taken away or added, with a reason | [phone](screenshots/team-names-mobile.png)                                                |
+| History         | None                        | Every change and what it moved                 | [phone](screenshots/history-mobile.png)                                                   |
+| Bracket, phone  | Scrolled sideways           | One round at a time                            | [phone](screenshots/bracket-mobile.png)                                                   |
+| One team        | List of matches             | Place, form, next match, link to share         | [phone](screenshots/team-fixtures-mobile.png)                                             |
+| Designer, phone | Wide diagram                | List of stages that open in place              | [phone](screenshots/designer-mobile.png)                                                  |
+| Play-offs       | Names repeated, one per row | Side by side                                   | [desktop](screenshots/custom-bracket.png)                                                 |
 
 ## Phase 8 completion (2026-12-20)
 

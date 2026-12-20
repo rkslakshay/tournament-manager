@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-20: Phase 9, release quality
+
+- **Engine:** overs and net run rate, bonus points, deductions, divisions and tables across groups, Swiss endings by wins and losses, results left out after a withdrawal, history of changes with their effects. All of it is optional per tournament.
+- **Phones:** one admin section at a time; one round of a bracket at a time; the designer as a list of stages; a page per team that can be shared.
+- **Security:** headers against framing and content guessing. Review of tokens, limits, backups, migrations and dependencies: [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).
+- **Research:** 48 entries verified (30 before): 32 from official regulations, 16 from organizers' own information. [RESEARCH_CATALOGUE.md](RESEARCH_CATALOGUE.md).
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). **Pictures:** [VISUAL_CHANGELOG.md](VISUAL_CHANGELOG.md). **Known limits:** [TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md#not-supported).
+- No new dependencies. Not pushed, not deployed.
+
 ## 2026-12-20: Phase 8 completion and product review
 
 - **Built:** withdraw a team and let it back in; designer sentences, "Fix" marks and refitting to the real team count; size limit for requests.

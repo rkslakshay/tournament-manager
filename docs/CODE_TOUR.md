@@ -7,7 +7,7 @@ worked example below was produced by running the real code.
 
 1. **The engine is pure.** Everything in `src/engine/` is plain TypeScript: give a function
    teams and matches, get matches or tables back. No database, no network, no clock, no
-   unseeded randomness. That is why the engine's 145 tests run in a few seconds.
+   unseeded randomness. That is why the engine's 283 tests run in a few seconds.
 2. **A match says where its players come from.** Instead of storing "Lions play Sharks in the
    final", a final stores `homeSource: { type: "winner", matchId: "sf1" }`. A tournament is a
    graph of matches. One function (`propagate`) fills in the names whenever results change.

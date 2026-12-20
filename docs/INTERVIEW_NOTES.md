@@ -1,8 +1,8 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run: **316 unit and integration tests, 145 of them engine tests, 16/16 Playwright
-runs, engine coverage 99.9% of lines and 96.3% of branches.**
+last verified run: **576 unit and integration tests, 283 of them engine tests, 45 Playwright
+runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 ## Architecture and design
 

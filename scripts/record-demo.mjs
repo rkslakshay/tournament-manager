@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import gifenc from "gifenc";
 import { PNG } from "pngjs";
-import { startDemoServer } from "./demo-server.mjs";
+import { openSection, startDemoServer } from "./demo-server.mjs";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 const PANEL = { width: 640, height: 520 };
@@ -76,6 +76,7 @@ try {
   await frame(organizer, viewer);
 
   // 3. Start: fixtures appear for the viewer without a reload.
+  await openSection(organizer, "Start");
   await organizer.getByRole("button", { name: "Start tournament" }).click();
   await organizer.getByRole("dialog").getByRole("button", { name: "Start" }).click();
   await organizer.getByRole("status").filter({ hasText: "Tournament started" }).waitFor();

@@ -140,6 +140,16 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 8.19 Engine audit: random designs played to the end, real competitions, every sport with a restart
 - [x] 8.20 Designer in plain words; visual review of every page
 - [x] 8.21 Refuse oversized requests; review of dependency advisories
-- [ ] 8.22 Next research batch (`research/queue.json`, 14 competitions)
+- [x] 8.22 Next research batch (18 more competitions verified)
 - [ ] 8.23 Upgrade vitest, zod 4, Prisma 7 and Next 16, one at a time
 - [ ] 8.10 Court and time for later Swiss rounds (they are paired after scheduling)
+
+## Phase 9: Release quality
+
+- [x] 9.1 Net run rate, bonus points and deductions
+- [x] 9.2 Divisions, tables across groups, more Swiss endings
+- [x] 9.3 Withdrawals that leave results out; history of changes and their effects
+- [x] 9.4 Phone layouts for organizers, players and the designer
+- [x] 9.5 Security headers and production review
+- [x] 9.6 New pictures; final verification
+- [ ] 9.7 Next research batch (`research/queue.json`)

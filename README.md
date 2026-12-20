@@ -16,9 +16,9 @@ then a best-of-three knockout).
 
 - **Five ordinary formats.** Round robin (one or two legs), single elimination (optional third-place
   match), double elimination (optional second grand final), groups + knockout, and Swiss.
-- **Custom formats.** Up to eight stages, each a league or groups, Swiss, knockout or double
+- **Custom formats.** Up to twelve stages, each a league or groups, Swiss, knockout or double
   elimination. Any finishing place can lead to any later stage, and the best third-placed teams can
-  go through. Twelve ready-made shapes to start from, a diagram that shows who goes where, and
+  go through. Fifteen ready-made shapes to start from, a diagram that shows who goes where, and
   problems explained in plain words before you start.
 - **16 sports.** Choosing one fills in its common rules: points, sets or legs, tie-breakers,
   walkover score. Everything can be changed. Any other sport works too.
@@ -31,11 +31,17 @@ then a best-of-three knockout).
 - **Safe corrections.** Changing a result re-resolves every later match. If one was already played by
   the wrong team, the organizer is asked first (or the edit is blocked). Two people editing at once
   are caught.
-- **Withdrawals.** A team that leaves keeps its results; its opponents win what is left.
+- **Cricket as it is scored.** Overs, all out, rain targets and matches without a result; the net run
+  rate is worked out from them.
+- **Bonus points, deductions, divisions.** Points for a close loss, a big win or what your rules say; points
+  taken away with a public reason; divisions with their own winners, wild cards and an overall table.
+- **Withdrawals.** Opponents win what is left, or the team's results are left out, as your rules say.
+  A team can come back and play what it missed.
+- **A history of changes.** Every correction, with what it moved in tables and later rounds.
 - **Built for match day.** Matches to play first, with court and time; clear a wrong result; correct a
   team name; an auto-scheduler for venues and rest; CSV export.
-- **Live public page.** Standings, fixtures, bracket and the format in pictures and words. Phone
-  first, dark mode, link previews.
+- **Live public page.** Standings, fixtures, bracket and the format in pictures and words. Follow one
+  team and share its page. On a phone a bracket is read one round at a time. Dark mode, link previews.
 - **No accounts.** A private admin link, of which only a SHA-256 hash is stored, and which can be
   replaced if it leaks.
 
@@ -56,6 +62,14 @@ What the engine cannot do is listed in [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGIN
 | Knockout bracket                                  | Double elimination                                                     |
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
 | ![Knockout bracket](docs/screenshots/bracket.png) | ![Double-elimination bracket](docs/screenshots/double-elimination.png) |
+
+| Cricket with net run rate                                | Entering a cricket result                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Net run rate table](docs/screenshots/net-run-rate.png) | ![Entering a cricket result](docs/screenshots/cricket-result.png) |
+
+| One team's fixtures on a phone                                     | A bracket on a phone                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| ![Team page on a phone](docs/screenshots/team-fixtures-mobile.png) | ![Bracket on a phone](docs/screenshots/bracket-mobile.png) |
 
 | Mobile public page                                 | Dark mode                                            |
 | -------------------------------------------------- | ---------------------------------------------------- |
@@ -136,14 +150,14 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 483 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 576 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **483 unit and integration tests, 189 server tests on PostgreSQL 17 and
-38 browser runs passing; engine coverage 99.9% of lines and 96.99% of branches**. Details and dates:
+Measured on the final code: **576 unit and integration tests, 212 server tests on PostgreSQL 17 and
+45 browser runs passing; engine coverage 99.9% of lines and 96.9% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -181,26 +195,28 @@ Measured on the final code: **483 unit and integration tests, 189 server tests o
 JSON over REST. Write endpoints need `Authorization: Bearer <adminToken>`. Errors look like
 `{ "error": { "code", "message", "details?" } }` with a matching HTTP status. Requests over 100 KB are refused.
 
-| Method | Path                                    | Auth                | Purpose                                                                                                            |
-| ------ | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| POST   | `/api/tournaments`                      | none (rate-limited) | Create; returns `{ slug, adminToken }`                                                                             |
-| GET    | `/api/t/:slug`                          | none                | Public view: teams, matches, derived standings                                                                     |
-| GET    | `/api/t/:slug/events`                   | none                | Server-Sent Events: `match_updated`, `tournament_updated`                                                          |
-| POST   | `/api/t/:slug/teams`                    | admin               | Add teams `{ names: [] }`, each a name or `{ name, region?, rating? }`                                             |
-| DELETE | `/api/t/:slug/teams/:teamId`            | admin               | Remove a team (before start)                                                                                       |
-| PATCH  | `/api/t/:slug/teams/:teamId`            | admin               | Correct a team name `{ name }`, also after the start                                                               |
-| PUT    | `/api/t/:slug/teams/order`              | admin               | Reseed `{ teamIds: [] }`                                                                                           |
-| PUT    | `/api/t/:slug/teams/:teamId/withdrawn`  | admin               | `{ withdrawn }`: opponents win its open matches, or let it back in                                                 |
-| PUT    | `/api/t/:slug/format`                   | admin               | Change the format `{ config }` (before start)                                                                      |
-| GET    | `/api/t/:slug/admin-link`               | admin               | Check that a code is valid                                                                                         |
-| POST   | `/api/t/:slug/admin-link`               | admin               | Prepare a replacement code                                                                                         |
-| PUT    | `/api/t/:slug/admin-link`               | new code            | Activate it; every older code stops working                                                                        |
-| POST   | `/api/t/:slug/start`                    | admin               | Generate fixtures and lock teams                                                                                   |
-| PUT    | `/api/t/:slug/matches/:matchId/result`  | admin               | `{ homeScore, awayScore }` or `{ games }`, plus `decidedBy?`, `winnerTeamId?`, `expectedVersion?`, `confirmReset?` |
-| PUT    | `/api/t/:slug/matches/:matchId/forfeit` | admin               | `{ teamId }` forfeits; the opponent wins by walkover                                                               |
-| POST   | `/api/t/:slug/matches/:matchId/clear`   | admin               | Remove a result entered by mistake `{ expectedVersion, confirmReset? }`                                            |
-| PUT    | `/api/t/:slug/matches/:matchId/status`  | admin               | Mark a match `LIVE` or back to `SCHEDULED`                                                                         |
-| POST   | `/api/t/:slug/schedule`                 | admin               | Auto-schedule `{ venues, startTime, slotMinutes, minRestSlots }`                                                   |
+| Method | Path                                     | Auth                | Purpose                                                                                                                                  |
+| ------ | ---------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/tournaments`                       | none (rate-limited) | Create; returns `{ slug, adminToken }`                                                                                                   |
+| GET    | `/api/t/:slug`                           | none                | Public view: teams, matches, derived standings                                                                                           |
+| GET    | `/api/t/:slug/events`                    | none                | Server-Sent Events: `match_updated`, `tournament_updated`                                                                                |
+| POST   | `/api/t/:slug/teams`                     | admin               | Add teams `{ names: [] }`, each a name or `{ name, region?, rating? }`                                                                   |
+| DELETE | `/api/t/:slug/teams/:teamId`             | admin               | Remove a team (before start)                                                                                                             |
+| PATCH  | `/api/t/:slug/teams/:teamId`             | admin               | Correct a team name `{ name }`, also after the start                                                                                     |
+| PUT    | `/api/t/:slug/teams/order`               | admin               | Reseed `{ teamIds: [] }`                                                                                                                 |
+| PUT    | `/api/t/:slug/teams/:teamId/withdrawn`   | admin               | `{ withdrawn, voidResults?, reopen?, confirmReset? }`: leave or come back                                                                |
+| PUT    | `/api/t/:slug/teams/:teamId/adjustments` | admin               | `{ adjustments: [{ points, reason, stage }], confirmReset? }`                                                                            |
+| GET    | `/api/t/:slug/history`                   | admin               | The latest 200 changes and what each one moved                                                                                           |
+| PUT    | `/api/t/:slug/format`                    | admin               | Change the format `{ config }` (before start)                                                                                            |
+| GET    | `/api/t/:slug/admin-link`                | admin               | Check that a code is valid                                                                                                               |
+| POST   | `/api/t/:slug/admin-link`                | admin               | Prepare a replacement code                                                                                                               |
+| PUT    | `/api/t/:slug/admin-link`                | new code            | Activate it; every older code stops working                                                                                              |
+| POST   | `/api/t/:slug/start`                     | admin               | Generate fixtures and lock teams                                                                                                         |
+| PUT    | `/api/t/:slug/matches/:matchId/result`   | admin               | `{ homeScore, awayScore }` or `{ games }`, plus `decidedBy?`, `winnerTeamId?`, `innings?`, `bonus?`, `expectedVersion?`, `confirmReset?` |
+| PUT    | `/api/t/:slug/matches/:matchId/forfeit`  | admin               | `{ teamId }` forfeits; the opponent wins by walkover                                                                                     |
+| POST   | `/api/t/:slug/matches/:matchId/clear`    | admin               | Remove a result entered by mistake `{ expectedVersion, confirmReset? }`                                                                  |
+| PUT    | `/api/t/:slug/matches/:matchId/status`   | admin               | Mark a match `LIVE` or back to `SCHEDULED`                                                                                               |
+| POST   | `/api/t/:slug/schedule`                  | admin               | Auto-schedule `{ venues, startTime, slotMinutes, minRestSlots }`                                                                         |
 
 ## Design decisions
 
@@ -226,7 +242,7 @@ Plain statements, so nobody overclaims:
   instance catch up within about 30 seconds. The Redis adapter is tested with `ioredis-mock`, not
   against a live Redis server.
 - **The rate limiter is in memory**, so on serverless hosting it is per instance.
-- **Not every rule in sport fits.** Net run rate, divisions, deducted points and others are listed in
+- **Not every rule in sport fits.** Rain targets, replays, team ties and others are listed in
   [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGINE.md#not-supported). Sport defaults are common conventions,
   not any federation's rule book.
 - **Swiss pairing is Monrad-style** (neighbours in the ranking), not the FIDE Dutch system;
@@ -242,8 +258,7 @@ Plain statements, so nobody overclaims:
 Open tasks are in [docs/ROADMAP.md](docs/ROADMAP.md). Next ideas:
 
 - Accounts with a "my tournaments" dashboard.
-- Swiss that ends at three wins or three losses, as in esports.
-- Deleting the results of a withdrawn team, as some federations do.
+- Ties made of several different matches, as in team tennis.
 - Penalty shoot-out scores and live in-match scores.
 - A distributed rate limiter.
 

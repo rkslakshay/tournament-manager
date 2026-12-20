@@ -44,14 +44,16 @@ PENDING ──► SCHEDULED ──► LIVE ──► FINISHED
 
 ```
 Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, config(JSON) }
-Team       { id, tournamentId, name, seed, groupLabel?, region?, rating?, withdrawn }
+Team       { id, tournamentId, name, seed, groupLabel?, region?, rating?, withdrawn,
+             voided, adjustments(JSON) }
 Stage      { id, tournamentId, order, type(ROUND_ROBIN|GROUP|SWISS|SINGLE_ELIM|DOUBLE_ELIM), config(JSON) }
 Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL)?,
              homeTeamId?, awayTeamId?, homeSource(JSON)?, awaySource(JSON)?,
              status, homeScore?, awayScore?, games(JSON)?, winnerTeamId?,
-             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|WALKOVER)?,
-             scheduledAt?, venueId?, version }
+             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|WALKOVER|NO_RESULT)?,
+             details(JSON)?, scheduledAt?, venueId?, version }
 Venue      { id, tournamentId, name }
+Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
 ```
 
 - `config` holds the format and its rules, checked with zod (`src/lib/tournament-config.ts`). A custom
@@ -61,6 +63,10 @@ Venue      { id, tournamentId, name }
   match, or a finishing place of an earlier stage. A tournament is therefore a graph of matches.
 - `games` holds the sets or legs. `homeScore`/`awayScore` are then sets won, or the total of both legs.
 - `region` and `rating` are used by draws only.
+- `details` holds overs and typed-in bonus points. `adjustments` are points added or taken away, each with a
+  reason and the stage it belongs to. Net run rate and every total are worked out from these, never stored.
+- `Change` is the history: what was before, what came after, and what it moved further on. It is written in the
+  same transaction as the change. There are no accounts, so it cannot say who.
 
 ## 3. Engine modules
 
@@ -127,6 +133,7 @@ formats use the generators below directly. What each part can and cannot do is i
 - Row: played, won, drawn, lost, for, against, diff, points.
 - Tiebreaker chain is configurable, applied in order: `points -> headToHead -> goalDifference -> goalsFor -> wins -> seed -> alphabetical` by default; ratios and game points are available for sports with sets.
 - Head-to-head among 3+ tied teams is computed on a mini-table of only the tied teams' matches against each other, and re-applied recursively if still tied.
+- Net run rate, bonus points and adjustments are worked out there too (`net-run-rate.ts`).
 - Deterministic: the final fallback guarantees a total order.
 
 ### 3.7 propagation
@@ -156,6 +163,7 @@ formats use the generators below directly. What each part can and cannot do is i
 - Depth-first search with backtracking avoids every repeat meeting. If none is possible, fall back
   to the fewest rematches and report them (never fail).
 - Odd count: the lowest-ranked team without a bye sits out and gets a win.
+- A Swiss stage can also end by record (a number of wins or losses) or when one team leads alone.
 - `swissStandings`: points (a bye counts as a win), then Buchholz (sum of opponents' points), goal
   difference, goals scored, seed and id.
 - The service pairs round 1 at start and each next round in the same transaction that completes
@@ -165,7 +173,10 @@ formats use the generators below directly. What each part can and cannot do is i
 ## 4. Services layer
 
 - `createTournament`, `changeFormat`, `addTeams`, `removeTeam`, `renameTeam`, `reorderTeams`
-- `setWithdrawn`: gives walkovers for every open match of a team, now and as later matches fill
+- `setWithdrawn`: gives walkovers for every open match of a team, now and as later matches fill, and can leave
+  its results out of the tables; on its return the missed matches can be opened again
+- `setAdjustments`: points added or taken away; places that change go through the same checks as a result
+- `listChanges`: the latest 200 entries of the history, for organizers only
 - `clearResult`, `forfeitMatch`, `setMatchStatus`, `scheduleTournament`, and replacing the admin link
 - `startTournament`: runs the right generator, persists stages and matches in one transaction, sets status IN_PROGRESS
 - `recordResult(matchId, scores)`: validates, persists, calls `propagate`, applies changes, publishes SSE event, all in one transaction

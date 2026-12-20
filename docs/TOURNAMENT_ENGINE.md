@@ -6,17 +6,20 @@ their own generators.
 
 ## Supported
 
-| Part       | Choices                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Size       | 2 to 128 teams, up to 8 stages and 1,500 matches                                                                         |
-| Stage      | League (1 to 32 groups, everyone meets 1 to 4 times), Swiss, knockout (can stop before a winner), double elimination     |
-| Who enters | Teams by number, so some can join later; finishing places of an earlier stage; the best teams in one place across groups |
-| Matches    | One score, best of 3 to 9, two legs (knockout only) with or without away goals; another rule for the final               |
-| Results    | Regular, extra time, penalties, away goals, walkover                                                                     |
-| Draw       | By seeding, pots, random, by region; protected top seeds; a limit on teams of one region in a group                      |
-| Tables     | Points, narrow wins and losses, results carried over (all, or only between teams that meet again), marked places         |
-| Leaving    | A forfeited match; a withdrawn team, whose opponents win the rest                                                        |
-| Byes       | Given to the strongest in knockouts, to the lowest without one in Swiss; odd groups rest one team a round                |
+| Part       | Choices                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Size       | 2 to 128 teams, up to 12 stages and 1,500 matches                                                                           |
+| Stage      | League (1 to 32 groups, everyone meets 1 to 4 times), Swiss, knockout (can stop before a winner), double elimination        |
+| Who enters | Teams by number, so some can join later; finishing places of an earlier stage; the best teams in one place across groups    |
+| Matches    | One score, best of 3 to 9, two legs (knockout only) with or without away goals; another rule for the final                  |
+| Results    | Regular, extra time, penalties, away goals, walkover, no result (shared points)                                             |
+| Draw       | By seeding, pots, random, by region; protected top seeds; a limit on teams of one region in a group                         |
+| Tables     | Points, narrow wins and losses, bonus points, points added or taken away with a reason, results carried over, marked places |
+| Cricket    | Overs, all out, targets set after rain, and the net run rate as a tie-breaker                                               |
+| Divisions  | Named groups with a winner each, wild cards across groups, matches between groups, one overall table                        |
+| Swiss      | A fixed number of rounds, or until a number of wins or losses, or until one team leads alone                                |
+| Leaving    | A forfeited match; a withdrawn team, whose opponents win the rest or whose results are left out; coming back                |
+| Byes       | Given to the strongest in knockouts, to the lowest without one in Swiss; odd groups rest one team a round                   |
 
 **Uneven groups** are allowed. "Best third-placed" teams are then compared per match played.
 
@@ -25,9 +28,26 @@ score ratio, scored, game points difference or ratio, seeding, name. Head-to-hea
 the level teams and starts again when that leaves fewer level. **A Swiss table** has a fixed order: points,
 Buchholz (points of the opponents), score difference, scored, seeding.
 
+**Net run rate** is runs per over scored minus runs per over conceded, over all matches with a result. A side
+that is all out counts as having batted all its overs; a match cut short counts the overs it was cut to; after
+a target set by the umpires the first side counts that target less one, in the second side's overs. A match
+without a result is left out; a walkover charges the side that gave up its full overs without a run. `19.4` means 19 overs and 4 balls, so it adds up in balls.
+
+**Bonus points** for losing by a small margin or winning by a large one are worked out from the score. Any
+other, such as one for four tries, is typed in with the result, up to a limit the organizer sets.
+
+**A Swiss stage by record** stops for a team at its number of wins or losses. Those who are still playing are
+paired again until nobody is left, so the number of rounds is not known beforehand, only its maximum.
+
 **When a result changes,** every later place is worked out again. Later results that were played by the
-wrong team are reset after asking, or the change is refused, as the organizer chose. A Swiss round already
-paired stays paired unless the teams in the stage change.
+wrong team are reset after asking, or the change is refused, as the organizer chose. The organizer reads what
+moved: places in tables, teams in later matches, a Swiss round paired again, another champion. All of it is
+kept in the history, with the time. A Swiss round is paired again only when nobody has played in it and the
+organizer confirms.
+
+**Withdrawal.** Either results stay and the opponents win what is left, or the team's matches are left out of
+the tables as if it had never entered. Which one is right depends on the rules: the Cherwell Cricket League
+deletes a team that fails to play two thirds of its matches, the EHF counts walkovers. The organizer decides.
 
 **Interruptions.** Nothing is kept in memory: after every result the whole state is in the database.
 A test stops the database connection in the middle of a season, and of a best-of series, in all 16 sports.
@@ -44,18 +64,19 @@ them with your own rule book, above all the tie-breakers. For what real rule boo
 
 Found while reading real rules and auditing the engine.
 
-| Area        | Not possible                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tables      | Net run rate, bonus points for tries or goals, points deductions, halved carried-over points, away goals as a table tie-breaker              |
-| Level teams | Drawing lots and extra deciding matches: teams still level are ordered by seeding. Correct the seeding before the start if this matters      |
-| Results     | "No result" matches; an abandoned match needs a score, or stays open. Walkovers have no set scores, so they do not count in set-point totals |
-| Leaving     | Deleting a withdrawn team's results, as FIH pools, BWF groups and the USTA do. Podium keeps them and gives walkovers, as the EHF does        |
-| Swiss       | Ending at three wins or three losses; FIDE's Dutch pairing and colour rules; another order of the table                                      |
-| Draws       | A new draw between knockout rounds; keeping teams that already met apart in a later stage                                                    |
-| Structure   | Divisions and conferences in one table; places from one particular group; play-offs for every place; more than one champion                  |
-| Ties        | A tie made of several different matches (team tennis, badminton team cups); a replay                                                         |
-| Between     | Teams arriving from, or leaving for, another tournament. Promotion and relegation are only marked                                            |
-| Schedule    | A separate time and court for each leg or set; times for Swiss rounds that are not paired yet; team availability                             |
+| Area        | Not possible                                                                                                                            |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables      | Halved carried-over points, away goals or bonus points as a table tie-breaker, wickets, tries, fair play, a limit on goal difference    |
+| Cricket     | Working out a rain target (type in the umpires' one); a super over's own score; sets of five balls; wickets and runs per wicket         |
+| Level teams | Drawing lots and extra deciding matches: teams still level are ordered by seeding. Correct the seeding before the start if this matters |
+| Results     | Walkovers have no set scores, so they do not count in set-point totals. Tries and the like are not counted: the bonus is typed in       |
+| Leaving     | Leaving results out in a Swiss stage; a replacement team taking over the place of one that left                                         |
+| Swiss       | FIDE's Dutch pairing and colour rules; another order of the table                                                                       |
+| Draws       | A new draw between knockout rounds; keeping teams that already met apart in a later stage                                               |
+| Structure   | Divisions inside conferences; ranking the qualifiers of several groups again as one list; play-offs for every place                     |
+| Ties        | A tie made of several different matches (team tennis, badminton team cups); a replay                                                    |
+| Between     | Teams arriving from, or leaving for, another tournament. Promotion and relegation are marked, not carried out                           |
+| Schedule    | A separate time and court for each leg or set; times for Swiss rounds that are not paired yet; team availability                        |
 
-Workarounds: play divisions as separate groups, and run a team cup as one match per tie with the total as
+Workaround: run a team cup as one match per tie with the total as
 its score.

@@ -12,14 +12,14 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 - Built a full-stack tournament manager (Next.js, TypeScript, Prisma, PostgreSQL) that generates
   fixtures for 5 formats, derives live standings and brackets, and pushes updates to viewers over
-  Server-Sent Events. 316 automated tests.
+  Server-Sent Events. 576 automated tests.
 
 **Technical**
 
 - Designed a pure TypeScript engine modelling brackets as a DAG of match "sources". One idempotent
   propagation pass resolves byes, double-elimination losers brackets, group qualifiers and
   retroactive edits.
-- Tested it with 145 engine tests, including property-based tests (fast-check), at 99.9% line
+- Tested it with 283 engine tests, including property-based tests (fast-check), at 99.9% line
   coverage. Built a backtracking Swiss pairer that never repeats an opponent when avoidable.
 
 **Impact-focused**
@@ -56,7 +56,7 @@ thousands of random tournaments."
    tells me the semi-final was played by the wrong team and asks before resetting it."
 7. **Other formats (15 s).** Open `/t/demo-swiss`: "Swiss pairing never repeats opponents; ties
    broken by Buchholz." Download the standings CSV.
-8. **Close (10 s).** "Over 400 tests, including property-based tests of the bracket rules, and
+8. **Close (10 s).** "Over 500 tests, including property-based tests of the bracket rules, and
    it's checked against a real PostgreSQL in CI."
 
 ## LinkedIn project description

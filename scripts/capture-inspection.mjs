@@ -117,7 +117,10 @@ async function journey(browser, base, brokenBase, device) {
   await shot("24-withdraw-team");
   await button("Cancel").click();
   await openPanel(page, "History", "History of changes");
-  await page.getByText(/^Cleared .* vs /).first().waitFor();
+  await page
+    .getByText(/^Cleared .* vs /)
+    .first()
+    .waitFor();
   await page.getByText("History of changes").evaluate((el) => el.scrollIntoView());
   await shot("29-history");
   await openSection(page, "Access");

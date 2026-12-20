@@ -1,5 +1,5 @@
 import type { TieRule } from "@/engine/tie";
-import { DEFAULT_TIEBREAKERS, type Tiebreaker } from "@/engine/types";
+import { DEFAULT_TIEBREAKERS, type BonusRules, type Tiebreaker } from "@/engine/types";
 
 /**
  * Usual rules of a sport, offered when a tournament is created. They only fill in the form: the
@@ -14,6 +14,9 @@ export interface SportProfile {
   tie: TieRule;
   tiebreakers: readonly Tiebreaker[];
   walkover: { winner: number; loser: number };
+  bonus: BonusRules | null;
+  /** Overs a side bats, for sports with net run rates. */
+  overs: number | null;
   /** What a level match goes to. Null when the sport has no such thing. */
   extraTime: string | null;
   shootout: string | null;
@@ -43,6 +46,8 @@ function profile(
     aliases: [],
     tiebreakers: DEFAULT_TIEBREAKERS,
     walkover: { winner: 3, loser: 0 },
+    bonus: null,
+    overs: null,
     extraTime: "Extra time",
     shootout: "Penalties",
     game: "Game",
@@ -81,7 +86,10 @@ export const SPORTS: readonly SportProfile[] = [
   profile("Cricket", {
     ...DRAWS,
     points: { win: 2, draw: 1, loss: 0 },
+    // Order of the ICC playing conditions; seeding stands in for the rankings.
+    tiebreakers: ["points", "wins", "netRunRate", "headToHead", "seed", "alphabetical"],
     walkover: { winner: 1, loser: 0 },
+    overs: 20,
     extraTime: null,
     shootout: "Super over",
   }),
@@ -148,6 +156,8 @@ export const SPORTS: readonly SportProfile[] = [
     aliases: ["rugby union", "rugby sevens"],
     ...DRAWS,
     points: { win: 4, draw: 2, loss: 0 },
+    // Four tries, entered by hand as nobody counts tries here, and a loss by seven or fewer.
+    bonus: { manual: 1, lossWithin: { margin: 7, points: 1 } },
     shootout: "Kicks",
   }),
   profile("Baseball", {

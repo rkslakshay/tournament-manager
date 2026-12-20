@@ -1,4 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSection } from "./helpers";
+
+/** The stages: boxes joined by lines, or on a phone a list in which each one opens in place. */
+const stages = (page: Page) =>
+  page
+    .getByRole("group", { name: /Stages and who goes through/ })
+    .or(page.getByRole("list", { name: "Stages" }));
+const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
 
 /** Create a badminton tournament with a format built from stages, and open its admin page. */
 async function createCustom(page: Page) {
@@ -13,7 +21,8 @@ async function createCustom(page: Page) {
 
 test("organizer designs a format, sees mistakes, and plays it in games", async ({ page }) => {
   await createCustom(page);
-  const shape = page.getByRole("group", { name: /Stages and who goes through/ });
+  const shape = stages(page);
+  const boxes = onPhone(page) ? shape.locator("[aria-expanded]") : shape.getByRole("button");
   await expect(shape).toContainText("Play-offs");
   // The sport brings its own rule: every match is a best of three.
   await expect(shape).toContainText("Best of 3");
@@ -35,9 +44,9 @@ test("organizer designs a format, sees mistakes, and plays it in games", async (
 
   // Stages can be added, moved and removed.
   await page.getByRole("button", { name: "Add: Double elimination" }).click();
-  await expect(shape.getByRole("button")).toHaveCount(3);
+  await expect(boxes).toHaveCount(3);
   await page.getByRole("button", { name: "Remove stage" }).click();
-  await expect(shape.getByRole("button")).toHaveCount(2);
+  await expect(boxes).toHaveCount(2);
   await shape.getByRole("button", { name: /^Play-offs/ }).click();
   await page.getByLabel("Stage name").fill("Grand final");
 
@@ -55,6 +64,7 @@ test("organizer designs a format, sees mistakes, and plays it in games", async (
   await page.getByRole("button", { name: "Sort by rating" }).click();
   await expect(page.getByRole("status")).toHaveText("Seeds updated");
   await expect(page.getByRole("listitem").filter({ hasText: "South, 1600" })).toContainText(/^⋮⋮1/);
+  await openSection(page, "Start");
   await page.getByRole("button", { name: "Start tournament" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
 
@@ -105,16 +115,19 @@ test("the format can change until the start", async ({ page }) => {
   await page.getByRole("textbox", { name: "Add teams" }).fill("Ann\nBob\nCem");
   await page.getByRole("button", { name: "Add 3 teams" }).click();
 
+  await openSection(page, "Start");
   // Four semi-finalists do not fit three players.
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Play-offs: Place 4 of League is chosen, but it has 3 teams",
   );
   await expect(page.getByRole("button", { name: "Start tournament" })).toBeDisabled();
 
+  await openSection(page, "Format");
   await page.getByRole("button", { name: "Change format" }).click();
   await page.getByRole("radio", { name: /Round robin/ }).check();
   await page.getByRole("button", { name: "Save format" }).click();
   await expect(page.getByRole("status")).toHaveText("Format changed");
+  await openSection(page, "Start");
   await expect(page.getByRole("button", { name: "Start tournament" })).toBeEnabled();
 });
 
@@ -127,6 +140,7 @@ test("a ready-made format is fitted to the teams that turn up", async ({ page })
   await page.getByRole("link", { name: "Open admin page" }).click();
   await page.getByRole("textbox", { name: "Add teams" }).fill("A\nB\nC\nD\nE\nF");
   await page.getByRole("button", { name: "Add 6 teams" }).click();
+  await openSection(page, "Start");
   await page.getByRole("button", { name: "Fit it to 6 teams" }).click();
   await expect(page.getByRole("status")).toHaveText("Format fitted to 6 teams");
   await expect(page.getByRole("button", { name: /^Fit it/ })).toHaveCount(0);
@@ -143,7 +157,5 @@ test("the front page leads into the designer", async ({ page }) => {
   await page.getByLabel("Sport").fill("Esports");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("radio", { name: /Custom format/ })).toBeChecked();
-  await expect(page.getByRole("group", { name: /Stages and who goes through/ })).toContainText(
-    "Swiss stage",
-  );
+  await expect(stages(page)).toContainText("Swiss stage");
 });

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { buttonClass } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, buttonClass } from "@/components/ui/button";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { useLiveView } from "@/components/use-live-view";
@@ -10,6 +10,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 import { DeviceAccess } from "./device-access";
 import { FormatPanel } from "./format-panel";
+import { HistoryPanel } from "./history-panel";
 import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
 import { StartPanel } from "./start-panel";
@@ -119,22 +120,78 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const actions: AdminActions = { busy, api, run, setView, refresh, notify };
   const started = view.tournament.status !== "DRAFT" && view.tournament.status !== "REGISTRATION";
 
-  const access = token && (
-    <>
-      <TeamNames
-        teams={view.teams}
-        running={view.tournament.status === "IN_PROGRESS"}
-        actions={actions}
-      />
-      <DeviceAccess
-        slug={slug}
-        token={token}
-        actions={actions}
-        onForget={forget}
-        onReplace={replace}
-      />
-    </>
-  );
+  const page = useRef<HTMLDivElement>(null);
+  const [section, setSection] = useState<string | null>(null);
+  const running = view.tournament.status === "IN_PROGRESS";
+  const sections = (
+    token
+      ? [
+          ...(started
+            ? [
+                { id: "Results", content: <ResultsPanel view={view} actions={actions} /> },
+                running && {
+                  id: "Schedule",
+                  content: (
+                    <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
+                  ),
+                },
+              ]
+            : [
+                {
+                  id: "Teams",
+                  content: (
+                    <>
+                      <TeamManager teams={view.teams} actions={actions} />
+                      {view.teams.length > 1 && (
+                        <Button className="mt-4 w-full lg:hidden" onClick={() => show("Start")}>
+                          Next: check the fixtures and start
+                        </Button>
+                      )}
+                    </>
+                  ),
+                },
+                { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+                { id: "Start", content: <StartPanel view={view} actions={actions} /> },
+              ]),
+          {
+            id: started ? "Teams" : "Names",
+            content: (
+              <TeamNames
+                view={view}
+                actions={actions}
+                open={section === (started ? "Teams" : "Names")}
+              />
+            ),
+          },
+          started && {
+            id: "History",
+            content: (
+              <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
+            ),
+          },
+          {
+            id: "Access",
+            content: (
+              <DeviceAccess
+                slug={slug}
+                token={token}
+                actions={actions}
+                onForget={forget}
+                onReplace={replace}
+              />
+            ),
+          },
+        ]
+      : []
+  ).filter((s) => s !== false);
+  const [main, ...rest] = sections;
+  const current = sections.some((s) => s.id === section) ? section : main?.id;
+  const only = (id: string) => (id === current ? "" : "max-lg:hidden");
+
+  function show(id: string) {
+    setSection(id);
+    if ((page.current?.getBoundingClientRect().top ?? 0) < 0) page.current?.scrollIntoView();
+  }
 
   return (
     <>
@@ -150,8 +207,11 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           </>
         }
       />
-      <div className="mx-auto max-w-6xl px-4 pb-12">
-        <div aria-live="polite" className="sticky top-2 z-10 mt-3 min-h-6">
+      <div ref={page} className="mx-auto max-w-6xl px-4 pb-12">
+        <div
+          aria-live="polite"
+          className="sticky top-2 z-20 mt-3 min-h-6 max-lg:top-14 max-lg:mt-0 max-lg:min-h-0"
+        >
           {message && (
             <div
               className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm shadow-md ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900 dark:text-accent-100"}`}
@@ -169,29 +229,47 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           )}
         </div>
 
-        {token === undefined ? null : token === null ? (
+        {main && (
+          // Small screens show one section at a time instead of one long page.
+          <nav
+            aria-label="Sections"
+            className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 lg:hidden dark:border-slate-800 dark:bg-slate-950"
+          >
+            {sections.map(({ id }) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={id === current ? "true" : undefined}
+                onClick={() => show(id)}
+                className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold ${id === current ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-600 dark:text-slate-300"}`}
+              >
+                {id}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {token === undefined ? null : !main ? (
           <NoToken slug={slug} />
         ) : (
           <div
             className={`mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
           >
+            <div className={only(main.id)}>{main.content}</div>
             {started ? (
-              <>
-                <ResultsPanel view={view} actions={actions} />
-                <aside aria-label="Tournament settings" className="space-y-6">
-                  {view.tournament.status === "IN_PROGRESS" && (
-                    <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
-                  )}
-                  {access}
-                </aside>
-              </>
+              <aside aria-label="Tournament settings" className="space-y-6">
+                {rest.map(({ id, content }) => (
+                  <div key={id} className={only(id)}>
+                    {content}
+                  </div>
+                ))}
+              </aside>
             ) : (
-              <>
-                <TeamManager teams={view.teams} actions={actions} />
-                <FormatPanel view={view} actions={actions} />
-                <StartPanel view={view} actions={actions} />
-                {access}
-              </>
+              rest.map(({ id, content }) => (
+                <div key={id} className={only(id)}>
+                  {content}
+                </div>
+              ))
             )}
           </div>
         )}

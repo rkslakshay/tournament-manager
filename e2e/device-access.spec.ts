@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startedTournament } from "./helpers";
+import { openSection, startedTournament } from "./helpers";
 
 async function markFirstMatchLive(page: Page) {
   await page.getByRole("button", { name: "Mark live" }).first().click();
@@ -31,6 +31,7 @@ test("a shared computer can be made to forget a tournament", async ({ page, requ
     "Bees",
   ]);
   await page.goto(adminUrl);
+  await openSection(page, "Access");
   await page.getByRole("button", { name: "Remove from this device" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove from this device?" });
   await expect(dialog).toContainText("only way back in");
@@ -64,6 +65,7 @@ test("replacing the admin link stops every old one, on other devices too", async
   }
 
   const dialog = page.getByRole("dialog", { name: "Replace the admin link?" });
+  await openSection(page, "Access");
   await page.getByRole("button", { name: "Replace admin link…" }).click();
   await expect(dialog).toContainText("every old admin link stops working");
   await dialog.getByRole("button", { name: "Make a new link" }).click();
@@ -84,6 +86,7 @@ test("replacing the admin link stops every old one, on other devices too", async
   await expect(page.getByRole("status")).toContainText("All old links have stopped working");
 
   // This device goes on with the new code.
+  await openSection(page, "Results");
   await markFirstMatchLive(page);
   await expect(page.getByRole("status")).toHaveText("Match is live");
   // The helper's open page is refused at the next action, and forgets the old code.

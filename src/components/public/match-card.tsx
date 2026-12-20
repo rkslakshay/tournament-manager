@@ -1,4 +1,5 @@
 import { KickOffTime } from "@/components/kick-off-time";
+import { formatOvers } from "@/engine/net-run-rate";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
 import { sportProfile, type SportProfile } from "@/lib/sports";
 import { isAutoDecided, slotText, type MatchInfo } from "@/lib/view-model";
@@ -17,6 +18,8 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
   const venue = view.venues.find((v) => v.id === match.venueId)?.name;
   const finished = match.status === "FINISHED";
   const walkover = isAutoDecided(match);
+  const { innings, bonus } = match.details ?? {};
+  const played = match.decidedBy !== "NO_RESULT";
   const known = (teamId: string | null) => teamId !== null;
 
   return (
@@ -32,8 +35,20 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
         />
       </div>
       {[
-        { name: home, teamId: match.homeTeamId, score: match.homeScore },
-        { name: away, teamId: match.awayTeamId, score: match.awayScore },
+        {
+          name: home,
+          teamId: match.homeTeamId,
+          score: match.homeScore,
+          batted: innings?.home,
+          bonus: bonus?.home,
+        },
+        {
+          name: away,
+          teamId: match.awayTeamId,
+          score: match.awayScore,
+          batted: innings?.away,
+          bonus: bonus?.away,
+        },
       ].map((side, i) => {
         const won = finished && side.teamId !== null && side.teamId === match.winnerTeamId;
         return (
@@ -44,7 +59,20 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
               {side.name}
               {won && <span className="sr-only"> (winner)</span>}
             </span>
-            <span className={`tabular-nums ${won ? "font-bold" : ""}`}>{side.score ?? ""}</span>
+            <span className={`shrink-0 tabular-nums ${won ? "font-bold" : ""}`}>
+              {!compact && side.batted && (
+                <span className="mr-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {side.batted.allOut ? "all out, " : ""}
+                  {formatOvers(side.batted.balls)} ov
+                </span>
+              )}
+              {!compact && side.bonus ? (
+                <span className="mr-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  +{side.bonus} bonus
+                </span>
+              ) : null}
+              {played ? (side.score ?? "") : ""}
+            </span>
           </div>
         );
       })}
@@ -52,6 +80,12 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <KickOffTime iso={match.scheduledAt} />
           {venue && `, ${venue}`}
+        </p>
+      )}
+      {!compact && innings?.target && (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {innings.target.chasing === "home" ? home : away} needed {innings.target.runs} from{" "}
+          {formatOvers(innings.target.balls)} overs
         </p>
       )}
       {!compact && match.games && (
@@ -119,6 +153,8 @@ function StatusLabel({
       </span>
     );
   }
+  if (match.decidedBy === "NO_RESULT") return <span>No result</span>;
+  if (match.decidedBy === "REVISED_TARGET") return <span>Revised target</span>;
   if (match.status === "FINISHED") return <span>FT</span>;
   return null;
 }

@@ -31,9 +31,18 @@ export async function generateMetadata({
   };
 }
 
-export default async function TournamentPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function TournamentPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ team?: string | string[] }>;
+}) {
   const { slug } = await params;
+  const { team } = await searchParams;
   const view = await loadPublicView(slug);
   if (!view) notFound();
-  return <PublicTournament initialView={view} />;
+  // A link to one team's matches.
+  const initialTeam = view.teams.find((t) => t.id === team)?.id;
+  return <PublicTournament initialView={view} initialTeam={initialTeam} />;
 }

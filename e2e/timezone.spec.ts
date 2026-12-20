@@ -32,7 +32,9 @@ test("kick-off times are shown in the viewer's time zone, not the server's", asy
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`/t/${slug}`);
   await expect(page.getByRole("heading", { name: "Live now" })).toBeVisible();
-  await expect(page.locator("time")).toContainText("10:00 AM");
+  await expect(page.getByRole("region", { name: "Live now" }).locator("time")).toContainText(
+    "10:00 AM",
+  );
   await page.getByRole("tab", { name: "Fixtures" }).click();
   await expect(page.locator("time")).toHaveCount(2);
   await expect(page.locator("time").last()).toContainText("10:00 AM");

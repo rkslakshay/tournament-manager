@@ -1,5 +1,6 @@
 import { StageFlow } from "@/components/format/stage-flow";
 import { StageStory } from "@/components/format/stage-story";
+import type { BonusRules } from "@/engine/types";
 import { asDesign } from "@/lib/design-edit";
 import type { PublicView } from "@/lib/public-view";
 import { tieText } from "@/lib/stage-flow";
@@ -26,6 +27,12 @@ export function FormatTab({ view }: { view: PublicView }) {
       "Points",
       `${config.pointsForWin} for a win${draw}, ${config.pointsForLoss} for a loss${narrow}.`,
     ]);
+    if (config.bonus) rules.push(["Bonus points", bonusText(config.bonus)]);
+    if (config.overs && config.tiebreakers.includes("netRunRate"))
+      rules.push([
+        "Net run rate",
+        `Runs scored per over, less runs conceded per over. A side that is all out counts as having batted all its overs. ${config.overs} overs a side.`,
+      ]);
     const swissOnly = design.stages.every((s) => s.kind !== "LEAGUE");
     if (!swissOnly)
       rules.push([
@@ -55,6 +62,16 @@ export function FormatTab({ view }: { view: PublicView }) {
       </dl>
     </div>
   );
+}
+
+function bonusText({ manual, lossWithin, winBy }: BonusRules): string {
+  const points = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+  const parts = [
+    manual > 0 && `up to ${points(manual)} a match awarded by the organizer`,
+    lossWithin && `${points(lossWithin.points)} for losing by ${lossWithin.margin} or less`,
+    winBy && `${points(winBy.points)} for winning by ${winBy.margin} or more`,
+  ];
+  return `${parts.filter(Boolean).join(", ") || "none"}.`;
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

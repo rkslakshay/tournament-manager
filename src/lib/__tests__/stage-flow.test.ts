@@ -3,7 +3,9 @@ import { checkDesign } from "@/engine/design";
 import { resolveGroupRankings } from "@/engine/group-knockout";
 import { propagate } from "@/engine/propagation";
 import { asDesign } from "@/lib/design-edit";
+import { designFromTemplate } from "@/lib/design-templates";
 import { planStages } from "@/lib/plan-stages";
+import { stageStory } from "@/lib/stage-flow";
 import {
   parseTournamentConfig,
   standingsConfigOf,
@@ -83,5 +85,29 @@ describe("the diagram of an ordinary format", () => {
         expect(shown, label).toEqual(played);
       }
     }
+  });
+});
+
+describe("the story of the newer options", () => {
+  const story = (id: string, teams: number) =>
+    stageStory(designFromTemplate(id, teams), teams)
+      .map((s) => s.text)
+      .join(" ");
+
+  it("says how a Swiss stage with a record ends", () => {
+    expect(story("swiss-record", 16)).toContain("16 teams play until 3 wins or 3 losses");
+  });
+
+  it("names divisions and gives each a winner", () => {
+    const text = story("divisions", 16);
+    expect(text).toContain("They are called Division 1 and Division 2");
+    expect(text).toContain("Every group has its own winner");
+    expect(text).not.toContain("champion");
+  });
+
+  it("explains wild cards and matches between conferences", () => {
+    const text = story("conferences", 12);
+    expect(text).toContain("Teams of different groups meet once");
+    expect(text).toContain("The best 2 of all teams from 4th place down go on to Play-offs");
   });
 });

@@ -271,7 +271,7 @@ function factsOf(spec: StageSpec, summary: StageSummary, first: boolean): string
   if (spec.kind === "LEAGUE" && spec.legs > 1)
     how.push(spec.legs === 2 ? "home and away" : `everyone meets ${spec.legs} times`);
   if (spec.kind === "LEAGUE" && spec.groups > 1 && spec.crossLegs)
-    how.push(`other groups ${times4(spec.crossLegs)}`);
+    how.push(`others ${times4(spec.crossLegs)}`);
   if (spec.kind === "SWISS")
     how.push(
       spec.ending?.type === "RECORD"
@@ -300,9 +300,7 @@ function rowsOf(
     const range = { first: exit.first, last: exit.last, places: placesText(exit.first, exit.last) };
     if (exit.to !== null) {
       const name = names.get(exit.to) ?? "";
-      const wild = exit.last > exit.first;
-      const text =
-        exit.best === null ? name : `${wild ? "wild cards:" : "best"} ${exit.best} to ${name}`;
+      const text = exit.best === null ? name : `best ${exit.best}: ${name}`;
       rows.push({ ...range, text, to: exit.to, tone: "THROUGH" });
     } else if (exit.first === 1 && (last || (!grouped && summary.exits.length === 1))) {
       // The end of the tournament, or of a side stage such as a plate.

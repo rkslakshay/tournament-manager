@@ -21,8 +21,15 @@ async function play(id: string, view: PublicView, m: PublicMatch) {
   const seed = (teamId: string | null) => view.teams.find((x) => x.id === teamId)?.seed ?? 999;
   const score =
     seed(m.homeTeamId) < seed(m.awayTeamId) ? { home: 11, away: 4 } : { home: 4, away: 11 };
+  const { overs } = view.tournament.rules;
+  // Nobody is bowled out, so in cricket both sides bat all their overs.
+  const all = { balls: (overs ?? 0) * 6, allOut: false };
   if (m.rule.type !== "BEST_OF")
-    return recordResult(t.db, id, m.id, { homeScore: score.home, awayScore: score.away });
+    return recordResult(t.db, id, m.id, {
+      homeScore: score.home,
+      awayScore: score.away,
+      ...(overs !== null && { innings: { quota: all.balls, home: all, away: all } }),
+    });
   const needed = Math.ceil(m.rule.games / 2);
   return recordResult(t.db, id, m.id, { games: Array.from({ length: needed }, () => score) });
 }
@@ -73,7 +80,9 @@ describe("a season in every sport, interrupted halfway", () => {
       ]);
       // T1 won all five matches, T6 lost all five, and nobody drew.
       expect(table[0]).toMatchObject({ won: 5, points: 5 * sport.points.win });
-      expect(table[5]).toMatchObject({ lost: 5, points: 5 * sport.points.loss });
+      // Losing 4-11 is close enough for a bonus point in rugby.
+      const close = sport.bonus?.lossWithin?.points ?? 0;
+      expect(table[5]).toMatchObject({ lost: 5, points: 5 * (sport.points.loss + close) });
     },
     60_000,
   );

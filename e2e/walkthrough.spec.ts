@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSection } from "./helpers";
 
 /** Create a tournament through the wizard and return its admin URL. */
 async function createTournament(page: Page, name: string, format: RegExp): Promise<string> {
@@ -55,6 +56,7 @@ test("organizer runs a knockout from creation to champion, viewers see it", asyn
   await addTeams(page, ["Lions", "Sharks", "Eagles", "Wolves"]);
   await page.getByRole("button", { name: "Move Wolves up" }).click();
   await expect(page.getByRole("status")).toHaveText("Seeds updated");
+  await openSection(page, "Start");
   await expect(page.getByText("Lions vs Eagles")).toBeVisible();
 
   await page.getByRole("button", { name: "Start tournament" }).click();
@@ -87,7 +89,10 @@ async function enterResultExpectingConfirmation(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Reset later results?" });
   await expect(dialog).toContainText("Lions 1–0 Wolves");
   await dialog.getByRole("button", { name: "Save and reset" }).click();
-  await expect(page.getByRole("status")).toHaveText("Result saved. 1 later result(s) were reset.");
+  // The message says what the correction changed further on.
+  await expect(page.getByRole("status")).toHaveText(
+    "Result saved. 1 later result was reset. Final: Eagles instead of Lions. Lions is no longer the champion",
+  );
   // The final is open again, so it has left the finished list.
   await page.getByRole("button", { name: /^To play/ }).click();
   await enterResult(page, "Eagles", "Wolves", 2, 1);
@@ -97,6 +102,7 @@ test("round robin standings are derived from results", async ({ page }) => {
   const adminUrl = await createTournament(page, "E2E League", /Round robin/);
   await page.goto(adminUrl);
   await addTeams(page, ["Ants", "Bees", "Cats"]);
+  await openSection(page, "Start");
   await page.getByRole("button", { name: "Start tournament" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("status")).toHaveText("Tournament started. Fixtures are live.");

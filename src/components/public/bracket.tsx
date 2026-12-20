@@ -2,7 +2,9 @@ import type { BracketSide } from "@/engine/types";
 import { layoutBracket } from "@/lib/bracket-layout";
 import type { PublicMatch, PublicStage, PublicView } from "@/lib/public-view";
 import type { MatchInfo } from "@/lib/view-model";
+import { usePhone } from "@/components/use-phone";
 import { MatchCard } from "./match-card";
+import { PhoneBracket } from "./phone-bracket";
 
 const CARD_WIDTH = 208;
 const CARD_HEIGHT = 78;
@@ -24,11 +26,13 @@ interface Props {
 
 /**
  * Visual knockout tree: one column per round. The line from a match turns gold once its winner
- * has gone through.
+ * has gone through. Phones show a round at a time instead.
  */
 export function Bracket({ view, index, stage }: Props) {
+  const phone = usePhone();
   const sides: Array<BracketSide | null> =
     stage.type === "DOUBLE_ELIM" ? ["WINNERS", "LOSERS", "GRAND_FINAL"] : [null];
+  if (phone) return <PhoneBracket view={view} index={index} stage={stage} />;
   return (
     <div className="space-y-8">
       {sides.map((side) => {

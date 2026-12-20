@@ -18,11 +18,11 @@ export function TournamentHeader({ view, note, actions, children }: Props) {
   return (
     <header className="relative overflow-hidden bg-slate-950 text-white">
       <CourtLines className="text-slate-800" />
-      <div className="relative mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      <div className="relative mx-auto max-w-6xl px-4 py-5 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="min-w-0">
-            <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{name}</h1>
-            <p className="mt-2 text-slate-300">
+            <h1 className="break-words text-2xl font-bold tracking-tight sm:text-4xl">{name}</h1>
+            <p className="mt-1 text-sm text-slate-300 sm:mt-2 sm:text-base">
               {sport}, {FORMAT_LABELS[format].toLowerCase()}, {view.teams.length} teams
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-300">

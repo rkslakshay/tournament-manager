@@ -168,14 +168,19 @@ async function seedOne(db: Db, spec: DemoSpec, seed: number, startTime: Date): P
       await recordResult(db, tournament.id, next.id, { games });
       continue;
     }
-    const runs = spec.sport === "Cricket" ? 120 + Math.floor(random() * 60) : 0;
+    if (spec.sport === "Cricket") {
+      // Rain takes the sixth match, so the table shows how that counts.
+      const result = played === 5 ? { decidedBy: "NO_RESULT" as const } : twentyOvers(random);
+      await recordResult(db, tournament.id, next.id, result);
+      continue;
+    }
     let home = score();
     let away = score();
     if (!next.allowsDraws && home === away) home += 1;
     if (random() < 0.15) [home, away] = [away, home];
     await recordResult(db, tournament.id, next.id, {
-      homeScore: runs + home,
-      awayScore: runs + away,
+      homeScore: home,
+      awayScore: away,
     });
   }
   if (spec.oneLive) {
@@ -183,6 +188,25 @@ async function seedOne(db: Db, spec: DemoSpec, seed: number, startTime: Date): P
     if (next) await setMatchStatus(db, tournament.id, next.id, { status: "LIVE" });
   }
   return { slug: spec.slug, adminToken };
+}
+
+/** A T20 score sheet: the home side bats first, and the others chase it down or fall short. */
+function twentyOvers(random: () => number) {
+  const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const quota = 120;
+  const collapse = random() < 0.25;
+  const homeScore = collapse ? int(105, 140) : int(140, 205);
+  const chased = random() < 0.5;
+  const allOut = !chased && random() < 0.4;
+  return {
+    homeScore,
+    awayScore: chased ? homeScore + int(1, 5) : homeScore - int(2, 38),
+    innings: {
+      quota,
+      home: { balls: collapse ? int(100, 119) : quota, allOut: collapse },
+      away: { balls: chased || allOut ? int(92, 119) : quota, allOut },
+    },
+  };
 }
 
 interface OpenMatch {

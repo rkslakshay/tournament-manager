@@ -1,6 +1,6 @@
 import type { Design } from "@/engine/design";
 import type { TieRule } from "@/engine/tie";
-import type { Tiebreaker } from "@/engine/types";
+import type { BonusRules, SwissEnding, Tiebreaker } from "@/engine/types";
 import { createTournamentBody, type CreateTournamentBody } from "./api-schemas";
 import { sportProfile } from "./sports";
 import type {
@@ -25,6 +25,9 @@ export interface WizardForm {
   /** Points for wins and losses in overtime or by one game; NaN means "as any other". */
   pointsForNarrowWin: number;
   pointsForNarrowLoss: number;
+  bonus: BonusRules | null;
+  /** Overs a side bats; null where there are none. */
+  overs: number | null;
   tiebreakers: Tiebreaker[];
   matchRule: TieRule;
   thirdPlaceMatch: boolean;
@@ -33,6 +36,7 @@ export interface WizardForm {
   advancePerGroup: number;
   /** Swiss rounds; NaN means "decide from the team count at start". */
   swissRounds: number;
+  swissEnding: SwissEnding | null;
   custom: Design | null;
   editPolicy: EditPolicy;
   walkoverScore: { winner: number; loser: number };
@@ -40,7 +44,7 @@ export interface WizardForm {
 
 /** What a sport's usual rules fill in. */
 function rulesOf(sport: string) {
-  const { points, allowDraws, tie, tiebreakers, walkover } = sportProfile(sport);
+  const { points, allowDraws, tie, tiebreakers, walkover, bonus, overs } = sportProfile(sport);
   return {
     pointsForWin: points.win,
     pointsForDraw: points.draw,
@@ -51,6 +55,8 @@ function rulesOf(sport: string) {
     matchRule: tie,
     tiebreakers: [...tiebreakers],
     walkoverScore: walkover,
+    bonus,
+    overs,
   };
 }
 
@@ -66,6 +72,7 @@ export const DEFAULT_WIZARD_FORM: WizardForm = {
   groups: 2,
   advancePerGroup: 2,
   swissRounds: Number.NaN,
+  swissEnding: null,
   custom: null,
   editPolicy: "RESET_DOWNSTREAM",
 };
@@ -119,6 +126,13 @@ export function usesSwiss({ format, custom }: { format: Format; custom?: Design 
   );
 }
 
+/** Whether teams stop at a number of wins or losses, so that no match can be drawn. */
+export function stopsAtRecord(form: WizardForm): boolean {
+  return form.format === "CUSTOM"
+    ? !!form.custom?.stages.some((s) => s.kind === "SWISS" && s.ending?.type === "RECORD")
+    : form.format === "SWISS" && form.swissEnding?.type === "RECORD";
+}
+
 /** Formats where every pairing can be played over one or two legs. */
 export function usesLegs(format: Format): boolean {
   return format === "ROUND_ROBIN" || format === "GROUP_KNOCKOUT";
@@ -140,12 +154,15 @@ export function configFromForm(form: WizardForm): TournamentConfigInput {
     ...(usesLegs(format) && { legs: form.legs }),
     ...(format === "SWISS" &&
       Number.isFinite(form.swissRounds) && { swissRounds: form.swissRounds }),
+    ...(format === "SWISS" && form.swissEnding && { swissEnding: form.swissEnding }),
+    ...(form.overs !== null && { overs: form.overs }),
     ...(usesLeagueRules(format) && {
       pointsForWin: form.pointsForWin,
       pointsForDraw: form.pointsForDraw,
       pointsForLoss: form.pointsForLoss,
       tiebreakers: form.tiebreakers,
-      allowDraws: form.allowDraws,
+      allowDraws: form.allowDraws && !stopsAtRecord(form),
+      ...(form.bonus && { bonus: form.bonus }),
       ...(Number.isFinite(form.pointsForNarrowWin) && {
         pointsForNarrowWin: form.pointsForNarrowWin,
       }),
@@ -197,6 +214,9 @@ export function formFromConfig(
     groups: config.groups ?? 2,
     advancePerGroup: config.advancePerGroup ?? 2,
     swissRounds: config.swissRounds ?? Number.NaN,
+    swissEnding: config.swissEnding ?? null,
+    bonus: config.bonus ?? null,
+    overs: config.overs ?? null,
     custom: config.custom ?? null,
     editPolicy: config.editPolicy,
   };

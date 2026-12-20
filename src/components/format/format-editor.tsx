@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
-import type { Tiebreaker } from "@/engine/types";
+import type { BonusRules, Tiebreaker } from "@/engine/types";
 import { asDesign } from "@/lib/design-edit";
 import { sportProfile } from "@/lib/sports";
 import { tieText } from "@/lib/stage-flow";
@@ -17,13 +17,14 @@ import {
 } from "@/lib/tournament-config";
 import {
   configFromForm,
+  stopsAtRecord,
   usesLeagueRules,
   usesLegs,
   usesSwiss,
   type WizardForm,
 } from "@/lib/wizard";
 import { Designer } from "./designer";
-import { Checkbox, MatchRuleField, NumberField } from "./fields";
+import { Checkbox, MatchRuleField, NumberField, SwissEndingFields } from "./fields";
 import { FormatMark } from "./format-mark";
 import { StageFlow } from "./stage-flow";
 
@@ -152,25 +153,33 @@ function StandardSettings({ form, errors, onChange }: Props) {
           </Field>
         )}
         {form.format === "SWISS" && (
-          <Field label="Rounds" hint="More rounds also sort out the teams in the middle.">
-            {(id, describedBy) => (
-              <Select
-                id={id}
-                aria-describedby={describedBy}
-                value={Number.isNaN(form.swissRounds) ? "" : form.swissRounds}
-                onChange={(e) =>
-                  onChange({ swissRounds: e.target.value ? Number(e.target.value) : Number.NaN })
-                }
-              >
-                <option value="">Enough for one clear winner</option>
-                {Array.from({ length: 15 }, (_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          <SwissEndingFields
+            value={form.swissEnding}
+            onChange={(ending) => onChange({ swissEnding: ending ?? null })}
+            rounds={
+              <Field label="Rounds" hint="More rounds also sort out the teams in the middle.">
+                {(id, describedBy) => (
+                  <Select
+                    id={id}
+                    aria-describedby={describedBy}
+                    value={Number.isNaN(form.swissRounds) ? "" : form.swissRounds}
+                    onChange={(e) =>
+                      onChange({
+                        swissRounds: e.target.value ? Number(e.target.value) : Number.NaN,
+                      })
+                    }
+                  >
+                    <option value="">Enough for one clear winner</option>
+                    {Array.from({ length: 15 }, (_, i) => (
+                      <option key={i} value={i + 1}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            }
+          />
         )}
         <MatchRuleField
           label="Each match is"
@@ -206,11 +215,15 @@ function StandardSettings({ form, errors, onChange }: Props) {
 function TableRules({ form, onChange }: Omit<Props, "errors">) {
   const sport = sportProfile(form.sport);
   const narrow = Number.isFinite(form.pointsForNarrowWin);
-  const unused = TIEBREAKERS.filter((t) => !form.tiebreakers.includes(t));
+  const unused = TIEBREAKERS.filter(
+    (t) => !form.tiebreakers.includes(t) && (t !== "netRunRate" || form.overs !== null),
+  );
   const order = (tiebreakers: Tiebreaker[]) => onChange({ tiebreakers });
   const [first, ...next] = form.tiebreakers.map((t) => TIEBREAKER_LABELS[t].toLowerCase());
   const swissOnly = form.format === "SWISS";
-  const draws = form.allowDraws
+  const needsWinners = stopsAtRecord(form);
+  const allowDraws = form.allowDraws && !needsWinners;
+  const draws = allowDraws
     ? `${form.pointsForDraw} for a draw`
     : "no draws, every match needs a winner";
   return (
@@ -221,7 +234,7 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
           {form.pointsForWin} for a win, {draws}, {form.pointsForLoss} for a loss
           {narrow &&
             `, ${form.pointsForNarrowWin} and ${form.pointsForNarrowLoss} for a narrow win and loss`}
-          .{" "}
+          {form.bonus && ", and bonus points"}.{" "}
           {swissOnly
             ? `Level teams are separated by ${SWISS_ORDER[1]}`
             : `The table is ordered by ${[first ?? "seeding", ...next.slice(0, 2)].join(", then ")}`}
@@ -259,8 +272,13 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
           </div>
           <div className="mt-4 space-y-2">
             <Checkbox
-              label="Matches can end in a draw"
-              checked={form.allowDraws}
+              label={
+                needsWinners
+                  ? "Matches can end in a draw (not when teams stop at a number of wins)"
+                  : "Matches can end in a draw"
+              }
+              checked={allowDraws}
+              disabled={needsWinners}
               onChange={(allowDraws) => onChange({ allowDraws })}
             />
             <Checkbox
@@ -295,6 +313,8 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
             </div>
           )}
         </fieldset>
+        <BonusFields bonus={form.bonus} onChange={(bonus) => onChange({ bonus })} />
+        {form.matchRule.type === "SINGLE" && <OversFields form={form} onChange={onChange} />}
         {usesSwiss(form) && (
           <p className="text-sm text-slate-600 dark:text-slate-300">
             A Swiss table is always ordered by {SWISS_ORDER.join(", then ")}.
@@ -369,6 +389,111 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
         )}
       </div>
     </details>
+  );
+}
+
+function BonusFields({
+  bonus,
+  onChange,
+}: {
+  bonus: BonusRules | null;
+  onChange: (bonus: BonusRules | null) => void;
+}) {
+  const set = (fields: Partial<BonusRules>) => bonus && onChange({ ...bonus, ...fields });
+  const rule = (key: "lossWithin" | "winBy", label: string, margin: string, start: number) =>
+    bonus && (
+      <div>
+        <Checkbox
+          label={label}
+          checked={bonus[key] !== undefined}
+          onChange={(on) => set({ [key]: on ? { margin: start, points: 1 } : undefined })}
+        />
+        {bonus[key] && (
+          <div className="mt-2 grid grid-cols-2 gap-3 sm:max-w-xs">
+            <NumberField
+              label={margin}
+              value={bonus[key].margin}
+              min={1}
+              max={999}
+              onChange={(n) => set({ [key]: { margin: n, points: bonus[key]?.points ?? 1 } })}
+            />
+            <NumberField
+              label="Points for it"
+              value={bonus[key].points}
+              min={0.5}
+              max={10}
+              step={0.5}
+              onChange={(n) => set({ [key]: { margin: bonus[key]?.margin ?? start, points: n } })}
+            />
+          </div>
+        )}
+      </div>
+    );
+  return (
+    <fieldset>
+      <legend className="mb-3 font-semibold">Bonus points</legend>
+      <div className="space-y-3">
+        <Checkbox
+          label="Teams can earn bonus points, as in rugby"
+          checked={bonus !== null}
+          onChange={(on) => onChange(on ? { manual: 1 } : null)}
+        />
+        {bonus && (
+          <>
+            <div className="sm:max-w-xs">
+              <NumberField
+                label="Most you can award a team by hand in a match"
+                hint="For anything Podium does not count, such as four tries. You enter them with the result."
+                value={bonus.manual}
+                min={0}
+                max={10}
+                onChange={(manual) => set({ manual })}
+              />
+            </div>
+            {rule("lossWithin", "For losing by a little, added by Podium", "At most this much", 7)}
+            {rule("winBy", "For winning by a lot, added by Podium", "At least this much", 15)}
+          </>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Overs make the net run rate possible, and only that needs them. */
+function OversFields({ form, onChange }: Omit<Props, "errors">) {
+  const overs = (n: number | null) =>
+    onChange({
+      overs: n,
+      tiebreakers:
+        n === null
+          ? form.tiebreakers.filter((t) => t !== "netRunRate")
+          : form.tiebreakers.includes("netRunRate")
+            ? form.tiebreakers
+            : ["points", "wins", "netRunRate", "headToHead", "seed", "alphabetical"],
+    });
+  return (
+    <fieldset>
+      <legend className="mb-3 font-semibold">Overs</legend>
+      <div className="space-y-3">
+        <Checkbox
+          label="Played in overs, as in cricket, with a net run rate in the table"
+          checked={form.overs !== null}
+          onChange={(on) => overs(on ? 20 : null)}
+        />
+        {form.overs !== null && (
+          <div className="sm:max-w-xs">
+            <NumberField
+              label="Overs for each side"
+              hint="You enter the overs each side batted with every result."
+              value={form.overs}
+              min={1}
+              max={100}
+              onChange={(n) => onChange({ overs: n })}
+            />
+          </div>
+        )}
+      </div>
+    </fieldset>
   );
 }
 

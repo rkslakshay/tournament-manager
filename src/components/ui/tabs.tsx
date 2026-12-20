@@ -18,6 +18,7 @@ interface Props {
 /** WAI-ARIA tabs: arrow keys, Home and End move between tabs; only the active tab is in the tab order. */
 export function Tabs({ label, tabs, active, onChange }: Props) {
   const baseId = useId();
+  const root = useRef<HTMLDivElement>(null);
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = Math.max(
     0,
@@ -47,12 +48,12 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
   }
 
   return (
-    <div>
+    <div ref={root} className="scroll-mt-2">
       <div
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800"
+        className="flex gap-1 overflow-x-auto border-b border-slate-200 max-sm:sticky max-sm:top-0 max-sm:bg-slate-50 max-sm:z-10 max-sm:-mx-4 max-sm:px-4 dark:border-slate-800 dark:max-sm:bg-slate-950"
       >
         {tabs.map((tab, i) => {
           const selected = i === activeIndex;
@@ -68,7 +69,12 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
               aria-selected={selected}
               aria-controls={`${baseId}-panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => onChange(tab.id)}
+              onClick={() => {
+                onChange(tab.id);
+                // The bar sticks on phones: start the next section at its top, not halfway down.
+                if ((root.current?.getBoundingClientRect().top ?? 0) < 0)
+                  root.current?.scrollIntoView();
+              }}
               className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${selected ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
             >
               {tab.label}

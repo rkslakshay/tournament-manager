@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startedTournament } from "./helpers";
+import { openSection, openTeam, startedTournament } from "./helpers";
 
 test("organizer finds the next match, and fixes a wrong result and a wrong name", async ({
   page,
@@ -42,9 +42,9 @@ test("organizer finds the next match, and fixes a wrong result and a wrong name"
   await expect(form.getByLabel("Loins score")).toHaveValue("");
 
   // Misspelt name, noticed after the start.
-  await page.getByText("Edit or withdraw teams").click();
+  await openTeam(page, "Loins");
   const row = page.getByRole("listitem").filter({ has: page.getByLabel("New name for Loins") });
-  await row.getByRole("textbox").fill("Lions");
+  await row.getByLabel("New name for Loins").fill("Lions");
   await row.getByRole("button", { name: "Rename" }).click();
   await expect(page.getByRole("status")).toHaveText("Renamed Loins to Lions");
 
@@ -107,12 +107,13 @@ test("a team leaves halfway, and comes back", async ({ page, request }) => {
   ]);
   await page.goto(adminUrl);
   await expect(page.getByText("0 of 2 matches played")).toBeVisible();
-  await page.getByText("Edit or withdraw teams").click();
+  await openTeam(page, "Ann");
   await page.getByRole("button", { name: "Withdraw Ann" }).click();
   const dialog = page.getByRole("dialog", { name: "Withdraw Ann?" });
   await expect(dialog).toContainText("Results it already has stay.");
   await dialog.getByRole("button", { name: "Withdraw team" }).click();
   await expect(page.getByRole("status")).toContainText("Ann has withdrawn");
+  await openSection(page, "Results");
   await expect(page.getByText("1 of 2 matches played")).toBeVisible();
 
   // The next round is paired when the last match ends, and Ann's match in it is settled at once.
@@ -127,7 +128,11 @@ test("a team leaves halfway, and comes back", async ({ page, request }) => {
   await page.goto(`/t/${slug}`);
   await expect(page.getByRole("row", { name: /Ann/ }).first()).toContainText("withdrawn");
   await page.goto(adminUrl);
-  await page.getByText("Edit or withdraw teams").click();
+  await openTeam(page, "Ann");
   await page.getByRole("button", { name: "Let Ann back in" }).click();
+  // The match it lost while it was away can be played after all.
+  const back = page.getByRole("dialog", { name: "Let Ann back in?" });
+  await expect(back.getByRole("checkbox")).toBeChecked();
+  await back.getByRole("button", { name: "Let back in" }).click();
   await expect(page.getByRole("status")).toContainText("Ann is back");
 });

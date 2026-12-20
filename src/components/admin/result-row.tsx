@@ -3,17 +3,26 @@
 import { useState, type FormEvent } from "react";
 import { KickOffTime } from "@/components/kick-off-time";
 import { Button } from "@/components/ui/button";
+import { inningsProblem } from "@/engine/net-run-rate";
 import { decideTie, winsNeeded, type TieRule } from "@/engine/tie";
-import type { Game } from "@/engine/types";
+import type { Game, Innings } from "@/engine/types";
 import type { PublicStage, PublicView } from "@/lib/public-view";
-import { decideResult, type PlayedDecision } from "@/lib/result-rules";
+import { decideResult, marginOf, type PlayedDecision } from "@/lib/result-rules";
 import { sportProfile } from "@/lib/sports";
 import { allowsDraws, isAutoDecided, slotText, type MatchInfo } from "@/lib/view-model";
+import { OversInput, readInnings, typedInnings } from "./overs-input";
 
 /** A score, or the games of a match that has several. */
-export type ResultEntry = { decidedBy?: PlayedDecision; winnerTeamId?: string } & (
+export type ResultEntry = {
+  decidedBy?: PlayedDecision;
+  winnerTeamId?: string;
+  innings?: Innings;
+  bonus?: { home: number; away: number };
+} & (
   | { homeScore: number; awayScore: number; games?: undefined }
   | { games: Game[]; homeScore?: undefined; awayScore?: undefined }
+  /** Abandoned. */
+  | { games?: undefined; homeScore?: undefined; awayScore?: undefined }
 );
 
 interface Props {
@@ -65,8 +74,9 @@ export function ResultRow({
   const { match } = info;
   const { rule, homeTeamId, awayTeamId } = match;
   const sport = sportProfile(view.tournament.sport);
-  const [home, setHome] = useState(match.homeScore?.toString() ?? "");
-  const [away, setAway] = useState(match.awayScore?.toString() ?? "");
+  const played = match.decidedBy !== "NO_RESULT";
+  const [home, setHome] = useState((played && match.homeScore?.toString()) || "");
+  const [away, setAway] = useState((played && match.awayScore?.toString()) || "");
   const [games, setGames] = useState<TypedGame[]>(
     (match.games ?? []).map((g) => ({ home: String(g.home), away: String(g.away) })),
   );
@@ -76,6 +86,9 @@ export function ResultRow({
       ? match.decidedBy
       : "REGULAR",
   );
+  const { overs, bonus } = view.tournament.rules;
+  const [innings, setInnings] = useState(typedInnings(match.details?.innings, overs ?? 20));
+  const [bonusPoints, setBonusPoints] = useState(match.details?.bonus ?? { home: 0, away: 0 });
   const [penaltyWinner, setPenaltyWinner] = useState(
     match.decidedBy === "PENALTIES" ? (match.winnerTeamId ?? "") : "",
   );
@@ -103,16 +116,38 @@ export function ResultRow({
   const teams = { homeTeamId, awayTeamId };
   const draws = allowsDraws(view, stage);
   const single = rule.type === "SINGLE";
+  const inOvers = single && overs !== null;
+  const level = parseScore(home) !== null && parseScore(home) === parseScore(away);
   // A series is decided by its games alone; a score or two legs can be level.
-  const asksHow = (single && !draws) || rule.type === "TWO_LEGS";
+  const asksHow = (single && !draws) || rule.type === "TWO_LEGS" || (inOvers && level);
+  const mostBonus = stage.standings === null ? 0 : (bonus?.manual ?? 0);
   const winnerTeamId = decidedBy === "PENALTIES" && penaltyWinner ? penaltyWinner : undefined;
 
   function scoreEntry(): ResultEntry | string {
     const [homeScore, awayScore] = [parseScore(home), parseScore(away)];
     if (homeScore === null || awayScore === null) return "Enter both scores as whole numbers.";
-    const claim = { homeScore, awayScore, decidedBy: draws ? undefined : decidedBy, winnerTeamId };
-    const decision = decideResult(claim, match, draws);
-    return decision.ok ? claim : decision.message;
+    // Outside a table nothing needs the overs, so they can be left out.
+    const batted =
+      inOvers && (stage.standings !== null || innings.home.overs || innings.away.overs)
+        ? readInnings(innings)
+        : undefined;
+    if (typeof batted === "string") return batted;
+    const score = { homeScore, awayScore };
+    const claim = {
+      ...score,
+      decidedBy: asksHow ? decidedBy : undefined,
+      winnerTeamId: asksHow ? winnerTeamId : undefined,
+    };
+    const decision = decideResult({ ...claim, target: batted?.target }, match, draws, inOvers);
+    if (!decision.ok) return decision.message;
+    const problem =
+      batted &&
+      inningsProblem(
+        batted,
+        { home: homeScore, away: awayScore },
+        marginOf({ ...score, target: batted.target }),
+      );
+    return problem ? `${problem}.` : { ...claim, innings: batted };
   }
 
   function gamesEntry(several: SeveralRule): ResultEntry | string {
@@ -133,7 +168,7 @@ export function ResultRow({
     const entry = rule.type === "SINGLE" ? scoreEntry() : gamesEntry(rule);
     if (typeof entry === "string") return setError(entry);
     setError(null);
-    onSave(entry);
+    onSave(mostBonus > 0 ? { ...entry, bonus: bonusPoints } : entry);
   }
 
   const done = match.status === "FINISHED";
@@ -145,11 +180,12 @@ export function ResultRow({
         className="space-y-2 text-sm"
         aria-label={`${info.label}: ${homeName} vs ${awayName}`}
       >
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <span>{info.label}</span>
             {match.scheduledAt && <KickOffTime iso={match.scheduledAt} />}
             {venue && <span>{venue}</span>}
+            {!played && <span className="font-semibold">No result</span>}
             {match.decidedBy === "WALKOVER" && (
               <span className="font-semibold">
                 <abbr title="Walkover">W/O</abbr>
@@ -171,6 +207,11 @@ export function ResultRow({
                 {match.status === "LIVE" ? "End live" : "Mark live"}
               </RowAction>
             )}
+            {inOvers && draws && played && (
+              <RowAction onClick={() => onSave({ decidedBy: "NO_RESULT" })} disabled={saving}>
+                No result
+              </RowAction>
+            )}
             <RowAction onClick={onForfeit} disabled={saving}>
               Forfeit…
             </RowAction>
@@ -182,29 +223,25 @@ export function ResultRow({
           </span>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]">
-          <span className={`truncate text-right ${bold(homeTeamId)}`}>{homeName}</span>
+        {/* A team to a line on phones, so names and fields both have room; one line otherwise. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-base sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] sm:gap-x-2 sm:text-sm">
+          <span className={`truncate sm:text-right ${bold(homeTeamId)}`}>{homeName}</span>
           {single ? (
-            <span className="flex items-center gap-2">
-              <ScoreInput label={`${homeName} score`} value={home} onChange={setHome} />
-              <span aria-hidden>–</span>
-              <ScoreInput label={`${awayName} score`} value={away} onChange={setAway} />
-            </span>
+            <ScoreInput label={`${homeName} score`} value={home} onChange={setHome} />
           ) : (
-            <span className="min-w-14 text-center font-semibold tabular-nums">
-              {done ? `${match.homeScore}–${match.awayScore}` : "vs"}
-            </span>
+            <span className="text-center font-semibold tabular-nums">{match.homeScore}</span>
           )}
-          <span className={`truncate ${bold(awayTeamId)}`}>{awayName}</span>
-          <Button
-            type="submit"
-            size="sm"
-            variant={done ? "secondary" : "primary"}
-            disabled={saving}
-            className="col-span-full justify-self-end sm:col-span-1"
-          >
-            {saving ? "Saving…" : done ? "Update" : "Save"}
-          </Button>
+          <span aria-hidden className="max-sm:hidden">
+            {single || done ? "–" : "vs"}
+          </span>
+          <span className={`truncate max-sm:row-start-2 sm:order-last ${bold(awayTeamId)}`}>
+            {awayName}
+          </span>
+          {single ? (
+            <ScoreInput label={`${awayName} score`} value={away} onChange={setAway} />
+          ) : (
+            <span className="text-center font-semibold tabular-nums">{match.awayScore}</span>
+          )}
         </div>
 
         {rule.type !== "SINGLE" && (
@@ -218,6 +255,37 @@ export function ResultRow({
           />
         )}
 
+        {inOvers && (
+          <OversInput value={innings} names={[homeName, awayName]} onChange={setInnings} />
+        )}
+
+        {mostBonus > 0 && (
+          <fieldset>
+            <legend className="text-xs text-slate-500 dark:text-slate-400">
+              Bonus points
+              {(bonus?.lossWithin || bonus?.winBy) && ", besides those for the score"}
+            </legend>
+            <div className="mt-1 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {(["home", "away"] as const).map((side) => (
+                <label key={side} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{side === "home" ? homeName : awayName}</span>
+                  <select
+                    value={bonusPoints[side]}
+                    onChange={(e) =>
+                      setBonusPoints({ ...bonusPoints, [side]: Number(e.target.value) })
+                    }
+                    className={`${smallSelect} w-16`}
+                  >
+                    {Array.from({ length: mostBonus + 1 }, (_, n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         {asksHow && (sport.extraTime || sport.shootout) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
             <label className="flex items-center gap-2">
@@ -227,14 +295,16 @@ export function ResultRow({
                 onChange={(e) => setDecidedBy(e.target.value as PlayedDecision)}
                 className={smallSelect}
               >
-                <option value="REGULAR">Regular time</option>
+                <option value="REGULAR">
+                  {inOvers && draws ? "Nothing more, a tie" : "Regular time"}
+                </option>
                 {sport.extraTime && <option value="EXTRA_TIME">{sport.extraTime}</option>}
                 {sport.shootout && <option value="PENALTIES">{sport.shootout}</option>}
               </select>
             </label>
             {decidedBy === "PENALTIES" && (
               <label className="flex items-center gap-2">
-                Shoot-out winner
+                {sport.shootout === "Super over" ? "Super over" : "Shoot-out"} winner
                 <select
                   value={penaltyWinner}
                   onChange={(e) => setPenaltyWinner(e.target.value)}
@@ -248,11 +318,24 @@ export function ResultRow({
             )}
           </div>
         )}
-        {error && (
-          <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        <div className="flex items-center justify-end gap-3">
+          {error && (
+            <p
+              role="alert"
+              className="flex-1 text-sm font-medium text-red-600 sm:text-xs dark:text-red-400"
+            >
+              {error}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant={done ? "secondary" : "primary"}
+            disabled={saving}
+            className="max-sm:min-w-32"
+          >
+            {saving ? "Saving…" : done ? "Update" : "Save"}
+          </Button>
+        </div>
       </form>
     </li>
   );

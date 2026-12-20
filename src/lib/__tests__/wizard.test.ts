@@ -9,6 +9,7 @@ import {
   formFromConfig,
   usesLeagueRules,
   withSport,
+  type WizardForm,
 } from "@/lib/wizard";
 
 const base = { ...DEFAULT_WIZARD_FORM, name: "Cup", sport: "Chess" };
@@ -123,5 +124,57 @@ describe("formFromConfig", () => {
   it("reports a design without stages as one problem", () => {
     const result = buildCreateRequest({ ...base, format: "CUSTOM", custom: null });
     expect(result).toEqual({ ok: false, errors: { custom: "A custom format needs its stages" } });
+  });
+});
+
+describe("rules added for single sports", () => {
+  const cricket = withSport(DEFAULT_WIZARD_FORM, "Cricket");
+
+  it("gives cricket overs and a net run rate, and takes them back for another sport", () => {
+    const config = configFromForm(cricket);
+    expect(config.overs).toBe(20);
+    expect(config.tiebreakers?.slice(0, 3)).toEqual(["points", "wins", "netRunRate"]);
+    const football = configFromForm(withSport(cricket, "Football"));
+    expect(football.overs).toBeUndefined();
+    expect(football.tiebreakers).not.toContain("netRunRate");
+  });
+
+  it("gives rugby its bonus points, in leagues only", () => {
+    const rugby = withSport(DEFAULT_WIZARD_FORM, "Rugby");
+    expect(configFromForm(rugby).bonus).toEqual({
+      manual: 1,
+      lossWithin: { margin: 7, points: 1 },
+    });
+    expect(configFromForm({ ...rugby, format: "SINGLE_ELIM" }).bonus).toBeUndefined();
+  });
+
+  it("needs a winner in every match when teams stop at a number of wins", () => {
+    const form: WizardForm = {
+      ...DEFAULT_WIZARD_FORM,
+      name: "Cup",
+      sport: "Football",
+      format: "SWISS",
+      swissEnding: { type: "RECORD", wins: 3, losses: 3 },
+    };
+    expect(configFromForm(form).allowDraws).toBe(false);
+    expect(buildCreateRequest(form).ok).toBe(true);
+    const custom = { ...form, format: "CUSTOM", swissEnding: null } as const;
+    expect(
+      configFromForm({ ...custom, custom: designFromTemplate("swiss-record", 16) }).allowDraws,
+    ).toBe(false);
+    expect(
+      configFromForm({ ...custom, custom: designFromTemplate("swiss-knockout", 16) }).allowDraws,
+    ).toBe(true);
+  });
+
+  it("survives a round trip through a stored format", () => {
+    const form: WizardForm = {
+      ...cricket,
+      format: "SWISS",
+      swissEnding: { type: "CLEAR_LEADER" },
+      bonus: { manual: 2, winBy: { margin: 30, points: 1 } },
+    };
+    const config = parseTournamentConfig(configFromForm(form));
+    expect(configFromForm(formFromConfig("x", "Cricket", config, 8))).toEqual(configFromForm(form));
   });
 });

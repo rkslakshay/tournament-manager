@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
-import { startedTournament } from "./helpers";
+import { openSection, openTeam, startedTournament } from "./helpers";
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
@@ -84,8 +84,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await check("create: review");
     await page.goto(adminUrl);
-    await page.getByText("Edit or withdraw teams").click();
     await check("admin");
+    await openTeam(page, "Ants");
+    await check("admin: a team");
+    await openSection(page, "Results");
     const form = page.getByRole("form", { name: /Bees vs Cats|Cats vs Bees/ });
     await form.getByLabel("Bees score").fill("2");
     await form.getByLabel("Cats score").fill("1");
@@ -110,6 +112,28 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("admin: games");
     await page.goto(`/t/${league.slug}`);
     await check("public: standings");
+    await page.getByRole("table").getByRole("button", { name: "Ants" }).click();
+    await check("public: one team");
+    const cricket = await startedTournament(
+      request,
+      {
+        format: "ROUND_ROBIN",
+        overs: 20,
+        bonus: { manual: 2 },
+        tiebreakers: ["points", "netRunRate", "seed", "alphabetical"],
+      },
+      ["Ants", "Bees", "Cats"],
+    );
+    await page.goto(cricket.adminUrl);
+    await page.getByText("Shortened by rain").first().click();
+    await check("admin: overs and bonus points");
+    await page.getByRole("button", { name: "No result" }).first().click();
+    await expect(page.getByText("1 of 3 matches played")).toBeVisible();
+    await openSection(page, "History");
+    const history = page.locator("details").filter({ hasText: "History of changes" });
+    if ((await history.getAttribute("open")) === null) await history.locator("summary").click();
+    await expect(history.getByRole("listitem").first()).toBeVisible();
+    await check("admin: history");
     const draft = await request.post("/api/tournaments", {
       data: { name: "Draft", sport: "Football", config: { format: "ROUND_ROBIN" } },
     });
@@ -119,6 +143,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       data: { names: [{ name: "Ants", region: "North", rating: 12 }, "Bees", "Cats", "Dogs"] },
     });
     await page.goto(`/t/${draftSlug}/admin#token=${adminToken}`);
+    await openSection(page, "Format");
     await page.getByRole("button", { name: "Change format" }).click();
     await page.getByRole("radio", { name: /Groups/ }).check();
     await check("admin: before the start");

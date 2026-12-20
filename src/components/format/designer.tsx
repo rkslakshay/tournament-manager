@@ -9,6 +9,7 @@ import { MAX_STAGES, STAGE_KIND_HELP, STAGE_KIND_LABELS } from "@/lib/design-sch
 import { DESIGN_TEMPLATES, designFromTemplate, refit } from "@/lib/design-templates";
 import { stageFlow } from "@/lib/stage-flow";
 import { withMatchRule } from "@/lib/wizard";
+import { usePhone } from "@/components/use-phone";
 import { StageEditor } from "./stage-editor";
 import { StageFlow } from "./stage-flow";
 import { StageStory } from "./stage-story";
@@ -25,6 +26,7 @@ interface Props {
 export function Designer({ design, teams, matchRule, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(design === null);
+  const phone = usePhone();
 
   const fitted = useMemo(() => design && refit(design, teams), [design, teams]);
 
@@ -46,9 +48,10 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
   }
 
   const { problems } = checkDesign(design, teams);
-  const { matches } = stageFlow(design, teams);
+  const { matches, nodes } = stageFlow(design, teams);
   const at = design.stages.findIndex((s) => s.id === selected);
-  const stage = design.stages[at] ?? design.stages[0];
+  // Phones start with every stage closed, so that the whole list is in view.
+  const stage = design.stages[at] ?? (phone ? undefined : design.stages[0]);
   const index = Math.max(0, at);
 
   function add(kind: StageKind) {
@@ -57,25 +60,115 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
     setSelected(next.stages.at(-1)?.id ?? null);
   }
 
+  const wrong = new Set(problems.map((p) => p.stage));
+  const editor = stage && (
+    <section
+      aria-label={`Settings of ${stage.name}`}
+      className="rounded-lg border-slate-200 bg-white p-4 sm:border sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold">
+          {stage.name || "Unnamed stage"}
+          <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
+            stage {index + 1} of {design.stages.length}
+          </span>
+        </h3>
+        <div className="flex flex-wrap gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={index === 0}
+            onClick={() => onChange(moveStage(design, stage.id, -1))}
+          >
+            Move earlier
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={index === design.stages.length - 1}
+            onClick={() => onChange(moveStage(design, stage.id, 1))}
+          >
+            Move later
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={design.stages.length === 1}
+            onClick={() => {
+              onChange(removeStage(design, stage.id));
+              setSelected(null);
+            }}
+          >
+            Remove stage
+          </Button>
+        </div>
+      </div>
+      <StageEditor
+        key={stage.id}
+        design={design}
+        stage={stage}
+        teams={teams}
+        onChange={(next) =>
+          onChange({
+            ...design,
+            stages: design.stages.map((s) => (s.id === next.id ? next : s)),
+          })
+        }
+      />
+    </section>
+  );
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600 dark:text-slate-300">
           {design.stages.length} {design.stages.length === 1 ? "stage" : "stages"}, {matches}{" "}
-          matches with {teams} teams. Press a box to change that stage.
+          matches with {teams} teams. Press {phone ? "a stage" : "a box"} to change it.
         </p>
         <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}>
           Start from another template
         </Button>
       </div>
 
-      <StageFlow
-        design={design}
-        teams={teams}
-        selected={stage?.id ?? null}
-        wrong={new Set(problems.map((p) => p.stage))}
-        onSelect={setSelected}
-      />
+      {phone ? (
+        <ol className="space-y-2" aria-label="Stages">
+          {design.stages.map((s) => {
+            const open = s.id === stage?.id;
+            const facts = nodes.find((n) => n.id === s.id)?.facts ?? [];
+            return (
+              <li key={s.id} className="rounded-lg border border-slate-300 dark:border-slate-700">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setSelected(open ? null : s.id)}
+                  className={`w-full rounded-lg px-4 py-3 text-left ${open ? "bg-accent-50 dark:bg-accent-900/40" : "bg-white dark:bg-slate-900"}`}
+                >
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold">{s.name || "Unnamed stage"}</span>
+                    <span
+                      className={`shrink-0 text-sm font-semibold ${wrong.has(s.id) ? "text-red-700 dark:text-red-400" : "text-accent-700 dark:text-accent-500"}`}
+                    >
+                      {open ? "Close" : wrong.has(s.id) ? "Fix" : "Change"}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
+                    {facts.join(", ")}
+                  </span>
+                </button>
+                {open && editor}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <StageFlow
+          design={design}
+          teams={teams}
+          selected={stage?.id ?? null}
+          wrong={wrong}
+          onSelect={setSelected}
+        />
+      )}
 
       {fitted && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900">
@@ -120,62 +213,7 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
 
       {problems.length === 0 && <StageStory design={design} teams={teams} />}
 
-      {stage && (
-        <section
-          aria-label={`Settings of ${stage.name}`}
-          className="rounded-lg border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold">
-              {stage.name || "Unnamed stage"}
-              <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
-                stage {index + 1} of {design.stages.length}
-              </span>
-            </h3>
-            <div className="flex flex-wrap gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={index === 0}
-                onClick={() => onChange(moveStage(design, stage.id, -1))}
-              >
-                Move earlier
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={index === design.stages.length - 1}
-                onClick={() => onChange(moveStage(design, stage.id, 1))}
-              >
-                Move later
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={design.stages.length === 1}
-                onClick={() => {
-                  onChange(removeStage(design, stage.id));
-                  setSelected(null);
-                }}
-              >
-                Remove stage
-              </Button>
-            </div>
-          </div>
-          <StageEditor
-            key={stage.id}
-            design={design}
-            stage={stage}
-            teams={teams}
-            onChange={(next) =>
-              onChange({
-                ...design,
-                stages: design.stages.map((s) => (s.id === next.id ? next : s)),
-              })
-            }
-          />
-        </section>
-      )}
+      {!phone && editor}
 
       {design.stages.length < MAX_STAGES && (
         <section aria-labelledby="add-stage">

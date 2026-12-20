@@ -15,7 +15,7 @@ export const DEMO_TOURNAMENTS = [
   {
     slug: "demo-premier-t20",
     label: "League with a second chance",
-    description: "Cricket: 8 teams, two qualifiers, an eliminator and a final",
+    description: "Cricket: 8 teams, net run rate, two qualifiers, an eliminator and a final",
   },
   {
     slug: "demo-shuttle-open",

@@ -2,19 +2,8 @@ import type { PublicView } from "@/lib/public-view";
 import { roundsOf, specOf, stageTitle, type MatchInfo } from "@/lib/view-model";
 import { MatchCard } from "./match-card";
 
-/**
- * Matches grouped by stage and round, optionally only those of one team. Headings never skip a
- * level.
- */
-export function FixturesList({
-  view,
-  index,
-  teamId = "",
-}: {
-  view: PublicView;
-  index: Map<string, MatchInfo>;
-  teamId?: string;
-}) {
+/** Matches grouped by stage and round. Headings never skip a level. */
+export function FixturesList({ view, index }: { view: PublicView; index: Map<string, MatchInfo> }) {
   if (view.stages.length === 0) {
     return (
       <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -23,17 +12,7 @@ export function FixturesList({
     );
   }
   const stages = view.stages
-    .map((stage) => ({
-      stage,
-      rounds: roundsOf(view, stage)
-        .map((round) => ({
-          ...round,
-          matches: round.matches.filter(
-            (m) => teamId === "" || m.homeTeamId === teamId || m.awayTeamId === teamId,
-          ),
-        }))
-        .filter((round) => round.matches.length > 0),
-    }))
+    .map((stage) => ({ stage, rounds: roundsOf(view, stage) }))
     .filter(({ rounds }) => rounds.length > 0);
   const multiStage = view.stages.length > 1;
   return (

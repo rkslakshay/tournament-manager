@@ -321,7 +321,8 @@ export async function setAdjustments(
       if (!adjustments.every((a) => tables.includes(a.stage)))
         throw new ServiceError("VALIDATION", "Choose a league table for the points");
       const points = adjustments.reduce((sum, a) => sum + a.points, 0);
-      return { kind: "POINTS", detail: { points }, results: new Map() };
+      const reason = adjustments.map((a) => a.reason).join("; ");
+      return { kind: "POINTS", detail: { points, reason }, results: new Map() };
     },
   });
 }
@@ -730,7 +731,7 @@ function enforceEditPolicy(
   if (!confirmed) {
     throw new ServiceError(
       "CONFIRMATION_REQUIRED",
-      `This edit resets ${invalidated.length} later result(s). Confirm to continue.`,
+      `This edit resets later results (${invalidated.length}). Confirm to continue.`,
       details,
     );
   }

@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import type { Design, Entry, StageKind, StageSpec, Zone } from "@/engine/design";
 import type { DrawMethod } from "@/engine/draw";
 import { suggestEntry } from "@/lib/design-edit";
 import { STAGE_KIND_HELP, STAGE_KIND_LABELS } from "@/lib/design-schema";
-import { Checkbox, MatchRuleField, NumberField } from "./fields";
+import { Checkbox, MatchRuleField, NumberField, SwissEndingFields } from "./fields";
 
 interface Props {
   design: Design;
@@ -23,6 +24,14 @@ const DRAWS: Record<DrawMethod, string> = {
   REGIONAL: "With teams from their own region",
 };
 
+/** Settings that mean something with several groups only. */
+const ONE_TABLE = {
+  groupNames: undefined,
+  crossLegs: undefined,
+  overallTable: undefined,
+  separateWinners: undefined,
+} satisfies Partial<StageSpec>;
+
 /** Every setting of one stage, in the order an organizer decides them. */
 export function StageEditor({ design, stage, teams, onChange }: Props) {
   // Stages played before this one, which it can take teams from.
@@ -33,6 +42,8 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
   const set = (fields: Partial<StageSpec>) => onChange({ ...stage, ...fields });
   const league = stage.kind === "LEAGUE";
   const knockout = stage.kind === "KNOCKOUT";
+  const groups = league && stage.groups > 1;
+  const lastStage = design.stages.at(-1)?.id === stage.id;
   // One table has nothing to draw. A draw chosen before the groups were removed stays changeable.
   const oneTable = league && stage.groups === 1 && stage.draw === "SEEDED";
   const drawn =
@@ -44,8 +55,9 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
       // Settings the new kind cannot have.
       ...(kind !== "KNOCKOUT" && { survivors: 1, finalTie: undefined }),
       ...(kind !== "KNOCKOUT" && stage.tie.type === "TWO_LEGS" && { tie: { type: "SINGLE" } }),
-      ...(kind !== "LEAGUE" && { groups: 1, legs: 1, carryOver: "NONE", zones: [] }),
-      ...(kind !== "LEAGUE" && stage.draw === "REGIONAL" && { draw: "SEEDED" }),
+      ...(kind !== "LEAGUE" && { ...ONE_TABLE, groups: 1, legs: 1, carryOver: "NONE", zones: [] }),
+      ...(kind !== "LEAGUE" && /REGIONAL|BLOCKS/.test(stage.draw) && { draw: "SEEDED" }),
+      ...(kind !== "SWISS" && { ending: undefined }),
     });
   }
 
@@ -93,7 +105,7 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                 value={stage.groups}
                 min={1}
                 max={32}
-                onChange={(groups) => set({ groups })}
+                onChange={(groups) => set({ groups, ...(groups === 1 && ONE_TABLE) })}
               />
               <Field label="Everyone in a group meets">
                 {(id) => (
@@ -109,16 +121,43 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                   </Select>
                 )}
               </Field>
+              {groups && (
+                <>
+                  <Field label="Teams of different groups meet">
+                    {(id) => (
+                      <Select
+                        id={id}
+                        value={stage.crossLegs ?? 0}
+                        onChange={(e) => set({ crossLegs: Number(e.target.value) || undefined })}
+                      >
+                        <option value={0}>never</option>
+                        <option value={1}>once</option>
+                        <option value={2}>twice, home and away</option>
+                      </Select>
+                    )}
+                  </Field>
+                  <GroupNames
+                    names={stage.groupNames ?? []}
+                    onChange={(names) => set({ groupNames: names.length > 0 ? names : undefined })}
+                  />
+                </>
+              )}
             </>
           )}
           {stage.kind === "SWISS" && (
-            <NumberField
-              label="Rounds"
-              hint="In each round, teams on similar scores meet."
-              value={stage.rounds}
-              min={1}
-              max={30}
-              onChange={(rounds) => set({ rounds })}
+            <SwissEndingFields
+              value={stage.ending}
+              onChange={(ending) => set({ ending })}
+              rounds={
+                <NumberField
+                  label="Rounds"
+                  hint="In each round, teams on similar scores meet."
+                  value={stage.rounds}
+                  min={1}
+                  max={30}
+                  onChange={(rounds) => set({ rounds })}
+                />
+              }
             />
           )}
           {knockout && (
@@ -180,7 +219,7 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                   onChange={(e) => set({ draw: e.target.value as DrawMethod })}
                 >
                   {(Object.keys(DRAWS) as DrawMethod[])
-                    .filter((draw) => league || draw !== "REGIONAL")
+                    .filter((draw) => league || (draw !== "REGIONAL" && draw !== "BLOCKS"))
                     .map((draw) => (
                       <option key={draw} value={draw}>
                         {DRAWS[draw]}
@@ -242,11 +281,53 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                 )}
               </Field>
             )}
+            {groups && (
+              <div className="space-y-2">
+                <Checkbox
+                  label="Also show one table with the teams of all groups"
+                  checked={stage.overallTable ?? false}
+                  onChange={(on) => set({ overallTable: on || undefined })}
+                />
+                {lastStage && (
+                  <Checkbox
+                    label="Every group has a winner of its own, as divisions do"
+                    checked={stage.separateWinners ?? false}
+                    onChange={(on) => set({ separateWinners: on || undefined })}
+                  />
+                )}
+              </div>
+            )}
             <Zones zones={stage.zones} onChange={(zones) => set({ zones })} />
           </div>
         </fieldset>
       )}
     </div>
+  );
+}
+
+/** Names for the groups, in order, with commas between them. */
+function GroupNames({ names, onChange }: { names: string[]; onChange: (names: string[]) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const read = (text: string) => {
+    const list = text.split(",").map((n) => n.trim().slice(0, 30));
+    while (list.at(-1) === "") list.pop();
+    return list.slice(0, 32);
+  };
+  return (
+    <Field label="Names of the groups" hint="For example: East, West. Empty means A, B, C.">
+      {(id, describedBy) => (
+        <TextInput
+          id={id}
+          aria-describedby={describedBy}
+          value={draft ?? names.join(", ")}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            onChange(read(e.target.value));
+          }}
+          onBlur={() => setDraft(null)}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -329,6 +410,15 @@ function Entries({
                   </Button>
                 )}
               </div>
+              {entry.from === "BEST" && (
+                <div className="sm:col-span-full">
+                  <Checkbox
+                    label="Lower places count too, so a strong group can send more (wild cards)"
+                    checked={entry.orLower ?? false}
+                    onChange={(on) => replace(i, { ...entry, orLower: on || undefined })}
+                  />
+                </div>
+              )}
             </li>
           );
         })}

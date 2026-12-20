@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import type { TieRule } from "@/engine/tie";
+import type { SwissEnding } from "@/engine/types";
 
 interface NumberProps {
   label: string;
@@ -58,10 +59,12 @@ export function NumberField({
 export function Checkbox({
   label,
   checked,
+  disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
@@ -69,6 +72,7 @@ export function Checkbox({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="size-4 shrink-0 accent-accent-600"
       />
@@ -97,6 +101,63 @@ const RULES: ReadonlyArray<{ id: string; label: string; rule: TieRule }> = [
 
 const ruleId = (rule: TieRule) =>
   RULES.find((r) => JSON.stringify(r.rule) === JSON.stringify(rule))?.id ?? "SINGLE";
+
+/** When a Swiss stage is over. `rounds` is the field for their number, shown where it matters. */
+export function SwissEndingFields({
+  value,
+  rounds,
+  onChange,
+}: {
+  value: SwissEnding | null | undefined;
+  rounds: ReactNode;
+  onChange: (ending: SwissEnding | undefined) => void;
+}) {
+  return (
+    <>
+      <Field label="It ends">
+        {(id) => (
+          <Select
+            id={id}
+            value={value?.type ?? "ROUNDS"}
+            onChange={(e) =>
+              onChange(
+                e.target.value === "RECORD"
+                  ? { type: "RECORD", wins: 3, losses: 3 }
+                  : e.target.value === "CLEAR_LEADER"
+                    ? { type: "CLEAR_LEADER" }
+                    : undefined,
+              )
+            }
+          >
+            <option value="ROUNDS">after a number of rounds</option>
+            <option value="RECORD">for each team after some wins or losses</option>
+            <option value="CLEAR_LEADER">early, if nobody can catch the leader</option>
+          </Select>
+        )}
+      </Field>
+      {value?.type === "RECORD" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <NumberField
+            label="Wins to go through"
+            value={value.wins}
+            min={1}
+            max={10}
+            onChange={(wins) => onChange({ ...value, wins })}
+          />
+          <NumberField
+            label="Losses to go out"
+            value={value.losses}
+            min={1}
+            max={10}
+            onChange={(losses) => onChange({ ...value, losses })}
+          />
+        </div>
+      ) : (
+        rounds
+      )}
+    </>
+  );
+}
 
 /** How a match is decided. */
 export function MatchRuleField({

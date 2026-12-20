@@ -103,7 +103,7 @@ export function StageFlow({ design, teams, selected = null, wrong, onSelect }: P
                     aria-hidden
                     className={`h-2 w-2 shrink-0 rounded-[2px] ${MARKS[row.tone]}`}
                   />
-                  <span className="w-14 shrink-0 tabular-nums text-slate-600 dark:text-slate-300">
+                  <span className="w-12 shrink-0 tabular-nums text-slate-600 dark:text-slate-300">
                     {row.places}
                   </span>
                   <span className={`truncate ${row.tone === "OUT" ? "" : "font-semibold"}`}>

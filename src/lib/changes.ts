@@ -98,6 +98,8 @@ export const changeDetailSchema = z.object({
   after: resultRecord.optional(),
   /** For POINTS: the sum of all adjustments of the team afterwards. */
   points: z.number().optional(),
+  /** For POINTS: the reasons given, joined. */
+  reason: z.string().optional(),
   /** For WITHDRAWN: whether its results were struck out of the tables. */
   voided: z.boolean().optional(),
   /** Later results that were cleared because other teams play those matches now. */

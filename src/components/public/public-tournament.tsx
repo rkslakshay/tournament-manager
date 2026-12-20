@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useLiveView, type LiveMode } from "@/components/use-live-view";
 import type { PublicView } from "@/lib/public-view";
+import { KickOffTime } from "@/components/kick-off-time";
 import { Select } from "@/components/ui/field";
+import { groupTitle } from "@/engine/design";
+import { teamStory } from "@/lib/team-story";
 import {
   indexMatches,
   placesOf,
@@ -22,26 +25,63 @@ import { FormatTab } from "./format-tab";
 import { FixturesList } from "./fixtures-list";
 import { MatchCard } from "./match-card";
 import { StandingsTable } from "./standings-table";
+import { TeamPanel } from "./team-panel";
+
+const teamKey = (slug: string) => `podium:team:${slug}`;
 
 /** The public, read-only tournament page. */
-export function PublicTournament({ initialView }: { initialView: PublicView }) {
+export function PublicTournament({
+  initialView,
+  initialTeam = "",
+}: {
+  initialView: PublicView;
+  /** From a link to one team. */
+  initialTeam?: string;
+}) {
   const { view, mode } = useLiveView(initialView);
   const index = useMemo(() => indexMatches(view), [view]);
   const name = teamNamer(view);
   const withdrawn = new Set(view.teams.filter((t) => t.withdrawn).map((t) => t.id));
   const leagueStages = view.stages.filter((s) => s.standings !== null);
 
-  /** Fixtures filter: one team's matches, or all of them when empty. */
-  const [teamId, setTeamId] = useState("");
+  const { rules, slug } = view.tournament;
+  const [picked, setPicked] = useState<string | null>(initialTeam ? "fixtures" : null);
 
+  /** The team a viewer follows; its matches replace the list of all of them. */
+  const [teamId, setTeamId] = useState(initialTeam);
+  useEffect(() => {
+    // Remembered from an earlier visit, unless the link names a team.
+    if (!initialTeam) setTeamId(localStorage.getItem(teamKey(slug)) ?? "");
+  }, [initialTeam, slug]);
+  const team = view.teams.find((t) => t.id === teamId);
+
+  function follow(id: string) {
+    setTeamId(id);
+    setPicked("fixtures");
+    if (id) localStorage.setItem(teamKey(slug), id);
+    else localStorage.removeItem(teamKey(slug));
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("team", id);
+    else url.searchParams.delete("team");
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  const tableProps = {
+    teamName: (id: string) => name(id),
+    withdrawn,
+    draws: rules.allowDraws,
+    runRate: rules.overs !== null && rules.tiebreakers.includes("netRunRate"),
+    bonus: rules.bonus !== null,
+    onTeam: follow,
+  };
   const tabs: TabItem[] = [];
   if (leagueStages.length > 0) {
     tabs.push({
       id: "standings",
       label: "Standings",
       content: (
-        <div className="space-y-4">
-          <div className="flex justify-end">
+        <div className="flex flex-col gap-4">
+          <div className="flex justify-end max-sm:order-last">
             <DownloadCsv
               label="Download standings (CSV)"
               filename={`${view.tournament.slug}-standings.csv`}
@@ -52,14 +92,24 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
             {leagueStages.map((stage) => (
               <StandingsTable
                 key={stage.id}
+                {...tableProps}
                 title={stageTitle(stage, specOf(view, stage))}
                 rows={stage.standings ?? []}
-                teamName={(id) => name(id)}
-                withdrawn={withdrawn}
                 places={placesOf(view, stage)}
-                draws={view.tournament.rules.allowDraws}
+                notes={tableNotes(view, stage)}
               />
             ))}
+            {leagueStages.map(
+              (stage) =>
+                stage.overall && (
+                  <StandingsTable
+                    key={`${stage.id}-overall`}
+                    {...tableProps}
+                    title={`${specOf(view, stage)?.name}, all groups together`}
+                    rows={stage.overall}
+                  />
+                ),
+            )}
           </div>
         </div>
       ),
@@ -71,9 +121,13 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
     content: (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-sm font-medium">
+          <label className="flex items-center gap-2 text-sm font-medium max-sm:w-full">
             Show
-            <Select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="w-48">
+            <Select
+              value={team?.id ?? ""}
+              onChange={(e) => follow(e.target.value)}
+              className="min-w-0 sm:w-48"
+            >
               <option value="">All teams</option>
               {[...view.teams]
                 .sort((a, b) => a.name.localeCompare(b.name))
@@ -90,7 +144,11 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
             build={() => fixturesCsv(view)}
           />
         </div>
-        <FixturesList view={view} index={index} teamId={teamId} />
+        {team ? (
+          <TeamPanel view={view} index={index} teamId={team.id} />
+        ) : (
+          <FixturesList view={view} index={index} />
+        )}
       </div>
     ),
   });
@@ -119,7 +177,6 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
   }
   tabs.push({ id: "format", label: "Format", content: <FormatTab view={view} /> });
   // Follow the best default (which changes when the tournament starts) until the viewer picks a tab.
-  const [picked, setPicked] = useState<string | null>(null);
   const active =
     picked ??
     (leagueStages.length > 0 ? "standings" : knockoutStages.length > 0 ? "bracket" : "fixtures");
@@ -136,9 +193,24 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
             Champion: {name(view.championTeamId)}
           </p>
         )}
+        {view.groupWinners.length > 0 && (
+          <ul className="font-display mt-6 space-y-1 border-l-4 border-gold-500 pl-4 text-xl font-bold text-gold-100">
+            {view.groupWinners.map(({ stageId, teamId }) => {
+              const stage = view.stages.find((s) => s.id === stageId);
+              return (
+                <li key={stageId}>
+                  {stage && groupTitle(specOf(view, stage), stage.groupLabel ?? "")}: {name(teamId)}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </TournamentHeader>
       <div className="mx-auto max-w-6xl px-4 pb-12">
         <LiveNow view={view} index={index} />
+        {team && active !== "fixtures" && (
+          <YourTeam view={view} teamId={team.id} onOpen={() => setPicked("fixtures")} />
+        )}
 
         <div className="mt-6">
           {view.stages.length === 0 ? (
@@ -149,6 +221,68 @@ export function PublicTournament({ initialView }: { initialView: PublicView }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Deductions with their reasons, and teams whose matches a table leaves out. */
+function tableNotes(view: PublicView, stage: PublicView["stages"][number]): string[] {
+  const rows = new Set(stage.standings?.map((r) => r.teamId));
+  return view.teams
+    .filter((t) => rows.has(t.id))
+    .flatMap((t) => [
+      ...t.adjustments
+        .filter((a) => a.stage === null || a.stage === stage.specId)
+        .map(
+          (a) =>
+            `${t.name}: ${Math.abs(a.points)} ${Math.abs(a.points) === 1 ? "point" : "points"} ${a.points > 0 ? "added" : "taken away"}. ${a.reason}`,
+        ),
+      ...(t.voided && stage.type !== "SWISS"
+        ? [`${t.name} left the tournament. Its matches do not count in this table.`]
+        : []),
+    ]);
+}
+
+/** The next match of the team this viewer follows, on every tab but its own. */
+function YourTeam({
+  view,
+  teamId,
+  onOpen,
+}: {
+  view: PublicView;
+  teamId: string;
+  onOpen: () => void;
+}) {
+  const name = teamNamer(view);
+  const { next } = teamStory(view, teamId);
+  const opponent = next?.homeTeamId === teamId ? next.awayTeamId : (next?.homeTeamId ?? null);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="mt-6 flex w-full items-center justify-between gap-4 rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-sm hover:border-accent-600 dark:border-slate-700 dark:bg-slate-900"
+    >
+      <span>
+        <span className="block font-semibold">{name(teamId)}</span>
+        <span className="block text-slate-600 dark:text-slate-300">
+          {next === null ? (
+            "No more matches for now"
+          ) : (
+            <>
+              {next.status === "LIVE" ? "Playing now" : "Next"} against{" "}
+              {opponent ? name(opponent) : "a team still to be decided"}
+              {next.status !== "LIVE" && next.scheduledAt && (
+                <>
+                  , <KickOffTime iso={next.scheduledAt} />
+                </>
+              )}
+            </>
+          )}
+        </span>
+      </span>
+      <span className="shrink-0 font-semibold text-accent-700 dark:text-accent-500">
+        All matches
+      </span>
+    </button>
   );
 }
 

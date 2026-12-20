@@ -97,7 +97,7 @@ npx prisma generate --schema prisma/postgres/schema.prisma
 npx tsx prisma/seed.ts
 ```
 
-It prints nothing while working. Expect **up to 5 minutes**; leave it alone. It then prints four
+It prints nothing while working. Expect **up to 5 minutes**; leave it alone. It then prints six
 demos with private admin links: do not share those.
 
 Switch your computer back to local development, then **close this PowerShell window** so it
@@ -107,7 +107,7 @@ forgets the production address:
 npx prisma generate
 ```
 
-Re-running the seed replaces only the four `demo-…` tournaments. Never run `prisma migrate reset`
+Re-running the seed replaces only the six `demo-…` tournaments. Never run `prisma migrate reset`
 or `prisma migrate dev` against the live database: they can erase it.
 
 ## Step 6. Check the live site

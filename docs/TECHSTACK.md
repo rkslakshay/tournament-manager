@@ -28,7 +28,7 @@
 
 **JSON columns for config.** Formats, rules and custom stages live in a validated JSON `config` field to avoid a table per format.
 
-**One engine, not one program per competition.** Ready-made formats are data for the stage engine.
+**One engine, not one program per competition.** Ready-made formats and real competitions are data for the stage engine.
 
 ## Dependencies policy
 

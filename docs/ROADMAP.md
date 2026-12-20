@@ -152,4 +152,14 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 9.4 Phone layouts for organizers, players and the designer
 - [x] 9.5 Security headers and production review
 - [x] 9.6 New pictures; final verification
-- [ ] 9.7 Next research batch (`research/queue.json`)
+- [x] 9.7 Next research batch (`research/queue.json`)
+
+## Phase 10: Official logo and real competitions
+
+- [x] 10.1 The official logo on every page, icon and link preview
+- [x] 10.2 Rule sources with dates; what only unofficial pages say
+- [x] 10.3 53 real competitions as formats, with gaps and differences
+- [x] 10.4 Library, competition pages, import, changes, own templates
+- [x] 10.5 Browser tests, pictures, documents
+- [ ] 10.6 Confirm the 31 partly verified formats with official sources
+- [ ] 10.7 Tables in which some teams meet twice and others once

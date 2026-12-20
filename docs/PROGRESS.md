@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-12-21: Phase 10, official logo and real competitions
+
+- **Logo:** the owner's own artwork on every page, icon and link preview. `scripts/brand-assets.mjs` cuts all files out of `public/brand/podium-original.webp`, a byte-identical copy of the upload. There is no SVG: the artwork is a picture with shading, and tracing it would change it.
+- **Real competitions:** 53 formats in `src/lib/competitions/`, 22 verified in full and 31 in part. Each carries its sources, season, date read, what is missing and what Podium does differently. Search, filters, a page per competition, "Use this format", changes compared with the original, own templates.
+- **Server:** a tournament remembers which competition it is based on (in its JSON settings, so there is no migration). The name and season come from the catalogue, never from the request.
+- **Research:** 62 entries verified (48 before): 38 from regulations, 24 from organizers. 8 more rest on secondary sources and are not counted. [RESEARCH_CATALOGUE.md](RESEARCH_CATALOGUE.md).
+- **Correction:** the message of the commit that added the formats says 48 competitions. The number is 53.
+- New dependency: `sharp` (development only), cuts and resizes the logo; nothing already installed can read WebP and write PNG.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). **Pictures:** [VISUAL_CHANGELOG.md](VISUAL_CHANGELOG.md). Not pushed, not deployed.
+
 ## 2026-12-20: Phase 9, release quality
 
 - **Engine:** overs and net run rate, bonus points, deductions, divisions and tables across groups, Swiss endings by wins and losses, results left out after a withdrawal, history of changes with their effects. All of it is optional per tournament.

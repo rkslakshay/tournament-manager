@@ -31,6 +31,26 @@ Loading them again resets the demos and replaces their admin links.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
 
+## Phase 10: logo and real competitions (2026-12-21)
+
+| Screen                 | What to look at                                   | Picture                                                                                                        |
+| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Landing page           | The complete official logo                        | [desktop](screenshots/home.png), [phone](screenshots/home-mobile.png), [whole page](screenshots/home-full.png) |
+| Top of every page      | Horizontal logo                                   | [header](screenshots/logo-navbar.png)                                                                          |
+| Icons                  | Compact logo at 16, 32, 48 and 128 pixels         | [sizes](screenshots/logo-compact.png)                                                                          |
+| Create                 | Four ways to start                                | [desktop](screenshots/start.png), [phone](screenshots/start-mobile.png)                                        |
+| Library                | Suggestions, then all competitions by sport       | [desktop](screenshots/competitions.png), [phone](screenshots/competitions-mobile.png)                          |
+| Search and filters     | "cup", region World                               | [desktop](screenshots/competitions-filtered.png), [phone](screenshots/competitions-filtered-mobile.png)        |
+| A verified competition | Stages, rules, differences, sources               | [desktop](screenshots/competition.png), [phone](screenshots/competition-mobile.png)                            |
+| A partly verified one  | What is not confirmed, and what Podium filled in  | [desktop](screenshots/competition-partial.png), [phone](screenshots/competition-partial-mobile.png)            |
+| Import, step 1         | Where the format comes from                       | [desktop](screenshots/import-basics.png), [phone](screenshots/import-basics-mobile.png)                        |
+| Import, step 2         | Everything can be changed, and changes are listed | [desktop](screenshots/import-designer.png), [phone](screenshots/import-designer-mobile.png)                    |
+| Import, step 3         | The whole format before anything is created       | [desktop](screenshots/import-review.png), [phone](screenshots/import-review-mobile.png)                        |
+| The tournament         | Table with the imported points and net run rate   | [desktop](screenshots/imported-tournament.png), [phone](screenshots/imported-tournament-mobile.png)            |
+| Its format             | "Based on", with the changes                      | [desktop](screenshots/imported-format.png), [phone](screenshots/imported-format-mobile.png)                    |
+
+Try it: **Create tournament**, **Choose a real-world league or competition**, search "hundred", **Use this format**.
+
 ## Phase 9: release quality (2026-12-20)
 
 | Screen          | Before                      | Now                                            | Picture                                                                                   |

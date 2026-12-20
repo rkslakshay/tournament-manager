@@ -20,6 +20,9 @@ then a best-of-three knockout).
   elimination. Any finishing place can lead to any later stage, and the best third-placed teams can
   go through. Fifteen ready-made shapes to start from, a diagram that shows who goes where, and
   problems explained in plain words before you start.
+- **Real competitions to start from.** 53 formats, from the Premier League and the T20 World Cup to
+  Wimbledon, with sources, season and what could not be confirmed. 22 are verified in full, 31 in part.
+  Change anything, see how it differs from the original, and save it as your own template.
 - **16 sports.** Choosing one fills in its common rules: points, sets or legs, tie-breakers,
   walkover score. Everything can be changed. Any other sport works too.
 - **Matches as they are really played.** One score, best of 3 to 9 with the score of every set, or
@@ -50,6 +53,10 @@ What the engine cannot do is listed in [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGIN
 ## Screenshots
 
 ![Landing page](docs/screenshots/home.png)
+
+| Starting from a real competition                          | Before it is created                                 |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| ![Competition library](docs/screenshots/competitions.png) | ![Import review](docs/screenshots/import-review.png) |
 
 | Building a format                          | The format, as everybody sees it               |
 | ------------------------------------------ | ---------------------------------------------- |
@@ -150,14 +157,14 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 576 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 666 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **576 unit and integration tests, 212 server tests on PostgreSQL 17 and
-45 browser runs passing; engine coverage 99.9% of lines and 96.9% of branches**. Details and dates:
+Measured on the final code: **666 unit and integration tests, 218 server tests on PostgreSQL 17 and
+59 browser runs passing; engine coverage 99.9% of lines and 96.9% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -245,6 +252,8 @@ Plain statements, so nobody overclaims:
 - **Not every rule in sport fits.** Rain targets, replays, team ties and others are listed in
   [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGINE.md#not-supported). Sport defaults are common conventions,
   not any federation's rule book.
+- **Real competitions are copies of a season's format**, read by Claude on the date shown, not by an
+  official. Formats change; compare them with the current rules. Podium is not connected with any of them.
 - **Swiss pairing is Monrad-style** (neighbours in the ranking), not the FIDE Dutch system;
   colours are balanced only by home-game count. The shoot-out score itself is not stored, only
   its winner.

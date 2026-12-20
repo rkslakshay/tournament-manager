@@ -60,6 +60,22 @@ baseball. They are common conventions that fill in the form, **not the rules of 
 them with your own rule book, above all the tie-breakers. For what real rule books say, see the
 [research catalogue](RESEARCH_CATALOGUE.md).
 
+## Real competitions
+
+`src/lib/competitions/` holds 53 real formats as data. The engine does not know them.
+
+1. A profile states its stages, points and tie-breakers, the number of teams it can be refitted to, and facts with
+   their state: confirmed, unofficial, missing or not applicable. Sources and dates come from `research/official.json`.
+2. `competitionForm` turns a profile into the same form the designer edits. From there on an import is an ordinary
+   tournament: same validation, fixtures, tables and progression.
+3. `refitCompetition` fits the stages to another number of teams while they are still the original ones. Stages
+   changed by hand are left alone, and the usual checks say what no longer fits.
+4. `customChanges` lists how a tournament differs from the original.
+
+Rules the engine lacks are written down per competition and shown before creation. The most frequent ones:
+teams of one table that meet some opponents twice and others once (IPL, NBA, NFL and others); drawing lots;
+tries, cards or wickets as a tie-breaker. Carried-over results work only between teams of the same earlier group.
+
 ## Not supported
 
 Found while reading real rules and auditing the engine.

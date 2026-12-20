@@ -49,7 +49,7 @@ try {
 
   // 1. Create the tournament.
   await viewer.goto(`${base}/`);
-  await organizer.goto(`${base}/new`);
+  await organizer.goto(`${base}/new?start=scratch`);
   await organizer.getByLabel("Tournament name").fill("Friday Five-a-side Cup");
   await organizer.getByLabel("Sport").fill("Football");
   await frame(organizer, viewer);

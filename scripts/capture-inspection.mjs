@@ -39,7 +39,7 @@ async function journey(browser, base, brokenBase, device) {
   // Create
   await page.goto(base, { waitUntil: "networkidle" });
   await shot("01-home", { fullPage: true });
-  await page.goto(`${base}/new`);
+  await page.goto(`${base}/new?start=scratch`);
   await page.getByLabel("Tournament name").fill("Sunday Cup");
   await page.getByLabel("Sport").fill("Football");
   await shot("02-create-basics");
@@ -150,7 +150,7 @@ async function journey(browser, base, brokenBase, device) {
   await publicShot("20-your-tournaments");
 
   // The designer
-  await viewer.goto(`${base}/new`);
+  await viewer.goto(`${base}/new?start=scratch`);
   await viewer.getByLabel("Tournament name").fill("Sunday Cup");
   await viewer.getByLabel("Sport").fill("Football");
   await viewer.getByRole("button", { name: "Next", exact: true }).click();

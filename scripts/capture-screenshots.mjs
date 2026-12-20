@@ -37,6 +37,42 @@ async function createDoubleElimination(base) {
   return slug;
 }
 
+/** The Hundred, imported in the browser as an organizer would, with 20 of its matches played. */
+async function importTheHundred(browser, base) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${base}/new?competition=the-hundred`);
+  await page.getByLabel("Tournament name").fill("Riverside Hundred");
+  const button = (name) => page.getByRole("button", { name, exact: true }).click();
+  await button("Next");
+  await page.getByText("Points and tiebreakers").click();
+  await page.getByLabel("Draw", { exact: true }).fill("1");
+  await button("Next");
+  await page.getByText("Custom modifications").waitFor();
+  await button("Create tournament");
+  const admin = new URL(await page.getByLabel("Admin link").inputValue());
+  await context.close();
+  const slug = admin.pathname.split("/")[2];
+  const token = decodeURIComponent(admin.hash.slice("#token=".length));
+  const names = ["Riverside", "Hilltop", "Old Mill", "Harbour", "Station", "Orchard", "Castle"];
+  await api(base, `/api/t/${slug}/teams`, { body: { names: [...names, "Meadow"] }, token });
+  const view = await api(base, `/api/t/${slug}/start`, { token });
+  for (const [i, m] of view.stages[0].matches.slice(0, 20).entries()) {
+    const [home, away] = i % 3 === 0 ? [128 - i, 141 + i] : [152 - i, 119 + i];
+    const batted = { balls: 100, allOut: false };
+    await api(base, `/api/t/${slug}/matches/${m.id}/result`, {
+      method: "PUT",
+      body: {
+        homeScore: home,
+        awayScore: away,
+        innings: { quota: 100, home: batted, away: batted },
+      },
+      token,
+    });
+  }
+  return { slug, adminUrl: admin.href };
+}
+
 async function shoot(
   browser,
   name,
@@ -55,6 +91,27 @@ async function shoot(
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
   await context.close();
   console.log(`  ${OUT}/${name}.png`);
+}
+
+/** The top of a page, and the compact logo at the sizes browsers use it in. */
+async function shootLogo(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 400 } });
+  await page.goto(`${base}/competitions`, { waitUntil: "networkidle" });
+  await page.getByRole("banner").screenshot({ path: `${OUT}/logo-navbar.png` });
+  await page.setContent(
+    `<body style="margin:0;display:flex;width:max-content;height:max-content;font:14px sans-serif">${[
+      "#f6f7f5",
+      "#0b1526",
+    ]
+      .map(
+        (color, i) =>
+          `<div style="display:flex;gap:28px;align-items:end;padding:28px;background:${color};color:${i ? "#fff" : "#000"}">${[16, 32, 48, 128].map((n) => `<figure style="margin:0"><img src="${base}/brand/icon-${n}.png" width="${n}" height="${n}"><figcaption>${n}</figcaption></figure>`).join("")}</div>`,
+      )
+      .join("")}</body>`,
+    { waitUntil: "networkidle" },
+  );
+  await page.locator("body").screenshot({ path: `${OUT}/logo-compact.png` });
+  await page.close();
 }
 
 mkdirSync(OUT, { recursive: true });
@@ -144,7 +201,7 @@ try {
     fullPage: false,
   });
   await shoot(browser, "bracket-mobile", `${base}/t/demo-cup`, { device: phone, fullPage: false });
-  await shoot(browser, "create", `${base}/new`, {
+  await shoot(browser, "create", `${base}/new?start=scratch`, {
     act: async (page) => {
       await page.getByLabel("Tournament name").fill("Summer Cup 2027");
       await page.getByLabel("Sport").fill("Football");
@@ -152,6 +209,48 @@ try {
     },
   });
   await shoot(browser, "home-full", `${base}/`);
+
+  // The official logo, and starting from a real competition.
+  await shootLogo(browser, base);
+  const next = (page) => page.getByRole("button", { name: "Next", exact: true }).click();
+  const imported = await importTheHundred(browser, base);
+  const named = async (page) => {
+    await page.getByLabel("Tournament name").fill("Riverside Hundred");
+    await page.getByText("No custom modifications.").waitFor();
+  };
+  const changed = async (page) => {
+    await named(page);
+    await next(page);
+    await page.getByText("Points and tiebreakers").click();
+    await page.getByLabel("Draw", { exact: true }).fill("1");
+    await page.getByText("Points: 4 / 1 / 0 instead of 4 / 2 / 0").waitFor();
+  };
+  const competition = `${base}/new?competition=the-hundred`;
+  const flow = [
+    ["start", `${base}/new`],
+    ["competitions", `${base}/competitions`, { fullPage: false }],
+    ["competitions-filtered", `${base}/competitions?q=cup&region=World`],
+    ["competition", `${base}/competitions/the-hundred`],
+    ["competition-partial", `${base}/competitions/indian-premier-league`],
+    ["import-basics", competition, { act: named }],
+    ["import-designer", competition, { act: changed }],
+    [
+      "import-review",
+      competition,
+      {
+        act: async (page) => {
+          await changed(page);
+          await next(page);
+        },
+      },
+    ],
+    ["imported-tournament", `${base}/t/${imported.slug}`, { tab: "Standings" }],
+    ["imported-format", `${base}/t/${imported.slug}`, { tab: "Format" }],
+  ];
+  for (const [name, url, options] of flow) {
+    await shoot(browser, name, url, options);
+    await shoot(browser, `${name}-mobile`, url, { ...options, device: phone });
+  }
   const openDesigner = async (page) => {
     await page.getByLabel("Tournament name").fill("Monsoon Premier T20");
     await page.getByLabel("Sport").fill("Cricket");

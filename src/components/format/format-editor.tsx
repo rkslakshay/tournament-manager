@@ -244,7 +244,10 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
           {swissOnly
             ? `Level teams are separated by ${SWISS_ORDER[1]}`
             : `The table is ordered by ${[first ?? "seeding", ...next.slice(0, 2)].join(", then ")}`}
-          .{sport.name !== "Other" && ` These are common ${sport.name.toLowerCase()} rules.`}
+          .
+          {sport.name !== "Other" &&
+            !form.basedOn &&
+            ` These are common ${sport.name.toLowerCase()} rules.`}
         </span>
       </summary>
       <div className="mt-5 space-y-6">

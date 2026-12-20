@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loading } from "@/components/logo";
 import { KickOffTime } from "@/components/kick-off-time";
 import { Card } from "@/components/ui/card";
 import { changeTitle, effectLines } from "@/lib/change-text";
@@ -54,9 +55,7 @@ export function HistoryPanel({
             The history could not be loaded. Close it and open it again.
           </p>
         )}
-        {open && !changes && !failed && (
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Loading…</p>
-        )}
+        {open && !changes && !failed && <Loading className="mt-3" />}
         {changes?.length === 0 && (
           <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Nothing yet.</p>
         )}

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { FORMAT_LABELS } from "@/lib/tournament-config";
 import { loadPublicView } from "@/server/load-view";
@@ -24,6 +26,10 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
     : "Run any tournament";
   const status = view ? STATUS_TEXT[view.tournament.status] : "";
 
+  // PNG, because the picture maker cannot read WebP.
+  const file = await readFile(join(process.cwd(), "public/brand/podium-horizontal-small.png"));
+  const logo = `data:image/png;base64,${file.toString("base64")}`;
+
   return new ImageResponse(
     <div
       style={{
@@ -38,15 +44,8 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
         fontFamily: "sans-serif",
       }}
     >
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 32, color: "#94a3b8" }}
-      >
-        <svg width="40" height="42" viewBox="3 3 33 35" fill="none" strokeWidth="5.5">
-          <path stroke="#F6F7F5" d="M6.75 37V6.75H24A8 8 0 0 1 24 22.75H14" />
-          <path stroke="#D9A93A" d="M14 34.25H33" />
-        </svg>
-        Podium
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page */}
+      <img alt="Podium" src={logo} width={379} height={96} />
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ fontSize: 80, fontWeight: 800, lineHeight: 1.05 }}>{name}</div>
         <div style={{ fontSize: 36, color: "#cbd5e1" }}>{subtitle}</div>

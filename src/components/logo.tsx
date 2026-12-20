@@ -1,18 +1,65 @@
-/** The Podium mark: a track lane bending into a P, standing on a gold top step. */
-export function LogoMark({ className }: { className?: string }) {
+import Image from "next/image";
+import { cn } from "@/lib/cn";
+
+// Cut from the official artwork by scripts/brand-assets.mjs. `unoptimized`: the files already
+// have the right size, and the width and height keep their place while they load.
+
+/** The complete official logo. For places with room for it. */
+export function PrimaryLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="3 3 33 35" aria-hidden className={className} fill="none" strokeWidth="5.5">
-      <path stroke="currentColor" d="M6.75 37V6.75H24A8 8 0 0 1 24 22.75H14" />
-      <path stroke="var(--color-gold-500)" d="M14 34.25H33" />
-    </svg>
+    <Image
+      src="/brand/podium-logo.webp"
+      alt="Podium"
+      width={804}
+      height={778}
+      unoptimized
+      priority
+      className={className}
+    />
   );
 }
 
-export function Logo() {
+/** Emblem and name side by side, for the top of every page. */
+export function HorizontalLogo({ className }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <LogoMark className="h-7 w-auto" />
-      <span className="font-display text-xl font-extrabold tracking-tight">Podium</span>
-    </span>
+    <Image
+      src="/brand/podium-horizontal.webp"
+      alt="Podium"
+      width={632}
+      height={160}
+      unoptimized
+      priority
+      className={className}
+    />
+  );
+}
+
+/** The emblem on its navy tile, where the name would be too small to read. */
+export function CompactLogo({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/icon-128.png"
+      alt=""
+      width={128}
+      height={128}
+      unoptimized
+      className={className}
+    />
+  );
+}
+
+/** A panel or page is on its way. */
+export function Loading({ text = "Loading…", className }: { text?: string; className?: string }) {
+  return (
+    <p
+      role="status"
+      className={cn(
+        "flex items-center gap-3 text-sm text-slate-600 motion-safe:animate-pulse dark:text-slate-300",
+        className,
+      )}
+    >
+      <CompactLogo className="size-8" />
+      {text}
+    </p>
   );
 }

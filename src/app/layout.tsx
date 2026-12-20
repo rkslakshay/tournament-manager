@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/logo";
+import { HorizontalLogo } from "@/components/logo";
 import { buttonClass } from "@/components/ui/button";
 import "./globals.css";
 
@@ -34,11 +34,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
           <nav
-            className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"
+            className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2"
             aria-label="Main"
           >
             <Link href="/" aria-label="Podium, home">
-              <Logo />
+              <HorizontalLogo className="h-9 w-auto sm:h-11" />
             </Link>
             <Link href="/new" className={buttonClass()}>
               Create tournament

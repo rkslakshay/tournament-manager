@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CourtLines } from "@/components/court-lines";
 import { FormatMark } from "@/components/format/format-mark";
+import { PrimaryLogo } from "@/components/logo";
 import { MyTournaments } from "@/components/my-tournaments";
 import { StandingsTable } from "@/components/public/standings-table";
 import { ShapeExplorer } from "@/components/shape-explorer";
@@ -73,7 +74,8 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-slate-950 text-white">
         <CourtLines className="text-slate-800" />
         <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 sm:pt-20">
-          <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">
+          <PrimaryLogo className="mb-8 h-36 w-auto sm:h-44 lg:absolute lg:top-14 lg:right-4 lg:mb-0 lg:h-64 xl:h-80" />
+          <h1 className="max-w-3xl text-4xl lg:max-w-2xl xl:max-w-3xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">
             Run a tournament of any shape.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-slate-200">

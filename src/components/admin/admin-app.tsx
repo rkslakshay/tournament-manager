@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { CompactLogo, Loading } from "@/components/logo";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { useLiveView } from "@/components/use-live-view";
@@ -197,7 +198,12 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     <>
       <TournamentHeader
         view={view}
-        note="You are managing this tournament"
+        note={
+          <span className="inline-flex items-center gap-2">
+            <CompactLogo className="size-6" />
+            You are managing this tournament
+          </span>
+        }
         actions={
           <>
             <Link href={`/t/${slug}`} className={buttonClass("inverse")}>
@@ -249,7 +255,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           </nav>
         )}
 
-        {token === undefined ? null : !main ? (
+        {token === undefined ? (
+          <Loading text="Opening your tournament…" className="mt-6" />
+        ) : !main ? (
           <NoToken slug={slug} />
         ) : (
           <div
@@ -281,6 +289,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
 function NoToken({ slug }: { slug: string }) {
   return (
     <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+      <CompactLogo className="float-left mr-4 size-12" />
       <h2 className="font-semibold">Admin link needed</h2>
       <p className="mt-1 text-sm">
         Open the private admin link you received when the tournament was created. Without it you can

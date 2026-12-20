@@ -75,7 +75,7 @@
   "checked": [
    "tie-breaks"
   ],
-  "podium": "No: divisions, conferences and records against parts of the league are not modelled."
+  "podium": "Conferences yes; divisions inside them and records against parts of the league no."
  },
  {
   "name": "Volleyball Nations League",
@@ -144,7 +144,7 @@
    "tie-breaks",
    "withdrawals"
   ],
-  "podium": "Seeding and best of three yes. A withdrawn player's results are not deleted."
+  "podium": "Seeding, best of three and deleting a withdrawn player's results yes."
  },
  {
   "name": "Thomas Cup, Uber Cup",
@@ -281,7 +281,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Close: Podium's Swiss gives every team the same number of rounds instead of stopping at three wins or losses."
+  "podium": "Yes: the Swiss stage ends for a team at three wins or three losses. The published order of pairing by Buchholz is close, not identical."
  },
  {
   "name": "Pro Kabaddi League",
@@ -352,7 +352,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Best-of-seven rounds yes; divisions with wild cards no."
+  "podium": "Best-of-seven rounds, divisions and wild cards yes; the uneven calendar no."
  },
  {
   "name": "NFL",
@@ -373,7 +373,7 @@
   "checked": [
    "tie-breaks"
   ],
-  "podium": "No: divisions and strength of schedule are not modelled."
+  "podium": "Divisions and wild cards yes; strength of schedule and the uneven calendar no."
  },
  {
   "name": "Formula 1",
@@ -422,7 +422,7 @@
    "tie-breaks",
    "withdrawals"
   ],
-  "podium": "Shape yes, tested. Net run rate, matches without a result, places fixed in advance and a shared title no."
+  "podium": "Yes, tested: net run rate with all-out innings, and matches without a result. Places fixed in advance and a shared title no."
  },
  {
   "name": "FIH Hockey World Cup",
@@ -449,7 +449,7 @@
    "tie-breaks",
    "withdrawals"
   ],
-  "podium": "Close: carrying over the match already played exists, but not choosing which pools are combined, nor play-offs for every place."
+  "podium": "Close: carrying over the match already played and deleting a withdrawn team's results exist, but not choosing which pools are combined, nor play-offs for every place."
  },
  {
   "name": "World Curling Championships",
@@ -673,7 +673,7 @@
    "tie-breaks",
    "withdrawals"
   ],
-  "podium": "Shape yes. Team matches made of several individual matches, and deleting a withdrawn team's results, no."
+  "podium": "Shape and deleting a withdrawn team's results yes. Team matches made of several individual matches no."
  },
  {
   "name": "Rugby World Cup",
@@ -699,7 +699,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Shape yes, tested, with pots and best thirds. Bonus points for tries no."
+  "podium": "Yes, tested, with pots, best thirds and bonus points. The organizer enters the bonus for tries, as Podium does not record tries."
  },
  {
   "name": "AFL finals",
@@ -746,6 +746,515 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Play-offs yes (the template League with a second chance). The uneven calendar and net run rate no."
+  "podium": "Play-offs and net run rate yes (the template League with a second chance). The uneven calendar no."
+ },
+ {
+  "name": "CAF U-23 Africa Cup of Nations",
+  "edition": "2027 (Articles 67 to 69 and 80 to 83)",
+  "sources": [
+   "https://www.cafonline.com/media/zd0dy4ck/regulations-u23-afcon-english-2027.pdf"
+  ],
+  "rules": [
+   "Two groups of four; hosts and holders head a group and the rest are drawn (Art. 67)",
+   "Win 3, draw 1 (Art. 67)",
+   "Two level teams: points and goal difference, then goals, then lots; more than two: a table of the matches between them first (Art. 68)",
+   "The first two of each group meet crosswise in semi-finals, then a match for third place without extra time, and a final (Art. 69)",
+   "A team that leaves during the finals loses its remaining matches 0-3 (Arts. 80 to 83)"
+  ],
+  "sport": "Football",
+  "area": "Africa",
+  "level": "youth, continental",
+  "kind": "groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Yes for the shape and seeding. Walkovers have no set score, and lots are replaced by seeding."
+ },
+ {
+  "name": "World Aquatics Water Polo World Cup",
+  "edition": "2026 (additional rules)",
+  "sources": [
+   "https://resources.fina.org/fina/document/2026/03/05/9d582f99-21d9-4d33-ac92-3d0f45b65f62/20260301_Water-Polo-World-Cup-Rules-and-Regualtions.pdf"
+  ],
+  "rules": [
+   "Division 1: two groups of four, then the top halves meet in one new group and the bottom halves in another, with no points carried over",
+   "Win 3, win on penalties 2, loss on penalties 1, loss 0",
+   "Level: matches between the teams, goal difference, goals, lots",
+   "The finals take the best five of Division 1, two from Division 2 and the host, seeded 1 v 8 and so on"
+  ],
+  "sport": "Water polo",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, groups, knockout, two divisions",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "points"
+  ],
+  "podium": "Each division yes, with the shoot-out points. Bringing teams of two divisions and a host into one final needs a second tournament."
+ },
+ {
+  "name": "WBSC Softball World Cup",
+  "edition": "Rules revised 3 March 2026 (B7, C11)",
+  "sources": [
+   "https://static.wbsc.org/uploads/federations/0/cms/documents/d8c10caa-4912-22e5-d7fd-d97a038aff62.pdf"
+  ],
+  "rules": [
+   "Six teams: one group, the best four into play-offs with a second chance for the first two (B7.1)",
+   "Eight or twelve teams: two groups, then a super round across the groups that carries over the matches already played, a placement round, and matches for gold and bronze (B7.2, B7.3)",
+   "Level: matches between the teams, team quality balance, the same with earned runs, batting average, coin (C11)"
+  ],
+  "sport": "Softball",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, super round, page play-offs",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Shape yes, with results carried over. Team quality balance needs innings batted and fielded, which Podium does not record for softball."
+ },
+ {
+  "name": "Pesta Sukan Sepaktakraw",
+  "edition": "2026",
+  "sources": [
+   "https://www.activesgcircle.gov.sg/hubfs/Sepak%20Takraw%20R%26R%20Pesta%20Sukan%202026.pdf"
+  ],
+  "rules": [
+   "Preliminary groups, then knockout rounds and finals",
+   "One set to 21, two clear points, 25 at most",
+   "Level: the match between the teams, set difference, point difference",
+   "A team not ready after three minutes loses by walkover"
+  ],
+  "sport": "Sepak takraw",
+  "area": "Asia",
+  "level": "amateur, national",
+  "kind": "groups, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Yes, with one set per match."
+ },
+ {
+  "name": "IKF korfball events (general)",
+  "edition": "July 2025 (Article 23)",
+  "sources": [
+   "https://korfball.sport/wp-content/uploads/2025/10/IKF-Competition-Regulations-2025-2026.pdf"
+  ],
+  "rules": [
+   "No draws: a golden goal, then penalties",
+   "Win 3; win after a golden goal or penalties 2, and the loser gets 1",
+   "Two level: the match between them. Three: a table of their matches by points, then goal difference, then goal difference against the team ranked next above or below them, then the half-time scores",
+   "Still level: penalties"
+  ],
+  "sport": "Korfball",
+  "area": "World",
+  "level": "international",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "tie-breaks",
+   "points"
+  ],
+  "podium": "Points and the table between level teams yes. Matches against a named neighbour and half-time scores as tie-breaks no."
+ },
+ {
+  "name": "Asian Beach Volleyball Championships",
+  "edition": "2026 (sections 2 to 6)",
+  "sources": [
+   "https://www.jva.or.jp/wp-content/uploads/2026/06/Official-Regulations-for-2026-Asian-Beach-Volleyball-Championships-June-12.pdf"
+  ],
+  "rules": [
+   "24 teams in six groups of four",
+   "The first two and the best two thirds reach the round of 16; the other four thirds play one round for the last two places",
+   "Order: match points, set ratio, rally point ratio, seeding",
+   "Two teams per federation at most; a vacant place goes to the next in the ranking"
+  ],
+  "sport": "Beach volleyball",
+  "area": "Asia",
+  "level": "international",
+  "kind": "groups, play-in, knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Close: thirds ranked 1 and 2 can go on while the others play in, as separate stages. Ratios yes."
+ },
+ {
+  "name": "Shropshire County Cricket League",
+  "edition": "2026 (rules 5.4, 18, 26 to 28)",
+  "sources": [
+   "https://www.shropshirecricketleague.co.uk/download/94/682/Combined%20Rulebook%202026%20FINAL.pdf"
+  ],
+  "rules": [
+   "Divisions 2 to 8: win 24, or 20 when choosing to bat second, tie 5, all plus bonus points; one bonus point for every two wickets and one each at 100, 125, 150, 175 and 200 runs (18)",
+   "A match not started or abandoned gives both sides 4 or 5 points by format (18)",
+   "Points are taken away for a conceded match: 5, 10, 15 and 20, and the fifth time the team is expelled and its results deleted (5.4)",
+   "Level: wins, ties, matches between the teams, runs per wicket (28.2)",
+   "Two up and two down as a rule (27.1)"
+  ],
+  "sport": "Cricket",
+  "area": "Europe",
+  "level": "amateur, regional",
+  "kind": "league, several divisions, promotion and relegation",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks",
+   "withdrawals",
+   "points"
+  ],
+  "podium": "Divisions, bonus points by hand, deductions, deleted results and matches without a result yes. Runs per wicket as a tie-break, and different points for batting second, no."
+ },
+ {
+  "name": "Cherwell Cricket League",
+  "edition": "2026 (rules 3, 8 and 9)",
+  "sources": [
+   "https://www.cherwellcricketleague.com/downloads/gen_play26.pdf"
+  ],
+  "rules": [
+   "A forfeit costs five points with notice, ten without (3.1)",
+   "A team that fails to play two thirds of its matches is deleted: the points won against it go and the table is made again without it (3.5)",
+   "Level: wins, fewer losses, bonus points, points between the teams, run rate between the teams (8.1)",
+   "At least two teams go up from every division but the first (9.3)"
+  ],
+  "sport": "Cricket",
+  "area": "Europe",
+  "level": "amateur, regional",
+  "kind": "league, several divisions, promotion and relegation",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Deductions and deleted results yes. Fewer losses, bonus points and run rate between the level teams as tie-breaks no."
+ },
+ {
+  "name": "IFF 3v3 World Floorball Championships",
+  "edition": "2024 (articles 5 and 6)",
+  "sources": [
+   "https://www.saalihoki.ee/upload/IFF%20Competition%20Regulations%20-%203v3%20WFC%202024%20(1).pdf"
+  ],
+  "rules": [
+   "At most 24 teams for women and 24 for men, in groups by the ranking; every team plays at least four matches (5.2 to 5.5)",
+   "Win 2, draw 1 (6.1)",
+   "Level: matches between the teams with goal difference, goals in them, then goal difference and goals overall, lots (6.2)",
+   "A missed match is lost 0-5, and matches against that team do not decide between others who are level (6.3)"
+  ],
+  "sport": "Floorball",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, placement play-offs",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "seeding",
+   "tie-breaks",
+   "withdrawals",
+   "points"
+  ],
+  "podium": "Groups, points and tie-breaks yes. Walkovers have no set score; leaving out matches against one team only for level teams no."
+ },
+ {
+  "name": "African Nations Championship (CHAN)",
+  "edition": "2024",
+  "sources": [
+   "https://www.cafonline.com/caf-african-nations-championship/news/key-regulations-explained-for-the-totalenergies-caf-chan-pamoja-2024/"
+  ],
+  "rules": [
+   "19 teams in groups of five, five, five and four; the first two of each go to the quarter-finals",
+   "Win 3, draw 1",
+   "Level teams are separated by the matches between them first, and by fair play before lots"
+  ],
+  "sport": "Football",
+  "area": "Africa",
+  "level": "national teams of home players",
+  "kind": "groups, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Yes, also with unequal groups. Fair play as a tie-break no."
+ },
+ {
+  "name": "Africa Cup of Nations (group ranking)",
+  "edition": "2021 (Articles 74 and 75 as explained by CAF)",
+  "sources": [
+   "https://www.cafonline.com/afcon2025/news/totalenergies-afcon-2021-general-criteria-of-ranking-in-the-groups/"
+  ],
+  "rules": [
+   "Level: the matches between the teams come first, then the whole group",
+   "The best third-placed teams are compared by points, goal difference and goals, then lots"
+  ],
+  "sport": "Football",
+  "area": "Africa",
+  "level": "international",
+  "kind": "groups, best thirds",
+  "read": "organiser page",
+  "checked": [
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Yes, with lots replaced by seeding. The page is about 2021; later editions were not read."
+ },
+ {
+  "name": "World Lacrosse Men's U20 Championship",
+  "edition": "2025",
+  "sources": [
+   "https://worldlacrosse.sport/events/2025-world-lacrosse-mens-u20-championship/format-and-progression/"
+  ],
+  "rules": [
+   "Groups, then one ranking of all teams decides who waits and who plays in",
+   "A win is worth one point; goal difference per match counts up to 12",
+   "A team that left after the draw was counted 1-0 to each opponent and dropped from the combined ranking"
+  ],
+  "sport": "Lacrosse",
+  "area": "World",
+  "level": "youth, international",
+  "kind": "groups, combined ranking, play-in, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks",
+   "withdrawals"
+  ],
+  "podium": "Groups, one ranking across groups and byes yes. A limit on goal difference no."
+ },
+ {
+  "name": "World Lacrosse Box Championships",
+  "edition": "2024",
+  "sources": [
+   "https://worldlacrosse.sport/events/2024-world-lacrosse-box-championships/format-and-progression/"
+  ],
+  "rules": [
+   "Groups, then a ranking across them, a play-in round and a knockout"
+  ],
+  "sport": "Lacrosse",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, play-in, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "advancement"
+  ],
+  "podium": "Shape yes."
+ },
+ {
+  "name": "Basketball Africa League",
+  "edition": "2026",
+  "sources": [
+   "https://bal.nba.com/standings-qualifications",
+   "https://bal.nba.com/news/understanding-the-2026-bal-playoffs-ranking-sand-brackets"
+  ],
+  "rules": [
+   "Twelve teams in two conferences; the best four of each go to the play-offs",
+   "The eight are ranked again as one list, 1 v 8 and so on",
+   "Quarter-finals are two matches with the scores added"
+  ],
+  "sport": "Basketball",
+  "area": "Africa",
+  "level": "professional, continental",
+  "kind": "conferences, two-match ties, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement",
+   "tie-breaks"
+  ],
+  "podium": "Conferences and two-match ties yes. Ranking the eight again by their record across conferences no: seeds go by place, then record."
+ },
+ {
+  "name": "Super Rugby Pacific",
+  "edition": "2027",
+  "sources": [
+   "https://www.rugby.com.au/news/expanded-season-singleelimination-finals-confirmed-for-2027-super-rugby-pacific-season-2026630"
+  ],
+  "rules": [
+   "Ten teams over 17 rounds",
+   "The first two wait in the semi-finals; third meets sixth and fourth meets fifth",
+   "The semi-finals are set again by league place"
+  ],
+  "sport": "Rugby union",
+  "area": "Oceania",
+  "level": "professional",
+  "kind": "league, knockout with byes",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement"
+  ],
+  "podium": "Yes except the calendar, and a choice of opponents by league place after the first round."
+ },
+ {
+  "name": "Netball World Cup",
+  "edition": "2027",
+  "sources": [
+   "https://nwc2027.com/news/how-netball-world-cup-sydney-2027-format-works-cup-plate-and-finals-explained"
+  ],
+  "rules": [
+   "Four groups of four",
+   "The first two of each go to two cup groups and the others to two plate groups, crossed over, with nothing carried over",
+   "64 matches in all, with play-offs for the final places"
+  ],
+  "sport": "Netball",
+  "area": "World",
+  "level": "international",
+  "kind": "groups, cup and plate groups, placement, knockout",
+  "read": "organiser page",
+  "checked": [
+   "format",
+   "seeding",
+   "advancement"
+  ],
+  "podium": "Shape yes with a cup and a plate stage; the exact crossing of groups no."
+ },
+ {
+  "name": "WFDF world ultimate events (general)",
+  "edition": "2021 to 2024 (Appendix, B3 and E)",
+  "sources": [
+   "https://rules.wfdf.sport/wp-content/uploads/2023/03/WFDF-Rules-of-Ultimate-2021-2024-Appendix-v2.pdf"
+  ],
+  "rules": [
+   "Pools are ranked by games won (B3.1)",
+   "Level: games between the teams, fewest forfeits, goal difference between them, goal difference against opponents they share, goals per game, then a disc throw (B3.4)",
+   "Each rule is applied to every level team, and a smaller group that stays level starts again at the first rule (B3.3)",
+   "Pools are filled in snake order; uneven pools give the first seed the smaller one (E3)"
+  ],
+  "sport": "Ultimate",
+  "area": "World",
+  "level": "international",
+  "kind": "rule book",
+  "read": "regulations",
+  "checked": [
+   "seeding",
+   "tie-breaks"
+  ],
+  "podium": "Games between the teams and snake seeding yes. Forfeits and shared opponents as tie-breaks no."
+ },
+ {
+  "name": "All-Ireland National Cup (cricket)",
+  "edition": "2026",
+  "sources": [
+   "https://cricketireland.ie/wp-content/uploads/2026/05/260507-CI-National-Cup-Playing-Conditions-2026.pdf"
+  ],
+  "rules": [
+   "Knockout, drawn anew after each round",
+   "A tie goes to a super over, then a second one, then a bowl-out (16)",
+   "A match stopped by weather is replayed on a set date at the other team's ground"
+  ],
+  "sport": "Cricket",
+  "area": "Europe",
+  "level": "amateur, national",
+  "kind": "knockout",
+  "read": "regulations",
+  "checked": [
+   "format",
+   "tie-breaks"
+  ],
+  "podium": "Knockout and super overs yes, entered as decided by a shoot-out. New draws between rounds no; a replay is entered as the same match."
+ },
+ {
+  "name": "Six Nations",
+  "edition": "2026, from press explanations",
+  "sources": [
+   "https://www.aol.com/six-nations-bonus-points-system-145951174.html",
+   "https://rugbypass.com/six-nations/info-and-faq/rules"
+  ],
+  "rules": [
+   "Win 4, draw 2, one more for four tries and for losing by seven or fewer",
+   "A clean sweep of wins is said to bring extra points; the official rule was not read"
+  ],
+  "sport": "Rugby union",
+  "area": "Europe",
+  "level": "international",
+  "kind": "league with bonus points",
+  "read": "secondary source",
+  "checked": [
+   "points"
+  ],
+  "podium": "Points yes: the close-loss point is worked out, the tries point is entered. Extra points for a clean sweep can be added by hand."
+ },
+ {
+  "name": "Junior Pan American Cup (hockey)",
+  "edition": "2026",
+  "sources": [
+   "https://www.fih.hockey/news/road-to-fih-junior-hockey-world-cup-2027-spotlight-on-junior-pan-american-cup-2026"
+  ],
+  "rules": [
+   "One group in which everybody meets, then matches for the medals; three teams qualify for the world event"
+  ],
+  "sport": "Field hockey",
+  "area": "Americas",
+  "level": "youth, continental",
+  "kind": "one group, medal matches",
+  "read": "secondary source",
+  "checked": [
+   "format"
+  ],
+  "podium": "Yes."
+ },
+ {
+  "name": "North American and Caribbean Men's Handball Championship",
+  "edition": "2026",
+  "sources": [
+   "https://www.ihf.info/media-center/news/history-beckons-bettendorf-usa-hosts-fifth-north-american-and-caribbean-mens"
+  ],
+  "rules": [
+   "Four teams all meet; the first two play the final"
+  ],
+  "sport": "Handball",
+  "area": "North America",
+  "level": "international",
+  "kind": "one group, final",
+  "read": "secondary source",
+  "checked": [
+   "format"
+  ],
+  "podium": "Yes."
+ },
+ {
+  "name": "World Under-24 Ultimate Championships",
+  "edition": "2023",
+  "sources": [
+   "https://ultiworld.com/2023/06/05/announcing-the-2023-under-24-worlds-pools-format/"
+  ],
+  "rules": [
+   "Groups, then stronger \"power\" groups; in the mixed division two power groups of six send four teams each to the quarter-finals"
+  ],
+  "sport": "Ultimate",
+  "area": "World",
+  "level": "youth, international",
+  "kind": "groups, power groups, knockout",
+  "read": "secondary source",
+  "checked": [
+   "format",
+   "advancement"
+  ],
+  "podium": "Shape yes."
  }
 ]

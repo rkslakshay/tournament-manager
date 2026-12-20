@@ -1,13 +1,6 @@
 {
  "next": [
   [
-   "Africa Cup of Nations",
-   "Football",
-   "Africa",
-   "groups, best thirds",
-   "The regulations were not found; CAF's page describes 2019 and links to an old document."
-  ],
-  [
    "AFC Asian Cup and Champions League Elite",
    "Football",
    "Asia",
@@ -68,7 +61,7 @@
    "Rugby union",
    "Europe",
    "league with bonus points",
-   "The address tried no longer exists."
+   "Only press explanations were read (secondary). The official address tried no longer exists."
   ],
   [
    "League of Legends World Championship",
@@ -85,18 +78,39 @@
    "Not tried yet."
   ],
   [
-   "Netball World Cup",
-   "Netball",
-   "World",
-   "groups, groups, knockout",
-   "Not tried yet."
-  ],
-  [
    "J1 League, A-League, CAF Champions League",
    "Football",
    "Asia, Oceania, Africa",
    "league, finals",
    "Not tried yet."
+  ],
+  [
+   "Africa Cup of Nations, current regulations",
+   "Football",
+   "Africa",
+   "groups, best thirds",
+   "Only CAF's explanation of the 2021 ranking was read."
+  ],
+  [
+   "World ultimate championships (WFDF), formats by event",
+   "Ultimate",
+   "World",
+   "groups, power groups, knockout",
+   "The ranking and seeding rules were read; the formats of single events only in press reports."
+  ],
+  [
+   "Roundnet World Championship",
+   "Roundnet",
+   "World",
+   "groups, knockout",
+   "The address found in a search no longer exists."
+  ],
+  [
+   "South American championships (basketball, volleyball, handball)",
+   "Several",
+   "South America",
+   "groups, knockout",
+   "No regulations found yet. South America has one verified row."
   ]
  ]
 }

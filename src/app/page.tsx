@@ -6,6 +6,7 @@ import { MyTournaments } from "@/components/my-tournaments";
 import { StandingsTable } from "@/components/public/standings-table";
 import { ShapeExplorer } from "@/components/shape-explorer";
 import { buttonClass } from "@/components/ui/button";
+import { competitionById, COMPETITIONS } from "@/lib/competitions";
 import { DEMO_TOURNAMENTS } from "@/lib/demo";
 import type { PublicStandingRow } from "@/lib/public-view";
 import { SPORTS, type SportProfile } from "@/lib/sports";
@@ -20,6 +21,10 @@ const FORMAT_USES: ReadonlyArray<[Format, string]> = [
   ["SWISS", "Chess and large fields: a fair ranking in a few rounds."],
   ["CUSTOM", "Anything else, from stages you put together yourself."],
 ];
+
+const REAL = ["premier-league", "icc-t20-world-cup", "wimbledon", "mls"].flatMap(
+  (id) => competitionById(id) ?? [],
+);
 
 const STEPS = [
   {
@@ -139,6 +144,36 @@ export default function HomePage() {
               An example table. Gold marks who goes through, here and everywhere else.
             </figcaption>
           </figure>
+        </section>
+
+        <section
+          aria-labelledby="real"
+          className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[2fr_3fr]"
+        >
+          <div>
+            <h2 id="real" className="font-display text-3xl font-bold tracking-tight">
+              Run it like the real thing
+            </h2>
+            <p className="mt-4 text-slate-600 dark:text-slate-300">
+              Start with the format of a real league or cup: its stages, points and tie-breaks are
+              filled in, with the source of every rule. Then make it yours.
+            </p>
+            <Link href="/competitions" className={buttonClass("primary", "lg", "mt-6")}>
+              Browse {COMPETITIONS.length} competitions
+            </Link>
+          </div>
+          <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {REAL.map((c) => (
+              <li key={c.id}>
+                <Link href={`/competitions/${c.id}`} className="group block py-3.5">
+                  <span className="font-semibold group-hover:underline">{c.name}</span>
+                  <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
+                    {c.summary}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="formats">

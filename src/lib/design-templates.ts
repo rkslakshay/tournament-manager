@@ -449,7 +449,7 @@ export function remake(
   make: (teams: number) => StageSpec[],
   [min, max]: readonly [min: number, max: number],
 ): Design | null {
-  if (teams < min || teams > max) return null;
+  if (!Number.isInteger(teams) || teams < min || teams > max) return null;
   const shape = shapeOf(design);
   const stages = make(teams);
   if (stages.length !== design.stages.length || shapeOf({ ...design, stages }) === shape)

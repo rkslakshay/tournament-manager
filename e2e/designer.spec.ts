@@ -10,7 +10,7 @@ const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
 
 /** Create a badminton tournament with a format built from stages, and open its admin page. */
 async function createCustom(page: Page) {
-  await page.goto("/new");
+  await page.goto("/new?start=scratch");
   await page.getByLabel("Tournament name").fill("Shuttle Cup");
   await page.getByLabel("Sport").fill("Badminton");
   await page.getByLabel("About how many teams or players?").fill("8");
@@ -156,6 +156,7 @@ test("the front page leads into the designer", async ({ page }) => {
   await page.getByLabel("Tournament name").fill("LAN party");
   await page.getByLabel("Sport").fill("Esports");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByRole("radio", { name: /Custom format/ })).toBeChecked();
+  // The shape is chosen already, so the list of ordinary formats is not shown again.
+  await expect(page.getByRole("radio", { name: /Custom format/ })).toHaveCount(0);
   await expect(stages(page)).toContainText("Swiss stage");
 });

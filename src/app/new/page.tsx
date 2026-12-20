@@ -1,16 +1,168 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CreateWizard } from "@/components/create-wizard";
+import { OwnTemplates, OwnTemplateWizard } from "@/components/own-templates";
+import { buttonClass } from "@/components/ui/button";
+import { competitionById, competitionForm, COMPETITIONS } from "@/lib/competitions";
+import { addStage } from "@/lib/design-edit";
+import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
+import { FORMATS } from "@/lib/tournament-config";
+import { DEFAULT_WIZARD_FORM, type WizardForm } from "@/lib/wizard";
 
 export const metadata: Metadata = { title: "Create a tournament" };
 
-export default function NewTournamentPage() {
+const STARTS = [
+  {
+    href: "/new?start=scratch",
+    title: "Start from scratch",
+    text: "Choose your sport and an ordinary format: a league, a cup, groups and a final.",
+    note: "Best if you know what you want",
+  },
+  {
+    href: "/competitions",
+    title: "Choose a real-world league or competition",
+    text: "Premier League, T20 World Cup, Wimbledon and more. Stages, points and tie-breaks are set up for you.",
+    note: `${COMPETITIONS.length} competitions`,
+  },
+  {
+    href: "/new?start=template",
+    title: "Use a ready-made Podium template",
+    text: "Proven shapes for any sport, and the templates you saved yourself.",
+    note: `${DESIGN_TEMPLATES.length} templates`,
+  },
+  {
+    href: "/new?start=custom",
+    title: "Design a custom format",
+    text: "Build it stage by stage and decide who goes where.",
+    note: "Every setting is yours",
+  },
+];
+
+type Query = Partial<Record<"start" | "format" | "template" | "competition" | "own", string>>;
+
+/** The form a link asks for, or null when nothing was chosen yet. */
+function startingForm({ start, format, template, competition }: Query): WizardForm | null {
+  const form = DEFAULT_WIZARD_FORM;
+  if (competition && competitionById(competition)) return competitionForm(competition);
+  const ready = DESIGN_TEMPLATES.find((t) => t.id === template);
+  if (ready) {
+    const teams = ready.typicalTeams;
+    return { ...form, format: "CUSTOM", teams, custom: designFromTemplate(ready.id, teams) };
+  }
+  const known = FORMATS.find((f) => f === format);
+  if (known) return { ...form, format: known };
+  if (start === "scratch") return form;
+  if (start === "custom")
+    return {
+      ...form,
+      format: "CUSTOM",
+      custom: addStage({ stages: [], drawSeed: 1 }, "LEAGUE", form.teams),
+    };
+  return null;
+}
+
+export default async function NewTournamentPage({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
+  const query = await searchParams;
+  const form = startingForm(query);
+  const chosen = form !== null || query.own !== undefined;
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <h1 className="text-3xl font-bold tracking-tight">Create a tournament</h1>
-      <p className="mt-2 mb-8 text-slate-600 dark:text-slate-300">
-        Takes a minute or two. You add the teams afterwards.
+      {chosen ? (
+        <>
+          <p className="mt-2 mb-8 text-slate-600 dark:text-slate-300">
+            Takes a minute or two. You add the teams afterwards.{" "}
+            <Link href="/new" className="underline underline-offset-4">
+              Start another way
+            </Link>
+          </p>
+          {query.own !== undefined ? (
+            <OwnTemplateWizard id={query.own} />
+          ) : (
+            form && <CreateWizard key={JSON.stringify(query)} initial={form} />
+          )}
+        </>
+      ) : query.start === "template" ? (
+        <Templates />
+      ) : (
+        <Starts />
+      )}
+    </div>
+  );
+}
+
+function Starts() {
+  return (
+    <section aria-labelledby="start" className="mt-8">
+      <h2 id="start" className="text-xl font-semibold">
+        How would you like to create your tournament?
+      </h2>
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+        {STARTS.map(({ href, title, text, note }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="group flex h-full flex-col rounded-lg border border-slate-300 bg-white p-5 transition-colors hover:border-accent-600 sm:p-6 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-accent-500"
+            >
+              <span className="font-display text-xl leading-snug font-bold group-hover:underline">
+                {title}
+              </span>
+              <span className="mt-2 text-slate-600 dark:text-slate-300">{text}</span>
+              <span className="mt-auto pt-4 text-sm font-semibold text-accent-700 dark:text-accent-500">
+                {note}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-5 text-sm text-slate-600 dark:text-slate-300">
+        Not sure? Start from scratch. You can change the format until the first match.
       </p>
-      <CreateWizard />
+    </section>
+  );
+}
+
+function Templates() {
+  return (
+    <div className="mt-8">
+      <OwnTemplates />
+      <section aria-labelledby="podium-templates">
+        <h2 id="podium-templates" className="text-xl font-semibold">
+          Podium templates
+        </h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          They work for any sport and fit themselves to your number of teams.
+        </p>
+        <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          {DESIGN_TEMPLATES.map((t) => (
+            <li
+              key={t.id}
+              className="grid items-center gap-x-6 gap-y-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+            >
+              <div>
+                <h3 className="font-semibold">{t.name}</h3>
+                <p className="mt-0.5 max-w-prose text-sm text-slate-600 dark:text-slate-300">
+                  {t.description}
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {t.minTeams} teams or more. Similar to: {t.like}.
+                </p>
+              </div>
+              <Link
+                href={`/new?template=${t.id}`}
+                aria-label={`Use ${t.name}`}
+                className={buttonClass("secondary")}
+              >
+                Use this
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

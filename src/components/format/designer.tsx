@@ -20,10 +20,12 @@ interface Props {
   /** The sport's own rule, used for the matches of a template. */
   matchRule: TieRule;
   onChange: (design: Design) => void;
+  /** All stages were thrown away for others. */
+  onReplace: (design: Design) => void;
 }
 
 /** Build a tournament from stages: start from a template or from nothing, see it, change it. */
-export function Designer({ design, teams, matchRule, onChange }: Props) {
+export function Designer({ design, teams, matchRule, onChange, onReplace }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(design === null);
   const phone = usePhone();
@@ -31,7 +33,7 @@ export function Designer({ design, teams, matchRule, onChange }: Props) {
   const fitted = useMemo(() => design && refit(design, teams), [design, teams]);
 
   function start(next: Design) {
-    onChange(withMatchRule(next, matchRule));
+    onReplace(withMatchRule(next, matchRule));
     setSelected(null);
     setChoosing(false);
   }

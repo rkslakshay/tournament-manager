@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StageFlow } from "@/components/format/stage-flow";
+import { useCompetitions } from "@/components/use-competitions";
 import type { Design } from "@/engine/design";
 import { asDesign } from "@/lib/design-edit";
 import { refit } from "@/lib/design-templates";
@@ -42,10 +43,15 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
   const design = useMemo(() => asDesign(configOf(view), view.teams.length), [view]);
   const drawn = design.stages.some((s) => s.draw === "RANDOM" || s.draw === "POTS");
   const enoughTeams = view.teams.length >= MIN_TEAMS;
+  const { basis } = view.tournament;
+  const competitions = useCompetitions(basis !== null);
   const fitted = useMemo(() => {
     const { custom } = view.tournament.rules;
-    return custom && refit(custom, view.teams.length);
-  }, [view]);
+    if (!custom) return null;
+    return basis && competitions
+      ? competitions.refitCompetition(basis.competition, custom, view.teams.length)
+      : refit(custom, view.teams.length);
+  }, [view, basis, competitions]);
 
   async function fit(custom: Design) {
     const config = { ...configOf(view), custom };

@@ -40,9 +40,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" aria-label="Podium, home">
               <HorizontalLogo className="h-9 w-auto sm:h-11" />
             </Link>
-            <Link href="/new" className={buttonClass()}>
-              Create tournament
-            </Link>
+            <div className="flex items-center gap-6">
+              <Link
+                href="/competitions"
+                className="hidden text-sm font-semibold underline-offset-4 hover:underline sm:inline"
+              >
+                Real competitions
+              </Link>
+              <Link href="/new" className={buttonClass()}>
+                Create tournament
+              </Link>
+            </div>
           </nav>
         </header>
         <main id="main" className="flex-1">

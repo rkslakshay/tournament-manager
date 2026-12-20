@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { BasedOn, BasisText } from "@/components/format/based-on";
 import { FormatEditor, formatSummary } from "@/components/format/format-editor";
+import { SaveTemplate } from "@/components/format/save-template";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { PublicView } from "@/lib/public-view";
@@ -25,6 +27,11 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {formatSummary(current)}
           </p>
+          {view.tournament.basis && (
+            <div className="mt-2">
+              <BasisText basis={view.tournament.basis} />
+            </div>
+          )}
         </div>
         <Button variant="secondary" onClick={() => setDraft(current)}>
           Change format
@@ -49,11 +56,13 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
       aria-label="Change format"
       className="space-y-6 rounded-lg border border-accent-600 p-4 sm:p-6"
     >
+      <BasedOn form={draft} />
       <FormatEditor
         form={draft}
         errors={{}}
         onChange={(fields) => setDraft({ ...draft, ...fields })}
       />
+      <SaveTemplate form={draft} />
       <div className="flex gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
         <Button disabled={!valid || actions.busy} onClick={save}>
           Save format

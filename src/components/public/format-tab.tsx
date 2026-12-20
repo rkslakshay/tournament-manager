@@ -1,3 +1,4 @@
+import { BasisText } from "@/components/format/based-on";
 import { StageFlow } from "@/components/format/stage-flow";
 import { StageStory } from "@/components/format/stage-story";
 import type { BonusRules } from "@/engine/types";
@@ -50,6 +51,7 @@ export function FormatTab({ view }: { view: PublicView }) {
 
   return (
     <div className="space-y-6">
+      {view.tournament.basis && <BasisText basis={view.tournament.basis} />}
       <StageFlow design={design} teams={view.teams.length} />
       <StageStory design={design} teams={view.teams.length} />
       <dl className="max-w-3xl divide-y divide-slate-200 text-sm dark:divide-slate-800">

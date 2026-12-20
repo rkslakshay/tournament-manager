@@ -20,12 +20,6 @@ import type { Profile } from "./profile";
  */
 export type Status = "REGULATIONS" | "ORGANIZER" | "PARTIAL";
 
-export const STATUS_LABELS: Record<Status, string> = {
-  REGULATIONS: "Verified official format",
-  ORGANIZER: "Verified organizer-published format",
-  PARTIAL: "Partially verified format",
-};
-
 const TOPICS = [
   ["structure", "Team structure", "format"],
   ["advancement", "Qualification", "advancement"],

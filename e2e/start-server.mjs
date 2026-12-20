@@ -4,9 +4,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 
 const port = process.argv[2] ?? "3100";
+/** Deleted and made again on every run. Set E2E_DB to leave an earlier one alone. */
+const db = process.env.E2E_DB ?? "e2e.db";
 const env = {
   ...process.env,
-  DATABASE_URL: "file:./e2e.db",
+  DATABASE_URL: `file:./${db}`,
   NEXT_DIST_DIR: ".next-e2e",
   RATE_LIMIT_CREATE_PER_HOUR: "1000",
   RATE_LIMIT_WRITES_PER_MINUTE: "10000",
@@ -15,8 +17,8 @@ const env = {
   TZ: "UTC",
 };
 
-rmSync("prisma/e2e.db", { force: true });
-rmSync("prisma/e2e.db-journal", { force: true });
+rmSync(`prisma/${db}`, { force: true });
+rmSync(`prisma/${db}-journal`, { force: true });
 const migrate = spawnSync("npx", ["prisma", "migrate", "deploy"], {
   env,
   stdio: "inherit",

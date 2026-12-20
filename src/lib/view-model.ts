@@ -228,6 +228,7 @@ export function configOf(view: PublicView): TournamentConfig {
     swissRounds: rules.swissRounds ?? undefined,
     walkoverScore: rules.walkoverScore,
     custom: rules.custom ?? undefined,
+    basedOn: view.tournament.basis ?? undefined,
   });
 }
 

@@ -5,22 +5,25 @@ import { useEffect, useState, type FormEvent } from "react";
 import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token";
 import { CopyButton } from "@/components/copy-button";
 import { NumberField } from "@/components/format/fields";
+import { BasedOn } from "@/components/format/based-on";
 import { FormatEditor, formatSummary } from "@/components/format/format-editor";
+import { SaveTemplate } from "@/components/format/save-template";
 import { StageFlow } from "@/components/format/stage-flow";
+import { StageStory } from "@/components/format/stage-story";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
+import { useCompetitions } from "@/components/use-competitions";
 import { checkDesign } from "@/engine/design";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { asDesign } from "@/lib/design-edit";
-import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
+import { rememberCompetition } from "@/lib/device-store";
 import { SPORTS } from "@/lib/sports";
-import { FORMATS, MAX_TEAMS, MIN_TEAMS } from "@/lib/tournament-config";
+import { MAX_TEAMS, MIN_TEAMS, TIEBREAKER_LABELS } from "@/lib/tournament-config";
 import {
   adminUrl,
   buildCreateRequest,
   configFromForm,
-  DEFAULT_WIZARD_FORM,
   usesLeagueRules,
   withSport,
   type WizardForm,
@@ -28,31 +31,32 @@ import {
 
 const STEPS = ["Basics", "Format and rules", "Review"] as const;
 
-export function CreateWizard() {
+/** Name, format and rules, review. `initial` is what the organizer chose to start from. */
+export function CreateWizard({ initial }: { initial: WizardForm }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<WizardForm>(DEFAULT_WIZARD_FORM);
+  const [form, setForm] = useState<WizardForm>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ slug: string; url: string } | null>(null);
-
-  // The landing page links here with a format or a template already chosen.
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    const format = FORMATS.find((f) => f === query.get("format"));
-    const template = DESIGN_TEMPLATES.find((t) => t.id === query.get("template"));
-    if (template) {
-      const teams = template.typicalTeams;
-      const custom = designFromTemplate(template.id, teams);
-      setForm((f) => ({ ...f, format: "CUSTOM", teams, custom }));
-    } else if (format) setForm((f) => ({ ...f, format }));
-  }, []);
 
   const update = (fields: Partial<WizardForm>) => {
     setForm((f) => ({ ...f, ...fields }));
     setErrors({});
   };
   const request = buildCreateRequest(form);
+
+  const competitions = useCompetitions(initial.basedOn !== null);
+  const { basedOn, custom, teams } = form;
+  useEffect(() => {
+    if (initial.basedOn) rememberCompetition(initial.basedOn.competition);
+  }, [initial]);
+  // An imported format follows the number of teams until its stages are changed by hand.
+  useEffect(() => {
+    if (!competitions || !basedOn || !custom) return;
+    const fitted = competitions.refitCompetition(basedOn.competition, custom, teams);
+    if (fitted) setForm((f) => ({ ...f, custom: fitted }));
+  }, [competitions, basedOn, custom, teams]);
 
   function go(to: number) {
     setStep(to);
@@ -109,10 +113,20 @@ export function CreateWizard() {
         Step {step + 1}: {STEPS[step]}
       </h2>
 
+      {form.basedOn && (
+        <div className={`mb-8 ${step === 0 ? "max-w-xl" : ""}`}>
+          <BasedOn key={step} form={form} open={step === 2} />
+        </div>
+      )}
       {step === 0 && <Basics form={form} errors={errors} update={update} setForm={setForm} />}
       {step === 1 && (
         <>
-          <FormatEditor form={form} errors={errors} onChange={update} />
+          <FormatEditor
+            form={form}
+            errors={errors}
+            onChange={update}
+            chosen={initial.format === "CUSTOM" && initial.custom !== null}
+          />
           <div className="mt-6 max-w-xl">
             <Field
               label="When an edited result changes who played later"
@@ -233,6 +247,7 @@ function Basics({
 
 function Review({ form }: { form: WizardForm }) {
   const { walkoverScore } = form;
+  const design = asDesign(configFromForm(form), form.teams);
   const narrow = Number.isFinite(form.pointsForNarrowWin);
   const rows: Array<[string, string]> = [
     ["Name", form.name],
@@ -244,6 +259,11 @@ function Review({ form }: { form: WizardForm }) {
             "Points",
             `${form.pointsForWin} for a win, ${form.allowDraws ? `${form.pointsForDraw} for a draw, ` : ""}${form.pointsForLoss} for a loss${narrow ? `; ${form.pointsForNarrowWin} and ${form.pointsForNarrowLoss} when it was close` : ""}`,
           ],
+        ] as Array<[string, string]>)
+      : []),
+    ...(usesLeagueRules(form.format) && form.format !== "SWISS"
+      ? ([
+          ["Table order", form.tiebreakers.map((t) => TIEBREAKER_LABELS[t]).join(", then ")],
         ] as Array<[string, string]>)
       : []),
     ["Forfeits", `Counted as ${walkoverScore.winner}–${walkoverScore.loser}, or the whole series`],
@@ -262,8 +282,12 @@ function Review({ form }: { form: WizardForm }) {
         <h3 id="review-shape" className="mb-3 text-lg font-semibold">
           How it runs with {form.teams} teams
         </h3>
-        <StageFlow design={asDesign(configFromForm(form), form.teams)} teams={form.teams} />
+        <StageFlow design={design} teams={form.teams} />
+        <div className="mt-4">
+          <StageStory design={design} teams={form.teams} />
+        </div>
       </section>
+      <SaveTemplate form={form} />
     </div>
   );
 }

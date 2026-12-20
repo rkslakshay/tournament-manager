@@ -6,6 +6,7 @@ async function createTournament(page: Page, name: string, format: RegExp): Promi
   await page.goto("/");
   await page.getByRole("link", { name: "Create a tournament" }).click();
   await expect(page.getByRole("heading", { name: "Create a tournament" })).toBeVisible();
+  await page.getByRole("link", { name: /Start from scratch/ }).click();
 
   await page.getByLabel("Tournament name").fill(name);
   await page.getByLabel("Sport").fill("Football");

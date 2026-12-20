@@ -32,6 +32,8 @@ interface Props {
   form: WizardForm;
   errors: Record<string, string>;
   onChange: (fields: Partial<WizardForm>) => void;
+  /** The stages were chosen beforehand, so there is no need to ask for a format again. */
+  chosen?: boolean;
 }
 
 const FORMAT_HELP: Record<Format, string> = {
@@ -44,43 +46,45 @@ const FORMAT_HELP: Record<Format, string> = {
 };
 
 /** Choose a format, see its shape, and change its rules. Used when creating and before the start. */
-export function FormatEditor({ form, errors, onChange }: Props) {
+export function FormatEditor({ form, errors, onChange, chosen = false }: Props) {
   return (
     <div className="space-y-8">
-      <fieldset>
-        <legend className="mb-3 text-lg font-semibold">Format</legend>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {FORMATS.map((f) => (
-            <label
-              key={f}
-              className={`relative flex cursor-pointer gap-3 rounded-md border p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-600 ${
-                form.format === f
-                  ? "border-accent-600 bg-accent-50 ring-1 ring-accent-600 dark:border-accent-500 dark:bg-accent-900/40 dark:ring-accent-500"
-                  : "border-slate-300 bg-white hover:border-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500"
-              }`}
-            >
-              <input
-                type="radio"
-                name="format"
-                value={f}
-                checked={form.format === f}
-                onChange={() => onChange({ format: f })}
-                className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-none"
-              />
-              <FormatMark
-                format={f}
-                className={`mt-0.5 shrink-0 ${form.format === f ? "text-accent-700 dark:text-accent-500" : "text-slate-500 dark:text-slate-400"}`}
-              />
-              <span>
-                <span className="block font-semibold">{FORMAT_LABELS[f]}</span>
-                <span className="mt-0.5 block text-slate-600 dark:text-slate-300">
-                  {FORMAT_HELP[f]}
+      {!chosen && (
+        <fieldset>
+          <legend className="mb-3 text-lg font-semibold">Format</legend>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {FORMATS.map((f) => (
+              <label
+                key={f}
+                className={`relative flex cursor-pointer gap-3 rounded-md border p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-600 ${
+                  form.format === f
+                    ? "border-accent-600 bg-accent-50 ring-1 ring-accent-600 dark:border-accent-500 dark:bg-accent-900/40 dark:ring-accent-500"
+                    : "border-slate-300 bg-white hover:border-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="format"
+                  value={f}
+                  checked={form.format === f}
+                  onChange={() => onChange({ format: f })}
+                  className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-none"
+                />
+                <FormatMark
+                  format={f}
+                  className={`mt-0.5 shrink-0 ${form.format === f ? "text-accent-700 dark:text-accent-500" : "text-slate-500 dark:text-slate-400"}`}
+                />
+                <span>
+                  <span className="block font-semibold">{FORMAT_LABELS[f]}</span>
+                  <span className="mt-0.5 block text-slate-600 dark:text-slate-300">
+                    {FORMAT_HELP[f]}
+                  </span>
                 </span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {form.format === "CUSTOM" ? (
         <div>
@@ -89,6 +93,8 @@ export function FormatEditor({ form, errors, onChange }: Props) {
             teams={form.teams}
             matchRule={form.matchRule}
             onChange={(custom) => onChange({ custom })}
+            // Other stages have nothing to do with the competition the first ones came from.
+            onReplace={(custom) => onChange({ custom, basedOn: null })}
           />
           {errors.custom && (
             <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">

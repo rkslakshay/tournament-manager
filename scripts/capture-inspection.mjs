@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
-import { startDemoServer } from "./demo-server.mjs";
+import { openPanel, openSection, startDemoServer } from "./demo-server.mjs";
 
 const OUT = "docs/inspection";
 const DEVICES = {
@@ -67,15 +67,18 @@ async function journey(browser, base, brokenBase, device) {
   const viewer = await context.newPage();
   await viewer.goto(`${base}/t/${slug}`, { waitUntil: "networkidle" });
   await viewer.screenshot({ path: `${OUT}/${device}/08-overview-before-start.png` });
+  await openSection(page, "Start");
   await button("Start tournament").click();
   await shot("09-confirm-start");
   await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
   await page.getByText("0 of 6 matches played").waitFor();
+  await openSection(page, "Schedule");
   await page.getByLabel("First match starts").fill("2027-01-10T10:00");
   await button("Auto-schedule").click();
   await page.getByRole("status").filter({ hasText: "Schedule updated" }).waitFor();
   await top();
   await button("Dismiss message").click();
+  await openSection(page, "Results");
   await shot("10-admin-dashboard");
 
   // Results
@@ -98,9 +101,10 @@ async function journey(browser, base, brokenBase, device) {
   await shot("14-result-cleared");
   await button(/^To play/).click();
   await save(await enter("Red Lions", "Golden Baers", 2, 1));
-  await page.getByText("Edit or withdraw teams").click();
+  const panel = await openPanel(page, "Teams", "Teams: names, points, withdrawals");
+  await panel.locator("li summary").filter({ hasText: "Golden Baers" }).click();
   await page.getByLabel("New name for Golden Baers").fill("Golden Bears");
-  await page.locator("details").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await panel.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot("15-edit-team-names");
   await page
     .getByRole("listitem")
@@ -108,9 +112,15 @@ async function journey(browser, base, brokenBase, device) {
     .getByRole("button", { name: "Rename" })
     .click();
   await page.getByRole("status").filter({ hasText: "Renamed" }).waitFor();
-  await button("Withdraw Green Eagles").click();
+  await panel.locator("li summary").filter({ hasText: "Green Eagles" }).click();
+  await button("Withdraw Green Eagles…").click();
   await shot("24-withdraw-team");
   await button("Cancel").click();
+  await openPanel(page, "History", "History of changes");
+  await page.getByText(/^Cleared .* vs /).first().waitFor();
+  await page.getByText("History of changes").evaluate((el) => el.scrollIntoView());
+  await shot("29-history");
+  await openSection(page, "Access");
   await button("Remove from this device").click();
   await shot("16-remove-from-device");
   await button("Cancel").click();

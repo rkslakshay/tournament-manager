@@ -2,7 +2,7 @@
 // seeded demo tournaments. Uses its own database file and port, and cleans up afterwards.
 import { mkdirSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
-import { api, startDemoServer } from "./demo-server.mjs";
+import { api, openPanel, startDemoServer } from "./demo-server.mjs";
 
 const OUT = "docs/screenshots";
 
@@ -91,10 +91,46 @@ try {
     fullPage: false,
   });
   const openNames = async (page) => {
-    await page.getByText("Edit or withdraw teams").click();
-    await page.locator("details").evaluate((el) => el.scrollIntoView());
+    const panel = await openPanel(page, "Teams", "Teams: names, points, withdrawals");
+    await panel.locator("li summary").first().click();
+    await panel.evaluate((el) => el.scrollIntoView());
   };
   await shoot(browser, "team-names", league, { act: openNames, fullPage: false });
+  await shoot(browser, "team-names-mobile", league, { device: phone, act: openNames });
+  // Cricket: the net run rate, and a result being typed in.
+  const cricket = `${base}/t/demo-premier-t20`;
+  const cricketAdmin = server.adminUrls["demo-premier-t20"];
+  await shoot(browser, "net-run-rate", cricket, { tab: "Standings" });
+  await shoot(browser, "net-run-rate-mobile", cricket, { device: phone, tab: "Standings" });
+  const score = async (page) => {
+    const form = page.getByRole("form").first();
+    const [home, away] = (await form.getAttribute("aria-label")).split(": ").at(-1).split(" vs ");
+    await form.getByLabel(`${home} score`).fill("168");
+    await form.getByLabel(`${away} score`).fill("151");
+    await form.getByLabel(`${home} overs`).fill("20");
+    await form.getByLabel(`${away} overs`).fill("18.4");
+    await form.getByRole("checkbox", { name: new RegExp(`all out.*${away}`) }).check();
+    return { form, home };
+  };
+  await shoot(browser, "cricket-result", cricketAdmin, { act: score, fullPage: false });
+  await shoot(browser, "cricket-result-mobile", cricketAdmin, { device: phone, act: score });
+  // A correction, and what it moved.
+  const correct = async (page) => {
+    const { form, home } = await score(page);
+    await form.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("status").filter({ hasText: "Result saved" }).waitFor();
+    await page.getByRole("button", { name: /^Finished/ }).click();
+    const last = page
+      .getByRole("form")
+      .filter({ has: page.getByLabel(`${home} score`) })
+      .last();
+    await last.getByLabel(`${home} score`).fill("140");
+    await last.getByRole("button", { name: "Update" }).click();
+    await page.getByRole("status").filter({ hasText: "instead of" }).waitFor();
+    await openPanel(page, "History", "History of changes");
+    await page.getByText(/^Corrected/).waitFor();
+  };
+  await shoot(browser, "history-mobile", cricketAdmin, { device: phone, act: correct });
   const pickTeam = (page) => page.getByLabel("Show").selectOption({ label: "Blue Sharks" });
   await shoot(browser, "team-fixtures", `${base}/t/demo-league`, {
     tab: "Fixtures",
@@ -122,6 +158,7 @@ try {
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page
       .getByRole("group", { name: /Stages and who goes through/ })
+      .or(page.getByRole("list", { name: "Stages" }))
       .getByRole("button", { name: /^Qualifier 2/ })
       .click();
   };

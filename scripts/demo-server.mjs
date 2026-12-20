@@ -76,3 +76,20 @@ export function api(base, path, { method = "POST", body, token } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   }).then((r) => r.json());
 }
+
+/** Small screens show one section of the admin page at a time; wide ones show all of them. */
+export async function openSection(page, name) {
+  if (page.viewportSize().width >= 1024) return;
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("button", { name, exact: true })
+    .click();
+}
+
+/** Open a panel of the admin page, such as the history, unless it is open already. */
+export async function openPanel(page, section, title) {
+  await openSection(page, section);
+  const panel = page.locator("details").filter({ hasText: title }).first();
+  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").first().click();
+  return panel;
+}

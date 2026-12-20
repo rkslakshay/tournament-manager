@@ -55,7 +55,9 @@ add("")
 
 add("## The rules that were read\n")
 for e in official:
-    add(f"### {e['name']}\n\n**{READ[e['read']]}.** Edition: {e['edition']}. Sources: " + ", ".join(f"[{i}]({s})" for i, s in enumerate(e["sources"], 1)) + ".\n")
+    add(f"### {e['name']}\n\n**{READ[e['read']]}.** Edition: {e['edition']}. Sources: " + ", ".join(f"[{i}]({s})" for i, s in enumerate(e["sources"] + e.get("unofficialSources", []), 1)) + f". Read on {e['on']}.\n")
+    if e.get("unofficial"):
+        add(f"Only from unofficial sources, so not verified: {', '.join(e['unofficial'])}.\n")
     out.extend(f"- {r}" for r in e["rules"])
     add(f"\nIn Podium: {e['podium']}\n")
 

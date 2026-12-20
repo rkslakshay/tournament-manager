@@ -1,6 +1,34 @@
 {
  "next": [
   [
+   "La Liga",
+   "Football",
+   "Europe",
+   "league",
+   "The federation's site refuses automated reading."
+  ],
+  [
+   "Indian Premier League, playing conditions",
+   "Cricket",
+   "Asia",
+   "league, play-offs",
+   "The document server refuses automated reading. A club page was read instead."
+  ],
+  [
+   "National Rugby League",
+   "Rugby league",
+   "Oceania",
+   "league, finals",
+   "The site asks for a sign-in."
+  ],
+  [
+   "EuroLeague, bylaws",
+   "Basketball",
+   "Europe",
+   "league, series",
+   "The site refused the request."
+  ],
+  [
    "AFC Asian Cup and Champions League Elite",
    "Football",
    "Asia",
@@ -15,7 +43,7 @@
    "The CONMEBOL site refuses automated reading. The press reports that head-to-head became the first tie-break in 2026."
   ],
   [
-   "FIBA Basketball World Cup and Official Basketball Rules, Appendix D",
+   "Official Basketball Rules, Appendix D (points and level teams)",
    "Basketball",
    "World",
    "groups, groups, knockout",
@@ -27,13 +55,6 @@
    "World",
    "groups, knockout",
    "The IIHF site refused the request."
-  ],
-  [
-   "Premier League",
-   "Football",
-   "Europe",
-   "league",
-   "The handbook is larger than the reading tool allows."
   ],
   [
    "World Baseball Classic",
@@ -61,7 +82,7 @@
    "Rugby union",
    "Europe",
    "league with bonus points",
-   "Only press explanations were read (secondary). The official address tried no longer exists."
+   "The organizer's rules page shows up in searches but answers 'not found'."
   ],
   [
    "League of Legends World Championship",
@@ -78,10 +99,10 @@
    "Not tried yet."
   ],
   [
-   "J1 League, A-League, CAF Champions League",
+   "CAF Champions League",
    "Football",
-   "Asia, Oceania, Africa",
-   "league, finals",
+   "Africa",
+   "groups, two legs",
    "Not tried yet."
   ],
   [

@@ -6,74 +6,91 @@ How real competitions are organised, collected to decide what Podium's engine mu
 
 | Category | Entries | What it means |
 |---|---:|---|
-| 1. Official regulations inspected | 32 | The official rules were read, at least the articles named. High confidence for what is listed. |
-| 2. Organizer information inspected | 16 | The organizer explains the format on its own site, not in the binding rules. Good confidence for the format, lower for tie-breaks. |
-| 3. Secondary-source information | 5 | A club taking part, the press, or a search summary of a page describes it. **Not counted as verified.** |
+| 1. Official regulations inspected | 38 | The official rules were read, at least the articles named. High confidence for what is listed. |
+| 2. Organizer information inspected | 24 | The organizer explains the format on its own site, not in the binding rules. Good confidence for the format, lower for tie-breaks. |
+| 3. Secondary-source information | 8 | A club taking part, the press, or a search summary of a page describes it. **Not counted as verified.** |
 | 4. Machine-collected, unverified | 559 | A script noted words in a Wikipedia article. **Nobody checked these. They are not verified research**, and never a source for a rule. |
 | No format found | 147 | Listed at the end, not counted. |
 
-So **48 competitions or rule books are verified**, and each only for what its row says was checked: 39 for format, 35 for tie-breaks, 33 for advancement, 26 for seeding, 13 for withdrawals, 5 for points. Documents were read by Claude, not by a referee or an official; follow the link before relying on a rule. The original wish was 500 competitions in this depth. This is not that.
+So **62 competitions or rule books are verified**, and each only for what its row says was checked: 52 for format, 46 for advancement, 43 for tie-breaks, 32 for seeding, 23 for points, 13 for withdrawals. Documents were read by Claude, not by a referee or an official; follow the link before relying on a rule. The original wish was 500 competitions in this depth. This is not that.
 
 Every row links to what was read. No article text is stored, only facts. The regulations belong to their publishers and are summarised, not reproduced.
 
-The verified rows cover 29 sports. By area: World 24, Europe 9, North America 5, Africa 4, Asia 3, Oceania 2, South America 1.
+The verified rows cover 29 sports. By area: World 28, Europe 13, North America 6, Asia 5, Oceania 4, Africa 4, South America 2.
 
 ## Competitions read by hand, at a glance
 
 | Competition | Sport | Area | Level | Structure | Status | Checked |
 |---|---|---|---|---|---|---|
-| NFL | American football | North America | professional | league | Organizer's page read | tie-breaks |
+| NFL | American football | North America | professional | conferences, divisions, knockout | Organizer's page read | format, points, tie-breaks |
 | AFL finals | Australian rules | Oceania | professional | finals with a second chance | Organizer's page read | format, seeding, advancement |
 | BWF tournaments (general) | Badminton | World | international | rule book | Regulations read | seeding, tie-breaks, withdrawals |
 | Thomas Cup, Uber Cup | Badminton | World | international teams | groups, knockout | Regulations read | format |
 | Major League Baseball postseason | Baseball | North America | professional | knockout series | Organizer's page read | format, seeding, advancement, tie-breaks |
 | Basketball Africa League | Basketball | Africa | professional, continental | conferences, two-match ties, knockout | Organizer's page read | format, seeding, advancement, tie-breaks |
-| NBA | Basketball | North America | professional | league | Regulations read | tie-breaks |
+| EuroLeague | Basketball | Europe | professional, continental | league, play-in, series | Secondary source only | format, points, advancement, tie-breaks |
+| FIBA Basketball World Cup | Basketball | World | international | groups, groups, knockout | Organizer's page read | format |
+| NBA | Basketball | North America | professional | conferences, play-in, series | Regulations read | format, seeding, advancement, tie-breaks |
 | Asian Beach Volleyball Championships | Beach volleyball | Asia | international | groups, play-in, knockout | Regulations read | format, seeding, advancement, tie-breaks |
 | FIDE Swiss tournaments (general) | Chess | World | all levels | rule book | Regulations read | format, seeding |
 | FIDE team Swiss and tie-breaks | Chess | World | all levels | rule book | Regulations read | format, tie-breaks |
 | All-Ireland National Cup (cricket) | Cricket | Europe | amateur, national | knockout | Regulations read | format, tie-breaks |
+| Big Bash League | Cricket | Oceania | professional | league, play-offs | Organizer's page read | format, advancement |
 | Cherwell Cricket League | Cricket | Europe | amateur, regional | league, several divisions, promotion and relegation | Regulations read | format, tie-breaks, withdrawals |
-| ICC Men's T20 World Cup | Cricket | World | international | groups, groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals |
-| Indian Premier League | Cricket | Asia | professional | league, play-offs | Participant's page read | format, advancement, tie-breaks |
+| ICC Men's Cricket World Cup | Cricket | World | international | qualifying, groups, league, knockout | Organizer's page read | format, seeding, advancement |
+| ICC Men's T20 World Cup | Cricket | World | international | groups, groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals, points |
+| Indian Premier League | Cricket | Asia | professional | league, play-offs | Participant's page read | format, advancement, tie-breaks, points |
+| Pakistan Super League | Cricket | Asia | professional | league, play-offs | Regulations read | points, advancement, tie-breaks |
 | Shropshire County Cricket League | Cricket | Europe | amateur, regional | league, several divisions, promotion and relegation | Regulations read | format, advancement, tie-breaks, withdrawals, points |
+| The Hundred | Cricket | Europe | professional | league, play-offs | Regulations read | format, points, advancement, tie-breaks |
 | World Curling Championships | Curling | World | international | groups, knockout, promotion and relegation | Regulations read | format, seeding, advancement |
 | Counter-Strike Major | Esports | World | professional | Swiss, knockout | Regulations read | format, seeding, advancement, tie-breaks |
-| FIH Hockey World Cup | Field hockey | World | international | groups, groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals |
+| FIH Hockey World Cup | Field hockey | World | international | groups, groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals, points |
 | Junior Pan American Cup (hockey) | Field hockey | Americas | youth, continental | one group, medal matches | Secondary source only | format |
 | IFF 3v3 World Floorball Championships | Floorball | World | international | groups, placement play-offs | Regulations read | format, seeding, tie-breaks, withdrawals, points |
+| A-League Men | Football | Oceania | professional | league, finals | Organizer's page read | format, seeding, advancement |
 | Africa Cup of Nations (group ranking) | Football | Africa | international | groups, best thirds | Organizer's page read | advancement, tie-breaks |
-| African Nations Championship (CHAN) | Football | Africa | national teams of home players | groups, knockout | Organizer's page read | format, advancement, tie-breaks |
-| CAF U-23 Africa Cup of Nations | Football | Africa | youth, continental | groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals |
+| African Nations Championship (CHAN) | Football | Africa | national teams of home players | groups, knockout | Organizer's page read | format, advancement, tie-breaks, points |
+| Bundesliga | Football | Europe | professional, national | league | Organizer's page read | advancement, tie-breaks |
+| CAF U-23 Africa Cup of Nations | Football | Africa | youth, continental | groups, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals, points |
+| Campeonato Brasileiro Série A | Football | South America | professional, national | league | Regulations read | format, advancement, tie-breaks |
 | Copa do Brasil | Football | South America | professional, national | knockout, late entry | Regulations read | format, seeding, advancement, tie-breaks |
-| FIFA World Cup | Football | World | international | groups, knockout | Regulations read | format, advancement, tie-breaks |
-| Scottish League Cup | Football | Europe | professional, national | groups, knockout, late entry | Regulations read | format, seeding, advancement, tie-breaks |
-| Scottish Premiership | Football | Europe | professional, national | split league | Regulations read | format, advancement, tie-breaks |
-| UEFA Champions League | Football | Europe | professional, continental | league phase, knockout | Regulations read | format, seeding, advancement, tie-breaks |
+| FIFA World Cup | Football | World | international | groups, knockout | Regulations read | format, advancement, tie-breaks, points |
+| Indian Super League | Football | Asia | professional | league, play-offs | Secondary source only | format, advancement, tie-breaks |
+| J1 League | Football | Asia | professional, national | league | Organizer's page read | format, points, advancement, tie-breaks |
+| La Liga | Football | Europe | professional, national | league | Secondary source only | format, advancement, tie-breaks |
+| Major League Soccer | Football | North America | professional | conferences, play-offs | Organizer's page read | format, points, seeding, advancement, tie-breaks |
+| Premier League | Football | Europe | professional, national | league | Organizer's page read | format, points, advancement, tie-breaks |
+| Scottish League Cup | Football | Europe | professional, national | groups, knockout, late entry | Regulations read | format, seeding, advancement, tie-breaks, points |
+| Scottish Premiership | Football | Europe | professional, national | split league | Regulations read | format, advancement, tie-breaks, points |
+| Serie A | Football | Europe | professional, national | league | Regulations read | tie-breaks |
+| UEFA Champions League | Football | Europe | professional, continental | league phase, knockout | Regulations read | format, seeding, advancement, tie-breaks, points |
 | All-Ireland Senior Football Championship | Gaelic football | Europe | amateur, national | knockout with a second chance | Regulations read | format, seeding, advancement |
 | EHF Champions League Men | Handball | Europe | professional, continental | groups, groups, knockout | Regulations read | format, advancement |
-| EHF European League Men | Handball | Europe | professional, continental | groups, two-legged knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals |
+| EHF European League Men | Handball | Europe | professional, continental | groups, two-legged knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals, points |
 | North American and Caribbean Men's Handball Championship | Handball | North America | international | one group, final | Secondary source only | format |
 | NHL | Ice hockey | North America | professional | league, knockout series | Organizer's page read | format, advancement, tie-breaks |
-| Pro Kabaddi League | Kabaddi | Asia | professional | league, play-offs | Organizer's page read | format, advancement |
+| Pro Kabaddi League | Kabaddi | Asia | professional | league, play-offs | Organizer's page read | format, points, advancement |
 | IKF korfball events (general) | Korfball | World | international | rule book | Regulations read | tie-breaks, points |
 | World Lacrosse Box Championships | Lacrosse | World | international | groups, play-in, knockout | Organizer's page read | format, advancement |
 | World Lacrosse Men's U20 Championship | Lacrosse | World | youth, international | groups, combined ranking, play-in, knockout | Organizer's page read | format, seeding, advancement, tie-breaks, withdrawals |
 | Formula 1 | Motorsport | World | professional | points by finishing place | Organizer's page read | points |
 | Netball World Cup | Netball | World | international | groups, cup and plate groups, placement, knockout | Organizer's page read | format, seeding, advancement |
 | Rugby World Cup | Rugby union | World | international | groups, knockout | Organizer's page read | format, seeding, advancement, tie-breaks |
-| Six Nations | Rugby union | Europe | international | league with bonus points | Secondary source only | points |
+| Six Nations | Rugby union | Europe | international | league with bonus points | Secondary source only | format, points, tie-breaks |
 | Super Rugby Pacific | Rugby union | Oceania | professional | league, knockout with byes | Organizer's page read | format, seeding, advancement |
 | Pesta Sukan Sepaktakraw | Sepak takraw | Asia | amateur, national | groups, knockout | Regulations read | format, tie-breaks, withdrawals |
 | WBSC Softball World Cup | Softball | World | international | groups, super round, page play-offs | Regulations read | format, advancement, tie-breaks |
 | ITTF group competitions (general) | Table tennis | World | all levels | rule book | Regulations read | tie-breaks, withdrawals |
-| ATP Finals | Tennis | World | professional | groups, knockout | Organizer's page read | format, seeding, advancement, tie-breaks |
+| ATP Finals | Tennis | World | professional | groups, knockout | Organizer's page read | format, seeding, advancement, tie-breaks, points |
+| ATP Tour singles draws | Tennis | World | professional | knockout | Regulations read | format, seeding, advancement |
 | Davis Cup | Tennis | World | international teams | qualification, knockout | Organizer's page read | format, advancement |
+| Grand Slam tennis (singles) | Tennis | World | professional | knockout | Regulations read | format, seeding, advancement |
 | USTA League (National Championships) | Tennis | North America | amateur | league, play-offs | Regulations read | format, advancement, tie-breaks, withdrawals |
 | WFDF world ultimate events (general) | Ultimate | World | international | rule book | Regulations read | seeding, tie-breaks |
 | World Under-24 Ultimate Championships | Ultimate | World | youth, international | groups, power groups, knockout | Secondary source only | format, advancement |
 | FIVB events (general) | Volleyball | World | international | rule book | Regulations read | seeding |
-| Volleyball Nations League | Volleyball | World | international | league phase, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals |
+| Volleyball Nations League | Volleyball | World | international | league phase, knockout | Regulations read | format, seeding, advancement, tie-breaks, withdrawals, points |
 | World Aquatics Water Polo World Cup | Water polo | World | international | groups, groups, knockout, two divisions | Regulations read | format, seeding, advancement, tie-breaks, points |
 
 ## What is next, in order
@@ -82,28 +99,31 @@ Chosen to fill gaps: first the great international events, then continents, spor
 
 | # | Competition | Sport | Area | Structure (expected) | Why not yet |
 |---:|---|---|---|---|---|
-| 1 | AFC Asian Cup and Champions League Elite | Football | Asia | groups, league phase | The AFC site refuses automated reading. The documents are public, so a person can open them. |
-| 2 | Copa Libertadores | Football | South America | qualification, groups, two legs | The CONMEBOL site refuses automated reading. The press reports that head-to-head became the first tie-break in 2026. |
-| 3 | FIBA Basketball World Cup and Official Basketball Rules, Appendix D | Basketball | World | groups, groups, knockout | The rule book is larger than the reading tool allows. |
-| 4 | IIHF World Championship | Ice hockey | World | groups, knockout | The IIHF site refused the request. |
-| 5 | Premier League | Football | Europe | league | The handbook is larger than the reading tool allows. |
-| 6 | World Baseball Classic | Baseball | World | pools, knockout | The page refused the request. |
-| 7 | NCAA basketball tournament | Basketball | North America | knockout, amateur | The page returned no text. |
-| 8 | Little League World Series | Baseball | North America | double elimination, youth | The addresses tried no longer exist. |
-| 9 | Six Nations | Rugby union | Europe | league with bonus points | Only press explanations were read (secondary). The official address tried no longer exists. |
-| 10 | League of Legends World Championship | Esports | World | double elimination, Swiss, knockout | Only news reports were found. |
-| 11 | World Table Tennis Championships (teams) | Table tennis | World | groups, knockout | Not tried yet. |
-| 12 | J1 League, A-League, CAF Champions League | Football | Asia, Oceania, Africa | league, finals | Not tried yet. |
-| 13 | Africa Cup of Nations, current regulations | Football | Africa | groups, best thirds | Only CAF's explanation of the 2021 ranking was read. |
-| 14 | World ultimate championships (WFDF), formats by event | Ultimate | World | groups, power groups, knockout | The ranking and seeding rules were read; the formats of single events only in press reports. |
-| 15 | Roundnet World Championship | Roundnet | World | groups, knockout | The address found in a search no longer exists. |
-| 16 | South American championships (basketball, volleyball, handball) | Several | South America | groups, knockout | No regulations found yet. South America has one verified row. |
+| 1 | La Liga | Football | Europe | league | The federation's site refuses automated reading. |
+| 2 | Indian Premier League, playing conditions | Cricket | Asia | league, play-offs | The document server refuses automated reading. A club page was read instead. |
+| 3 | National Rugby League | Rugby league | Oceania | league, finals | The site asks for a sign-in. |
+| 4 | EuroLeague, bylaws | Basketball | Europe | league, series | The site refused the request. |
+| 5 | AFC Asian Cup and Champions League Elite | Football | Asia | groups, league phase | The AFC site refuses automated reading. The documents are public, so a person can open them. |
+| 6 | Copa Libertadores | Football | South America | qualification, groups, two legs | The CONMEBOL site refuses automated reading. The press reports that head-to-head became the first tie-break in 2026. |
+| 7 | Official Basketball Rules, Appendix D (points and level teams) | Basketball | World | groups, groups, knockout | The rule book is larger than the reading tool allows. |
+| 8 | IIHF World Championship | Ice hockey | World | groups, knockout | The IIHF site refused the request. |
+| 9 | World Baseball Classic | Baseball | World | pools, knockout | The page refused the request. |
+| 10 | NCAA basketball tournament | Basketball | North America | knockout, amateur | The page returned no text. |
+| 11 | Little League World Series | Baseball | North America | double elimination, youth | The addresses tried no longer exist. |
+| 12 | Six Nations | Rugby union | Europe | league with bonus points | The organizer's rules page shows up in searches but answers 'not found'. |
+| 13 | League of Legends World Championship | Esports | World | double elimination, Swiss, knockout | Only news reports were found. |
+| 14 | World Table Tennis Championships (teams) | Table tennis | World | groups, knockout | Not tried yet. |
+| 15 | CAF Champions League | Football | Africa | groups, two legs | Not tried yet. |
+| 16 | Africa Cup of Nations, current regulations | Football | Africa | groups, best thirds | Only CAF's explanation of the 2021 ranking was read. |
+| 17 | World ultimate championships (WFDF), formats by event | Ultimate | World | groups, power groups, knockout | The ranking and seeding rules were read; the formats of single events only in press reports. |
+| 18 | Roundnet World Championship | Roundnet | World | groups, knockout | The address found in a search no longer exists. |
+| 19 | South American championships (basketball, volleyball, handball) | Several | South America | groups, knockout | No regulations found yet. South America has one verified row. |
 
 ## The rules that were read
 
 ### UEFA Champions League
 
-**Regulations read.** Edition: 2026/27 (Articles 17 and 18); draw procedure 2025/26. Sources: [1](https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-17-Match-system-league-phase-Online?contentId=z80npkZwtB5MkmwVqnk6XA), [2](https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-18-Equality-of-points-league-phase-Online), [3](https://editorial.uefa.com/resources/029c-1e95e1cbbcd9-9ddb0c4f9a94-1000/ucl_league_phase_draw_procedure.pdf).
+**Regulations read.** Edition: 2026/27 (Articles 17 and 18); draw procedure 2025/26. Sources: [1](https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-17-Match-system-league-phase-Online?contentId=z80npkZwtB5MkmwVqnk6XA), [2](https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-18-Equality-of-points-league-phase-Online), [3](https://editorial.uefa.com/resources/029c-1e95e1cbbcd9-9ddb0c4f9a94-1000/ucl_league_phase_draw_procedure.pdf). Read on 2026-12-20.
 
 - 36 clubs in one table; each plays 8 different opponents, 4 at home and 4 away (Art. 17)
 - Win 3, draw 1 (Art. 17.03)
@@ -115,7 +135,7 @@ In Podium: Close: the Swiss stage pairs by results after each round, while UEFA 
 
 ### FIFA World Cup
 
-**Regulations read.** Edition: 2026. Sources: [1](https://digitalhub.fifa.com/m/636f5c9c6f29771f/original/FWC2026_regulations_EN.pdf).
+**Regulations read.** Edition: 2026. Sources: [1](https://digitalhub.fifa.com/m/636f5c9c6f29771f/original/FWC2026_regulations_EN.pdf). Read on 2026-12-20.
 
 - Twelve groups of four; win 3, draw 1 (Art. 12)
 - First and second in each group and the eight best third-placed teams reach a round of 32 (Art. 12.5)
@@ -129,18 +149,23 @@ In Podium: Shape yes, including the best third-placed teams. Conduct score and w
 
 ### NBA
 
-**Regulations read.** Edition: 2026-27. Sources: [1](https://www.nba.com/standings), [2](https://ak-static-int.nba.com/wp-content/uploads/sites/2/2017/06/NBA_Tiebreaker_Procedures.pdf).
+**Regulations read.** Edition: 2026-27 season; play-in as of 2026. Sources: [1](https://www.nba.com/standings), [2](https://ak-static-int.nba.com/wp-content/uploads/sites/2/2017/06/NBA_Tiebreaker_Procedures.pdf), [3](https://www.nba.com/news/nba-play-in-tournament), [4](https://www.nba.com/news/2026-27-nba-regular-season-schedule), [5](https://en.wikipedia.org/wiki/NBA_playoffs). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: points.
 
 - Two teams level: head-to-head percentage, division winner, division record (same division), conference record, record against postseason teams in own and then the other conference, point differential
 - More than two: division winner, percentage among the tied teams, then as above
 - When a tie is only partly broken, the teams still level start again from the first criterion
 - A random drawing settles what remains
+- 30 teams in two conferences, 82 games each; two of them depend on the NBA Cup
+- Places 1 to 6 of each conference are through. 7 hosts 8 for seed 7; the loser hosts the winner of 9 against 10 for seed 8
+- Unofficial: ranked by winning percentage; every round is best of seven in a fixed bracket
 
-In Podium: Conferences yes; divisions inside them and records against parts of the league no.
+In Podium: Conferences, play-in and series yes. Divisions, the uneven calendar and records against parts of the league no.
 
 ### Volleyball Nations League
 
-**Regulations read.** Edition: 2025 (version 3). Sources: [1](https://images.volleyballworld.com/image/upload/fl_attachment/fivb-prd/vj479j5phzm1gdotkzdr.pdf).
+**Regulations read.** Edition: 2025 (version 3). Sources: [1](https://images.volleyballworld.com/image/upload/fl_attachment/fivb-prd/vj479j5phzm1gdotkzdr.pdf). Read on 2026-12-20.
 
 - 18 teams, 12 matches each, then the top eight in a knockout seeded 1 v 8, 2 v 7, 3 v 6, 4 v 5 (2.2 to 2.4)
 - Ranked by matches won, then points: 3 for 3-0 or 3-1, 2 for 3-2, 1 for 2-3, 0 otherwise (2.5)
@@ -151,7 +176,7 @@ In Podium: Close: matches won, the 3-2-1-0 points and set ratio exist; the fixed
 
 ### FIVB events (general)
 
-**Regulations read.** Edition: 2026. Sources: [1](https://www.fivb.com/wp-content/uploads/2024/06/FIVB-Event-Regulations-2026_27022026_clean.pdf).
+**Regulations read.** Edition: 2026. Sources: [1](https://www.fivb.com/wp-content/uploads/2024/06/FIVB-Event-Regulations-2026_27022026_clean.pdf). Read on 2026-12-20.
 
 - Pools may be seeded directly or drawn from bowls; the serpentine (snake) system is used to spread seeds (Art. 7)
 
@@ -159,7 +184,7 @@ In Podium: Yes: snake seeding and pots.
 
 ### BWF tournaments (general)
 
-**Regulations read.** Edition: Statutes 5.1, 9 November 2024 (V6.0). Sources: [1](https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.1%20-%20General%20Competition%20Regulations%20-%209%20November%202024%20V6.0%20(1).pdf).
+**Regulations read.** Edition: Statutes 5.1, 9 November 2024 (V6.0). Sources: [1](https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.1%20-%20General%20Competition%20Regulations%20-%209%20November%202024%20V6.0%20(1).pdf). Read on 2026-12-20.
 
 - Seed 1 at the top and seed 2 at the bottom of the draw; 3 and 4 drawn to the other quarters, 5 to 8 to the other eighths, 9 to 16 to the other sixteenths (11.9, 11.11)
 - Wherever possible entries from one member do not meet in the first round (11.12)
@@ -170,7 +195,7 @@ In Podium: Seeding, best of three and deleting a withdrawn player's results yes.
 
 ### Thomas Cup, Uber Cup
 
-**Regulations read.** Edition: Statutes 5.2.1, 9 November 2024 (V5.0). Sources: [1](https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.2.1%20-%20Major%20Events%20Tournament%20Regulations%20Table%20-%209%20November%202024%20V5.0%20(1).pdf).
+**Regulations read.** Edition: Statutes 5.2.1, 9 November 2024 (V5.0). Sources: [1](https://extranet.bwf.sport/docs/document-system/81/1466/1471/Section%205.2.1%20-%20Major%20Events%20Tournament%20Regulations%20Table%20-%209%20November%202024%20V5.0%20(1).pdf). Read on 2026-12-20.
 
 - Final stage: sixteen teams in four groups of four, each group a round robin, then a knockout
 
@@ -178,7 +203,7 @@ In Podium: Shape yes.
 
 ### FIDE Swiss tournaments (general)
 
-**Regulations read.** Edition: C.04.1 and C.04.2, in force from 1 February 2026. Sources: [1](https://doc.fide.com/docs/DOC/2025_3FC/CM3-202517.pdf).
+**Regulations read.** Edition: C.04.1 and C.04.2, in force from 1 February 2026. Sources: [1](https://doc.fide.com/docs/DOC/2025_3FC/CM3-202517.pdf). Read on 2026-12-20.
 
 - The number of rounds is declared beforehand; nobody meets the same opponent twice (C.04.1, 1 and 2)
 - With an odd number one participant gets a bye worth a win; nobody who had a bye or an unplayed win gets another (3 and 4)
@@ -189,7 +214,7 @@ In Podium: Rounds, byes and no rematches yes. Colour rules no.
 
 ### FIDE team Swiss and tie-breaks
 
-**Regulations read.** Edition: C.04.6 from 1 February 2026; chapter 07 as in force April to July 2024 (since replaced). Sources: [1](https://handbook.fide.com/chapter/SwissTeamPairingSystem202602), [2](https://handbook.fide.com/chapter/TieBreakRegulations042024).
+**Regulations read.** Edition: C.04.6 from 1 February 2026; chapter 07 as in force April to July 2024 (since replaced). Sources: [1](https://handbook.fide.com/chapter/SwissTeamPairingSystem202602), [2](https://handbook.fide.com/chapter/TieBreakRegulations042024). Read on 2026-12-20.
 
 - No rematches; one bye at most; the fewest and smallest score gaps between opponents (C.04.6, 2)
 - The organiser chooses an ordered list of tie-breaks; lots decide what remains (07, 4)
@@ -198,7 +223,7 @@ In Podium: Buchholz yes; the choice between many tie-breaks no.
 
 ### ATP Finals
 
-**Organizer's page read.** Edition: 2026. Sources: [1](https://www.nittoatpfinals.com/en/event/rules-and-format).
+**Organizer's page read.** Edition: 2026. Sources: [1](https://www.nittoatpfinals.com/en/event/rules-and-format). Read on 2026-12-20.
 
 - Eight players in two groups of four, then semi-finals and a final; group winners meet the other group's runner-up
 - Seed 1 in one group and 2 in the other; 3/4, 5/6 and 7/8 are drawn in pairs
@@ -209,7 +234,7 @@ In Podium: Shape and best of three yes; tie-breaks by percentage of sets partly.
 
 ### Davis Cup
 
-**Organizer's page read.** Edition: 2026. Sources: [1](https://www.daviscup.com/en/about/format).
+**Organizer's page read.** Edition: 2026. Sources: [1](https://www.daviscup.com/en/about/format). Read on 2026-12-20.
 
 - Two qualifying rounds lead to an eight-nation final event
 - A tie is best of three matches at one venue, best of five home and away
@@ -220,7 +245,7 @@ In Podium: Single event only: moving between levels from year to year is not mod
 
 ### Counter-Strike Major
 
-**Regulations read.** Edition: Valve supplemental rulebook, read December 2026. Sources: [1](https://github.com/ValveSoftware/counter-strike_rules_and_regs/blob/main/major-supplemental-rulebook.md).
+**Regulations read.** Edition: Valve supplemental rulebook, read December 2026. Sources: [1](https://github.com/ValveSoftware/counter-strike_rules_and_regs/blob/main/major-supplemental-rulebook.md). Read on 2026-12-20.
 
 - 32 teams over three 16-team Swiss stages; eight join at each of the later two, so stronger teams start later
 - Three wins advance, three losses eliminate; matches that decide either are best of three
@@ -231,17 +256,19 @@ In Podium: Yes: the Swiss stage ends for a team at three wins or three losses. T
 
 ### Pro Kabaddi League
 
-**Organizer's page read.** Edition: Season 12. Sources: [1](https://www.prokabaddi.com/about-prokabaddi), [2](https://www.prokabaddi.com/standings).
+**Organizer's page read.** Edition: Season 12. Sources: [1](https://www.prokabaddi.com/about-prokabaddi), [2](https://www.prokabaddi.com/standings), [3](https://www.prokabaddi.com/news/pkl-season-12-new-format-2025). Read on 2026-12-21.
 
 - 12 teams, 18 matches each
-- Places 1 to 4 reach the play-offs; 5 to 8 contest play-ins for two more places
-- Win 2 points, loss 0 (the value of a tie is not stated on these pages)
+- Win 2 points, loss 0; a level match is decided by a five-raid shoot-out, a golden raid, then a toss
+- 1st v 2nd for the final; 3rd v 4th in a mini-qualifier; 5 to 8 in play-ins; three eliminators and two qualifiers lead to the final
+- Unofficial: who meets whom in the eliminators
+- The order of teams level on points is not stated
 
-In Podium: Shape partly: the 18-match calendar is not a full round robin.
+In Podium: Points and all nine play-off matches yes. Eighteen matches against eleven opponents no.
 
 ### Major League Baseball postseason
 
-**Organizer's page read.** Edition: 2026. Sources: [1](https://www.mlb.com/news/mlb-playoff-format-faq), [2](https://www.mlb.com/news/mlb-playoff-tiebreaker-rules).
+**Organizer's page read.** Edition: 2026. Sources: [1](https://www.mlb.com/news/mlb-playoff-format-faq), [2](https://www.mlb.com/news/mlb-playoff-tiebreaker-rules). Read on 2026-12-20.
 
 - Six teams per league: three division winners and three wild cards; seeds 1 and 2 have a bye
 - Best of three, then five, then seven, then seven; 3 v 6 and 4 v 5 first; no reseeding
@@ -251,7 +278,7 @@ In Podium: One league's bracket yes, with one series length per stage.
 
 ### NHL
 
-**Organizer's page read.** Edition: read December 2026. Sources: [1](https://www.nhl.com/info/standings-info/playoff-format), [2](https://www.nhl.com/info/standings-info/tie-breaking-procedure).
+**Organizer's page read.** Edition: read December 2026. Sources: [1](https://www.nhl.com/info/standings-info/playoff-format), [2](https://www.nhl.com/info/standings-info/tie-breaking-procedure). Read on 2026-12-20.
 
 - 16 teams: three from each division and two wild cards per conference; every round best of seven
 - Level: fewer games played, regulation wins, wins without shootouts, all wins, points between the tied clubs, goal difference, goals
@@ -260,17 +287,22 @@ In Podium: Best-of-seven rounds, divisions and wild cards yes; the uneven calend
 
 ### NFL
 
-**Organizer's page read.** Edition: read December 2026. Sources: [1](https://www.nfl.com/standings/tie-breaking-procedures).
+**Organizer's page read.** Edition: 2026 schedule and tie-breaking procedures. Sources: [1](https://www.nfl.com/standings/tie-breaking-procedures), [2](https://operations.nfl.com/gameday/nfl-schedule/creating-the-nfl-schedule/), [3](https://www.nbcsports.com/nfl/news/how-do-the-2025-26-nfl-playoffs-work-teams-first-round-byes-bracket-reseeding). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: advancement.
 
 - A tied game is half a win and half a loss
 - Division ties: head-to-head, division record, common games, conference record, strength of victory, strength of schedule, points rankings, net points, net touchdowns, coin toss
 - When three or more are level and one is separated, the rest start again from the first step
+- 32 clubs in two conferences of four divisions with four clubs
+- 17 games: six in the division, four against a division of the own conference and four of the other, three by last season's places
+- Unofficial: four division winners and three wild cards per conference; first has a bye, then 2 v 7, 3 v 6, 4 v 5, single games and the Super Bowl
 
-In Podium: Divisions and wild cards yes; strength of schedule and the uneven calendar no.
+In Podium: Divisions, wild cards and the bye yes; strength of schedule, conference records and the uneven calendar no.
 
 ### Formula 1
 
-**Organizer's page read.** Edition: beginner's guide, read December 2026 (not the sporting regulations). Sources: [1](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-weekend.5RFZzGXNhEi9AEuMXwo987).
+**Organizer's page read.** Edition: beginner's guide, read December 2026 (not the sporting regulations). Sources: [1](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-weekend.5RFZzGXNhEi9AEuMXwo987). Read on 2026-12-20.
 
 - Grand Prix places 1 to 10 score 25, 18, 15, 12, 10, 8, 6, 4, 2, 1
 - Sprint places 1 to 8 score 8 down to 1
@@ -279,7 +311,7 @@ In Podium: No: Podium only knows matches between two sides.
 
 ### ICC Men's T20 World Cup
 
-**Regulations read.** Edition: 2026 playing conditions (clause 16.10). Sources: [1](https://images.icc-cricket.com/image/upload/prd/yyt7m8uh9c1uehrbvuwb.pdf).
+**Regulations read.** Edition: 2026 playing conditions (clause 16.10). Sources: [1](https://images.icc-cricket.com/image/upload/prd/yyt7m8uh9c1uehrbvuwb.pdf). Read on 2026-12-20.
 
 - 20 teams in four groups of five, two seeded teams in each; top two to the Super Eights (16.10.1)
 - Super Eights: two groups of four starting from zero points; a seeded team keeps its place in the next stage wherever it finished, and a qualifier who was not seeded takes over the place of the seed who went out (16.10.1, 16.10.2)
@@ -293,7 +325,7 @@ In Podium: Yes, tested: net run rate with all-out innings, and matches without a
 
 ### FIH Hockey World Cup
 
-**Regulations read.** Edition: Tournament Regulations, July 2026 (Article 13, Appendices 2 and 3). Sources: [1](https://www.fih.hockey/static-assets/pdf/fih_hockey_world_cup_tournament_regulations_july_2026.pdf).
+**Regulations read.** Edition: Tournament Regulations, July 2026 (Article 13, Appendices 2 and 3). Sources: [1](https://www.fih.hockey/static-assets/pdf/fih_hockey_world_cup_tournament_regulations_july_2026.pdf). Read on 2026-12-20.
 
 - 16 teams in four pools of four, one from each ranking band, drawn (Appendix 2, 1.1)
 - Second round: the top two of pools A and D form one pool, of B and C another; the lower halves do the same, and the match already played between two teams counts again (Appendix 2, 3)
@@ -305,7 +337,7 @@ In Podium: Close: carrying over the match already played and deleting a withdraw
 
 ### World Curling Championships
 
-**Regulations read.** Edition: Competition Formats and Qualification Criteria, August 2026. Sources: [1](https://worldcurling.org/wp-content/uploads/2026/08/Competition-Formats-and-Qualification-criteria.pdf).
+**Regulations read.** Edition: Competition Formats and Qualification Criteria, August 2026. Sources: [1](https://worldcurling.org/wp-content/uploads/2026/08/Competition-Formats-and-Qualification-criteria.pdf). Read on 2026-12-20.
 
 - 18 teams in two groups, seeded by world ranking; each group is a round robin
 - Top three of each go through: the winners wait in the semi-finals while second plays the other group's third
@@ -316,7 +348,7 @@ In Podium: Shape yes, tested, with byes for group winners. Draw shot distances a
 
 ### EHF Champions League Men
 
-**Regulations read.** Edition: 2026/27 playing system. Sources: [1](https://ehfcl.eurohandball.com/media/slheayap/ehfcl_men_ps2627.pdf).
+**Regulations read.** Edition: 2026/27 playing system. Sources: [1](https://ehfcl.eurohandball.com/media/slheayap/ehfcl_men_ps2627.pdf). Read on 2026-12-20.
 
 - 24 teams in six groups of four; first and second go on and carry their results into a main round of two groups of six
 - Top four of each reach the quarter-finals (4 v 1 and 3 v 2 across groups), then a final weekend of four teams
@@ -327,7 +359,7 @@ In Podium: Close: results between qualified teams can be carried over, but teams
 
 ### EHF European League Men
 
-**Regulations read.** Edition: 2026/27 regulations (sections 8 to 10, 68). Sources: [1](https://www.eurohandball.com/media/uizhof2s/regulations-ehf-european-league-men-2026_27.pdf).
+**Regulations read.** Edition: 2026/27 regulations (sections 8 to 10, 68). Sources: [1](https://www.eurohandball.com/media/uizhof2s/regulations-ehf-european-league-men-2026_27.pdf). Read on 2026-12-20.
 
 - Eight groups of four, home and away; no two teams of one country in a group (8.1, 9.1)
 - Play-offs, last 16 and quarter-finals over two legs; a final weekend of single matches with a match for third place (9.2 to 9.5)
@@ -340,7 +372,7 @@ In Podium: Yes for the shape, country protection, tie-breaks and walkovers, exce
 
 ### All-Ireland Senior Football Championship
 
-**Regulations read.** Edition: 2026 (Sam Maguire Cup). Sources: [1](https://www.gaa.ie/api/images/image/upload/prd/fxgg3dymid1bbh5dyd2z.pdf), [2](https://www.gaa.ie/article/format-for-2026-all-ireland-sfc-and-tailteann-cup).
+**Regulations read.** Edition: 2026 (Sam Maguire Cup). Sources: [1](https://www.gaa.ie/api/images/image/upload/prd/fxgg3dymid1bbh5dyd2z.pdf), [2](https://www.gaa.ie/article/format-for-2026-all-ireland-sfc-and-tailteann-cup). Read on 2026-12-20.
 
 - 16 counties: the provincial finalists at home against the eight next best of the National League
 - Round 1 winners meet in 2A and losers in 2B; 2B losers are out, 2A losers get a last chance against 2B winners in round 3
@@ -352,7 +384,7 @@ In Podium: Shape yes, tested. Draws that avoid repeat pairings and replays no.
 
 ### Scottish Premiership
 
-**Regulations read.** Edition: SPFL Rules, 26 June 2025 (C16, C17, C35 to C38). Sources: [1](https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf), [2](https://spfl.co.uk/news/202526-post-split-fixtures-qa).
+**Regulations read.** Edition: SPFL Rules, 26 June 2025 (C16, C17, C35 to C38). Sources: [1](https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf), [2](https://spfl.co.uk/news/202526-post-split-fixtures-qa). Read on 2026-12-20.
 
 - 12 clubs play each other three times; after 33 matches the top six and bottom six play once more among themselves, and no club can leave its half (C16, C17)
 - Win 3, draw 1 (C35)
@@ -363,7 +395,7 @@ In Podium: Yes, tested, including points kept after the split. A deciding match 
 
 ### Scottish League Cup
 
-**Regulations read.** Edition: SPFL Rules, 26 June 2025 (Annex 2, 4.5 to 4.18). Sources: [1](https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf).
+**Regulations read.** Edition: SPFL Rules, 26 June 2025 (Annex 2, 4.5 to 4.18). Sources: [1](https://spfl.co.uk/admin/filemanager/images/shares/June%202025/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2026%20June%202025).pdf). Read on 2026-12-20.
 
 - 40 clubs in eight seeded groups of five; everyone plays four matches
 - Win 3; a draw is 1 each, and a penalty shoot-out gives its winner one more point (4.10, 4.11)
@@ -375,7 +407,7 @@ In Podium: Shape yes, tested, with late entry and best runners-up. The extra sho
 
 ### Copa do Brasil
 
-**Regulations read.** Edition: Regulamento Específico 2026 (Articles 10 to 22). Sources: [1](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf), [2](https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro/serie-a/cbf-divulga-tabela-basica-plano-geral-de-acoes-e-regulamento-especifico-da-copa-do-brasil-2026).
+**Regulations read.** Edition: Regulamento Específico 2026 (Articles 10 to 22). Sources: [1](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf), [2](https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro/serie-a/cbf-divulga-tabela-basica-plano-geral-de-acoes-e-regulamento-especifico-da-copa-do-brasil-2026). Read on 2026-12-20.
 
 - 126 clubs, nine phases; the 28 lowest ranked start, 74 join in phase 2, 4 in phase 3 and 20 in phase 5 (Art. 10 to 17)
 - Phase 1 pairs the better-ranked half with the other half; later phases are drawn (Art. 13 to 20)
@@ -385,7 +417,7 @@ In Podium: Yes, tested with all 126 clubs, late entry, and two legs before a sin
 
 ### ITTF group competitions (general)
 
-**Regulations read.** Edition: Regulations 3.7.5.1 to 3.7.5.4, as reprinted by Table Tennis England, July 2026 (Annex B). Sources: [1](https://www.tabletennisengland.co.uk/content/uploads/2026/08/A-Regulated-Competitions-14.07.26.pdf).
+**Regulations read.** Edition: Regulations 3.7.5.1 to 3.7.5.4, as reprinted by Table Tennis England, July 2026 (Annex B). Sources: [1](https://www.tabletennisengland.co.uk/content/uploads/2026/08/A-Regulated-Competitions-14.07.26.pdf). Read on 2026-12-20.
 
 - Win 2, loss in a played match 1, loss in an unplayed or unfinished match 0
 - Level: only the matches between those players count: match points, then the ratio of wins to losses in matches, games and points
@@ -395,7 +427,7 @@ In Podium: Points and head-to-head yes. Ratios limited to the level players, and
 
 ### USTA League (National Championships)
 
-**Regulations read.** Edition: 2026 National Regulations (2.01C, 2.03H, 2.03L). Sources: [1](https://www.usta.com/content/dam/usta/sections/eastern/article/2026-pdfs/nationalregulations26.pdf).
+**Regulations read.** Edition: 2026 National Regulations (2.01C, 2.03H, 2.03L). Sources: [1](https://www.usta.com/content/dam/usta/sections/eastern/article/2026-pdfs/nationalregulations26.pdf). Read on 2026-12-20.
 
 - Local leagues play at least one full round robin; levels can be split into flights whose winners play off (2.01C)
 - Level teams: individual matches won, the match between them if one beat all the others, fewest sets lost, fewest games lost, share of games won (2.03H)
@@ -406,7 +438,7 @@ In Podium: Shape and deleting a withdrawn team's results yes. Team matches made 
 
 ### Rugby World Cup
 
-**Organizer's page read.** Edition: 2027. Sources: [1](https://www.world.rugby/news/1019814/the-new-mens-rugby-world-cup-draw-format-explained?lang=en), [2](https://www.world.rugby/news/1017765/rugby-world-cup-2027-all-you-need-to-know-about-the-draw-format-pools-and-dates?lang=en).
+**Organizer's page read.** Edition: 2027. Sources: [1](https://www.world.rugby/news/1019814/the-new-mens-rugby-world-cup-draw-format-explained?lang=en), [2](https://www.world.rugby/news/1017765/rugby-world-cup-2027-all-you-need-to-know-about-the-draw-format-pools-and-dates?lang=en). Read on 2026-12-20.
 
 - 24 teams in six pools of four, drawn from four ranking bands
 - Top two and the four best third-placed teams reach a round of 16; winners of pools A to D meet a third-placed team
@@ -417,7 +449,7 @@ In Podium: Yes, tested, with pots, best thirds and bonus points. The organizer e
 
 ### AFL finals
 
-**Organizer's page read.** Edition: 2026, first year of the wildcard round. Sources: [1](https://www.afl.com.au/news/1589531/what-is-wildcard-round-and-how-does-it-work-rankings-system-explained-finals-history-and-more), [2](https://www.afl.com.au/news/1451972/biggest-finals-shake-up-in-25-years-as-wildcard-round-introduced).
+**Organizer's page read.** Edition: 2026, first year of the wildcard round. Sources: [1](https://www.afl.com.au/news/1589531/what-is-wildcard-round-and-how-does-it-work-rankings-system-explained-finals-history-and-more), [2](https://www.afl.com.au/news/1451972/biggest-finals-shake-up-in-25-years-as-wildcard-round-introduced). Read on 2026-12-20.
 
 - Places 1 to 6 wait while 7 plays 10 and 8 plays 9
 - Then 1 v 4 and 2 v 3, where the loser gets another match, and 5 and 6 each play a wildcard winner, the lower-placed one going to 5
@@ -427,7 +459,7 @@ In Podium: Can be built from stages. Choosing opponents by their original rank i
 
 ### Indian Premier League
 
-**Participant's page read.** Edition: 2026, as described by the Rajasthan Royals. Sources: [1](https://www.rajasthanroyals.com/latest-news/ipl-2026-format-indian-premier-league-cricket-new).
+**Participant's page read.** Edition: 2026, as described by the Rajasthan Royals. Sources: [1](https://www.rajasthanroyals.com/latest-news/ipl-2026-format-indian-premier-league-cricket-new). Read on 2026-12-20.
 
 - 10 teams, 14 matches each: once against four teams and twice against the other five
 - Win 2, no result 1; level on points: net run rate
@@ -437,7 +469,7 @@ In Podium: Play-offs and net run rate yes (the template League with a second cha
 
 ### CAF U-23 Africa Cup of Nations
 
-**Regulations read.** Edition: 2027 (Articles 67 to 69 and 80 to 83). Sources: [1](https://www.cafonline.com/media/zd0dy4ck/regulations-u23-afcon-english-2027.pdf).
+**Regulations read.** Edition: 2027 (Articles 67 to 69 and 80 to 83). Sources: [1](https://www.cafonline.com/media/zd0dy4ck/regulations-u23-afcon-english-2027.pdf). Read on 2026-12-20.
 
 - Two groups of four; hosts and holders head a group and the rest are drawn (Art. 67)
 - Win 3, draw 1 (Art. 67)
@@ -449,7 +481,7 @@ In Podium: Yes for the shape and seeding. Walkovers have no set score, and lots 
 
 ### World Aquatics Water Polo World Cup
 
-**Regulations read.** Edition: 2026 (additional rules). Sources: [1](https://resources.fina.org/fina/document/2026/03/05/9d582f99-21d9-4d33-ac92-3d0f45b65f62/20260301_Water-Polo-World-Cup-Rules-and-Regualtions.pdf).
+**Regulations read.** Edition: 2026 (additional rules). Sources: [1](https://resources.fina.org/fina/document/2026/03/05/9d582f99-21d9-4d33-ac92-3d0f45b65f62/20260301_Water-Polo-World-Cup-Rules-and-Regualtions.pdf). Read on 2026-12-20.
 
 - Division 1: two groups of four, then the top halves meet in one new group and the bottom halves in another, with no points carried over
 - Win 3, win on penalties 2, loss on penalties 1, loss 0
@@ -460,7 +492,7 @@ In Podium: Each division yes, with the shoot-out points. Bringing teams of two d
 
 ### WBSC Softball World Cup
 
-**Regulations read.** Edition: Rules revised 3 March 2026 (B7, C11). Sources: [1](https://static.wbsc.org/uploads/federations/0/cms/documents/d8c10caa-4912-22e5-d7fd-d97a038aff62.pdf).
+**Regulations read.** Edition: Rules revised 3 March 2026 (B7, C11). Sources: [1](https://static.wbsc.org/uploads/federations/0/cms/documents/d8c10caa-4912-22e5-d7fd-d97a038aff62.pdf). Read on 2026-12-20.
 
 - Six teams: one group, the best four into play-offs with a second chance for the first two (B7.1)
 - Eight or twelve teams: two groups, then a super round across the groups that carries over the matches already played, a placement round, and matches for gold and bronze (B7.2, B7.3)
@@ -470,7 +502,7 @@ In Podium: Shape yes, with results carried over. Team quality balance needs inni
 
 ### Pesta Sukan Sepaktakraw
 
-**Regulations read.** Edition: 2026. Sources: [1](https://www.activesgcircle.gov.sg/hubfs/Sepak%20Takraw%20R%26R%20Pesta%20Sukan%202026.pdf).
+**Regulations read.** Edition: 2026. Sources: [1](https://www.activesgcircle.gov.sg/hubfs/Sepak%20Takraw%20R%26R%20Pesta%20Sukan%202026.pdf). Read on 2026-12-20.
 
 - Preliminary groups, then knockout rounds and finals
 - One set to 21, two clear points, 25 at most
@@ -481,7 +513,7 @@ In Podium: Yes, with one set per match.
 
 ### IKF korfball events (general)
 
-**Regulations read.** Edition: July 2025 (Article 23). Sources: [1](https://korfball.sport/wp-content/uploads/2025/10/IKF-Competition-Regulations-2025-2026.pdf).
+**Regulations read.** Edition: July 2025 (Article 23). Sources: [1](https://korfball.sport/wp-content/uploads/2025/10/IKF-Competition-Regulations-2025-2026.pdf). Read on 2026-12-20.
 
 - No draws: a golden goal, then penalties
 - Win 3; win after a golden goal or penalties 2, and the loser gets 1
@@ -492,7 +524,7 @@ In Podium: Points and the table between level teams yes. Matches against a named
 
 ### Asian Beach Volleyball Championships
 
-**Regulations read.** Edition: 2026 (sections 2 to 6). Sources: [1](https://www.jva.or.jp/wp-content/uploads/2026/06/Official-Regulations-for-2026-Asian-Beach-Volleyball-Championships-June-12.pdf).
+**Regulations read.** Edition: 2026 (sections 2 to 6). Sources: [1](https://www.jva.or.jp/wp-content/uploads/2026/06/Official-Regulations-for-2026-Asian-Beach-Volleyball-Championships-June-12.pdf). Read on 2026-12-20.
 
 - 24 teams in six groups of four
 - The first two and the best two thirds reach the round of 16; the other four thirds play one round for the last two places
@@ -503,7 +535,7 @@ In Podium: Close: thirds ranked 1 and 2 can go on while the others play in, as s
 
 ### Shropshire County Cricket League
 
-**Regulations read.** Edition: 2026 (rules 5.4, 18, 26 to 28). Sources: [1](https://www.shropshirecricketleague.co.uk/download/94/682/Combined%20Rulebook%202026%20FINAL.pdf).
+**Regulations read.** Edition: 2026 (rules 5.4, 18, 26 to 28). Sources: [1](https://www.shropshirecricketleague.co.uk/download/94/682/Combined%20Rulebook%202026%20FINAL.pdf). Read on 2026-12-20.
 
 - Divisions 2 to 8: win 24, or 20 when choosing to bat second, tie 5, all plus bonus points; one bonus point for every two wickets and one each at 100, 125, 150, 175 and 200 runs (18)
 - A match not started or abandoned gives both sides 4 or 5 points by format (18)
@@ -515,7 +547,7 @@ In Podium: Divisions, bonus points by hand, deductions, deleted results and matc
 
 ### Cherwell Cricket League
 
-**Regulations read.** Edition: 2026 (rules 3, 8 and 9). Sources: [1](https://www.cherwellcricketleague.com/downloads/gen_play26.pdf).
+**Regulations read.** Edition: 2026 (rules 3, 8 and 9). Sources: [1](https://www.cherwellcricketleague.com/downloads/gen_play26.pdf). Read on 2026-12-20.
 
 - A forfeit costs five points with notice, ten without (3.1)
 - A team that fails to play two thirds of its matches is deleted: the points won against it go and the table is made again without it (3.5)
@@ -526,7 +558,7 @@ In Podium: Deductions and deleted results yes. Fewer losses, bonus points and ru
 
 ### IFF 3v3 World Floorball Championships
 
-**Regulations read.** Edition: 2024 (articles 5 and 6). Sources: [1](https://www.saalihoki.ee/upload/IFF%20Competition%20Regulations%20-%203v3%20WFC%202024%20(1).pdf).
+**Regulations read.** Edition: 2024 (articles 5 and 6). Sources: [1](https://www.saalihoki.ee/upload/IFF%20Competition%20Regulations%20-%203v3%20WFC%202024%20(1).pdf). Read on 2026-12-20.
 
 - At most 24 teams for women and 24 for men, in groups by the ranking; every team plays at least four matches (5.2 to 5.5)
 - Win 2, draw 1 (6.1)
@@ -537,7 +569,7 @@ In Podium: Groups, points and tie-breaks yes. Walkovers have no set score; leavi
 
 ### African Nations Championship (CHAN)
 
-**Organizer's page read.** Edition: 2024. Sources: [1](https://www.cafonline.com/caf-african-nations-championship/news/key-regulations-explained-for-the-totalenergies-caf-chan-pamoja-2024/).
+**Organizer's page read.** Edition: 2024. Sources: [1](https://www.cafonline.com/caf-african-nations-championship/news/key-regulations-explained-for-the-totalenergies-caf-chan-pamoja-2024/). Read on 2026-12-20.
 
 - 19 teams in groups of five, five, five and four; the first two of each go to the quarter-finals
 - Win 3, draw 1
@@ -547,7 +579,7 @@ In Podium: Yes, also with unequal groups. Fair play as a tie-break no.
 
 ### Africa Cup of Nations (group ranking)
 
-**Organizer's page read.** Edition: 2021 (Articles 74 and 75 as explained by CAF). Sources: [1](https://www.cafonline.com/afcon2025/news/totalenergies-afcon-2021-general-criteria-of-ranking-in-the-groups/).
+**Organizer's page read.** Edition: 2021 (Articles 74 and 75 as explained by CAF). Sources: [1](https://www.cafonline.com/afcon2025/news/totalenergies-afcon-2021-general-criteria-of-ranking-in-the-groups/). Read on 2026-12-20.
 
 - Level: the matches between the teams come first, then the whole group
 - The best third-placed teams are compared by points, goal difference and goals, then lots
@@ -556,7 +588,7 @@ In Podium: Yes, with lots replaced by seeding. The page is about 2021; later edi
 
 ### World Lacrosse Men's U20 Championship
 
-**Organizer's page read.** Edition: 2025. Sources: [1](https://worldlacrosse.sport/events/2025-world-lacrosse-mens-u20-championship/format-and-progression/).
+**Organizer's page read.** Edition: 2025. Sources: [1](https://worldlacrosse.sport/events/2025-world-lacrosse-mens-u20-championship/format-and-progression/). Read on 2026-12-20.
 
 - Groups, then one ranking of all teams decides who waits and who plays in
 - A win is worth one point; goal difference per match counts up to 12
@@ -566,7 +598,7 @@ In Podium: Groups, one ranking across groups and byes yes. A limit on goal diffe
 
 ### World Lacrosse Box Championships
 
-**Organizer's page read.** Edition: 2024. Sources: [1](https://worldlacrosse.sport/events/2024-world-lacrosse-box-championships/format-and-progression/).
+**Organizer's page read.** Edition: 2024. Sources: [1](https://worldlacrosse.sport/events/2024-world-lacrosse-box-championships/format-and-progression/). Read on 2026-12-20.
 
 - Groups, then a ranking across them, a play-in round and a knockout
 
@@ -574,7 +606,7 @@ In Podium: Shape yes.
 
 ### Basketball Africa League
 
-**Organizer's page read.** Edition: 2026. Sources: [1](https://bal.nba.com/standings-qualifications), [2](https://bal.nba.com/news/understanding-the-2026-bal-playoffs-ranking-sand-brackets).
+**Organizer's page read.** Edition: 2026. Sources: [1](https://bal.nba.com/standings-qualifications), [2](https://bal.nba.com/news/understanding-the-2026-bal-playoffs-ranking-sand-brackets). Read on 2026-12-20.
 
 - Twelve teams in two conferences; the best four of each go to the play-offs
 - The eight are ranked again as one list, 1 v 8 and so on
@@ -584,7 +616,7 @@ In Podium: Conferences and two-match ties yes. Ranking the eight again by their 
 
 ### Super Rugby Pacific
 
-**Organizer's page read.** Edition: 2027. Sources: [1](https://www.rugby.com.au/news/expanded-season-singleelimination-finals-confirmed-for-2027-super-rugby-pacific-season-2026630).
+**Organizer's page read.** Edition: 2027. Sources: [1](https://www.rugby.com.au/news/expanded-season-singleelimination-finals-confirmed-for-2027-super-rugby-pacific-season-2026630). Read on 2026-12-20.
 
 - Ten teams over 17 rounds
 - The first two wait in the semi-finals; third meets sixth and fourth meets fifth
@@ -594,7 +626,7 @@ In Podium: Yes except the calendar, and a choice of opponents by league place af
 
 ### Netball World Cup
 
-**Organizer's page read.** Edition: 2027. Sources: [1](https://nwc2027.com/news/how-netball-world-cup-sydney-2027-format-works-cup-plate-and-finals-explained).
+**Organizer's page read.** Edition: 2027. Sources: [1](https://nwc2027.com/news/how-netball-world-cup-sydney-2027-format-works-cup-plate-and-finals-explained). Read on 2026-12-20.
 
 - Four groups of four
 - The first two of each go to two cup groups and the others to two plate groups, crossed over, with nothing carried over
@@ -604,7 +636,7 @@ In Podium: Shape yes with a cup and a plate stage; the exact crossing of groups 
 
 ### WFDF world ultimate events (general)
 
-**Regulations read.** Edition: 2021 to 2024 (Appendix, B3 and E). Sources: [1](https://rules.wfdf.sport/wp-content/uploads/2023/03/WFDF-Rules-of-Ultimate-2021-2024-Appendix-v2.pdf).
+**Regulations read.** Edition: 2021 to 2024 (Appendix, B3 and E). Sources: [1](https://rules.wfdf.sport/wp-content/uploads/2023/03/WFDF-Rules-of-Ultimate-2021-2024-Appendix-v2.pdf). Read on 2026-12-20.
 
 - Pools are ranked by games won (B3.1)
 - Level: games between the teams, fewest forfeits, goal difference between them, goal difference against opponents they share, goals per game, then a disc throw (B3.4)
@@ -615,7 +647,7 @@ In Podium: Games between the teams and snake seeding yes. Forfeits and shared op
 
 ### All-Ireland National Cup (cricket)
 
-**Regulations read.** Edition: 2026. Sources: [1](https://cricketireland.ie/wp-content/uploads/2026/05/260507-CI-National-Cup-Playing-Conditions-2026.pdf).
+**Regulations read.** Edition: 2026. Sources: [1](https://cricketireland.ie/wp-content/uploads/2026/05/260507-CI-National-Cup-Playing-Conditions-2026.pdf). Read on 2026-12-20.
 
 - Knockout, drawn anew after each round
 - A tie goes to a super over, then a second one, then a bowl-out (16)
@@ -625,16 +657,19 @@ In Podium: Knockout and super overs yes, entered as decided by a shoot-out. New 
 
 ### Six Nations
 
-**Secondary source only.** Edition: 2026, from press explanations. Sources: [1](https://www.aol.com/six-nations-bonus-points-system-145951174.html), [2](https://rugbypass.com/six-nations/info-and-faq/rules).
+**Secondary source only.** Edition: 2026. Sources: [1](https://www.sixnationsrugby.com/rules/), [2](https://en.wikipedia.org/wiki/Six_Nations_Championship). Read on 2026-12-21.
 
+- Six teams, one match against each
 - Win 4, draw 2, one more for four tries and for losing by seven or fewer
-- A clean sweep of wins is said to bring extra points; the official rule was not read
+- Winning all five matches earns three more
+- Level: points difference, tries, then a shared title
+- The organizer's rules page appeared in a search but no longer opens, so this counts as secondary
 
-In Podium: Points yes: the close-loss point is worked out, the tries point is entered. Extra points for a clean sweep can be added by hand.
+In Podium: Points yes: the close-loss point is worked out, the tries point is entered. Three points for a clean sweep can be added by hand.
 
 ### Junior Pan American Cup (hockey)
 
-**Secondary source only.** Edition: 2026. Sources: [1](https://www.fih.hockey/news/road-to-fih-junior-hockey-world-cup-2027-spotlight-on-junior-pan-american-cup-2026).
+**Secondary source only.** Edition: 2026. Sources: [1](https://www.fih.hockey/news/road-to-fih-junior-hockey-world-cup-2027-spotlight-on-junior-pan-american-cup-2026). Read on 2026-12-20.
 
 - One group in which everybody meets, then matches for the medals; three teams qualify for the world event
 
@@ -642,7 +677,7 @@ In Podium: Yes.
 
 ### North American and Caribbean Men's Handball Championship
 
-**Secondary source only.** Edition: 2026. Sources: [1](https://www.ihf.info/media-center/news/history-beckons-bettendorf-usa-hosts-fifth-north-american-and-caribbean-mens).
+**Secondary source only.** Edition: 2026. Sources: [1](https://www.ihf.info/media-center/news/history-beckons-bettendorf-usa-hosts-fifth-north-american-and-caribbean-mens). Read on 2026-12-20.
 
 - Four teams all meet; the first two play the final
 
@@ -650,11 +685,216 @@ In Podium: Yes.
 
 ### World Under-24 Ultimate Championships
 
-**Secondary source only.** Edition: 2023. Sources: [1](https://ultiworld.com/2023/06/05/announcing-the-2023-under-24-worlds-pools-format/).
+**Secondary source only.** Edition: 2023. Sources: [1](https://ultiworld.com/2023/06/05/announcing-the-2023-under-24-worlds-pools-format/). Read on 2026-12-20.
 
 - Groups, then stronger "power" groups; in the mixed division two power groups of six send four teams each to the quarter-finals
 
 In Podium: Shape yes.
+
+### Premier League
+
+**Organizer's page read.** Edition: 2026/27. Sources: [1](https://www.premierleague.com/en/news/4365156), [2](https://www.premierleague.com/en/news/4183163). Read on 2026-12-21.
+
+- 20 clubs, 38 matches each: home and away against everyone
+- Win 3, draw 1, loss 0
+- Level: goal difference, goals scored, matches between the clubs, away goals in those matches
+- The 2024/25 handbook, as quoted by the league, added a play-off on neutral ground when a title, relegation or a European place still cannot be decided (C.17)
+- The last three go down
+
+In Podium: Yes, except away goals between level clubs and the play-off at neutral ground.
+
+### Serie A
+
+**Regulations read.** Edition: 2026/27 (Comunicato Ufficiale 244/A, 27 May 2026). Sources: [1](https://files.figc.it/version/c:ZmUzYzk0MzUtMzU0Zi00:YTk3YzZiZGEtYmExYi00/244%20-%20Deroga%20art.%2051%20NOIF%20-%20Determinazione%20classifica%20Campionato%20Serie%20A%20ss%202026%20-%202027.pdf), [2](https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_A). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: format, advancement.
+
+- Two level at the top: one deciding match at the better-ranked club, straight to penalties if drawn (i)
+- Places 17 and 18 level: a deciding tie over two legs, then penalties (ii)
+- Every other tie, and who plays a decider when more than two are level: points between the clubs, goal difference between them, overall goal difference, overall goals, lots (iii)
+- Unofficial: 20 clubs, home and away; places 18 to 20 go down
+
+In Podium: Table and tie-breaks yes. Deciding matches for the title and relegation have to be played outside the app.
+
+### La Liga
+
+**Secondary source only.** Edition: 2026/27. Sources: [1](https://en.wikipedia.org/wiki/2026%E2%80%9327_La_Liga), [2](https://www.flashscore.es/noticias/futbol-laliga-ea-sports-como-se-decidira-el-descenso-en-caso-de-que-dos-o-mas-equipos-empaten/6aYxHRoD/). Read on 2026-12-21.
+
+- 20 clubs, home and away
+- Level: points between the clubs, goal difference between them, overall goal difference, goals, fair play when three or more are level, a decider at neutral ground
+- The last three go down
+- The federation's own document (rfef.es) refused automated reading
+
+In Podium: Table and tie-breaks yes, except fair play and the decider.
+
+### Bundesliga
+
+**Organizer's page read.** Edition: 2022/23 and 2024/25 explanations; 2026/27 size. Sources: [1](https://www.bundesliga.com/en/bundesliga/news/union-berlin-rb-leipzig-match-report-2022-2023-23402), [2](https://www.bundesliga.com/en/bundesliga/news/matchday-permutations-title-race-european-battle-relegation-bayern-dormund-31834), [3](https://en.wikipedia.org/wiki/2026%E2%80%9327_Bundesliga). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: format.
+
+- Level: goal difference, goals, matches between the clubs, away goals in them, all away goals, a decider at neutral ground
+- The last two go down; 16th plays the third of the second division
+- The first four reach the Champions League, fifth the Europa League, sixth the play-off of the Conference League
+- Unofficial: 18 clubs, home and away
+
+In Podium: Table, tie-breaks and marked places yes. The relegation play-off against a club of another division no.
+
+### Campeonato Brasileiro Série A
+
+**Regulations read.** Edition: 2027 (REC, Articles 3, 6 to 8, 14 and 15). Sources: [1](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf). Read on 2026-12-21.
+
+- 20 clubs, 19 matches at home and 19 away; most points wins (Art. 3, 14)
+- Level: wins, goal difference, goals, matches between the clubs (only when two are level), fewest red cards, fewest yellow cards, lots (Art. 15)
+- The first five reach the Copa Libertadores, the next six the Copa Sudamericana (Art. 6, 7)
+- The last four go down (Art. 8)
+- The points for a win or draw are not in this document
+
+In Podium: Table, marked places and the first four tie-breaks yes. Cards no.
+
+### J1 League
+
+**Organizer's page read.** Edition: 2026/27. Sources: [1](https://www.jleague.jp/en/outline/j1/), [2](https://www.jleague.jp/outline/j1/). Read on 2026-12-21.
+
+- 38 rounds and 380 matches, home and away (so 20 clubs)
+- Win 3, draw 1, loss 0
+- Level: goal difference, goals, then points, goal difference and goals between the clubs; lots only if needed
+- The last three go down, with exceptions for club licences
+
+In Podium: Yes. Licence exceptions are for the organizer.
+
+### Major League Soccer
+
+**Organizer's page read.** Edition: 2026. Sources: [1](https://www.mlssoccer.com/news/audi-2026-mls-cup-playoffs-format-how-it-works), [2](https://www.mlssoccer.com/news/tiebreakers-for-2026-mls-regular-season-standings), [3](https://www.mlssoccer.com/news/2026-mls-competition-guidelines). Read on 2026-12-21.
+
+- 30 clubs in two conferences of 15; 34 matches: twice against each club of the conference and once against six of the other
+- Win 3, draw 1, loss 0
+- Level: wins, goal difference, goals, disciplinary points, away goal difference, away goals, home goal difference, home goals, lots
+- First seven of each conference go through; 8th hosts 9th for the last place
+- Round One is best of three, 1 v 8/9, 2 v 7, 3 v 6, 4 v 5; then single matches: conference semi-finals, conference finals, final
+- Drawn play-off matches: straight to penalties in the Wild Card and Round One, extra time first afterwards
+
+In Podium: Conferences, wild card and best of three yes. Six matches against chosen clubs of the other conference, cards and goal difference away or at home no.
+
+### A-League Men
+
+**Organizer's page read.** Edition: 2025-26. Sources: [1](https://aleagues.com.au/news/a-leagues-finals-series-dates-structure-how-does-it-work-2025-26/), [2](https://en.wikipedia.org/wiki/2025%E2%80%9326_A-League_Men). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: tie-breaks.
+
+- 12 clubs; the first six reach the finals
+- 3rd hosts 6th and 4th hosts 5th in single matches
+- Semi-finals over two legs: 1st against the lowest-placed winner, 2nd against the other
+- One Grand Final, hosted by the higher-placed club
+- Unofficial: 26 matches each, home and away plus four more
+- Unofficial, level: goal difference, goals, wins, matches between the clubs, fair play, away and home figures, coin
+
+In Podium: Finals yes. Four extra matches against chosen clubs no.
+
+### Indian Super League
+
+**Secondary source only.** Edition: 2026-27. Sources: [1](https://en.wikipedia.org/wiki/2026%E2%80%9327_Indian_Super_League), [2](https://africa.espn.com/football/story/_/id/49832841/isl-202627-season-begin-october-10). Read on 2026-12-21.
+
+- 13 clubs, home and away; the first of the table wins the Shield
+- First six reach the play-offs: 3rd v 6th and 4th v 5th in single matches, semi-finals over two legs, one final
+- Level: goal difference, goals, then points, goal difference and goals between the clubs, fair play, lots
+
+In Podium: Yes, except fair play.
+
+### Pakistan Super League
+
+**Regulations read.** Edition: 2026 (PSL 11 Playing Conditions, 16.10 to 16.12). Sources: [1](https://psl-t20.com/wp-content/uploads/2026/03/Playing-Conditions-PSL-11-2026.pdf), [2](https://www.psl-t20.com/), [3](https://propakistani.pk/2026/03/11/all-you-need-to-know-about-psl-11-format/). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: format.
+
+- Win 2; no result, abandoned or a tie without a finished super over 1; loss 0 (16.10.1)
+- Level: wins, net run rate, wickets per ball bowled, flip of a coin (16.10.2)
+- 1st plays 2nd in Qualifier 1, 3rd plays 4th in the Eliminator, the loser of the first meets the winner of the second in Qualifier 2 (16.11)
+- A play-off without a result goes to the team that finished higher (16.11, 16.12)
+- Eight teams with ten matches each (points table on the league site)
+- Unofficial: two groups of four, twice against the own group and once against the other, in one table
+
+In Podium: Points, net run rate and play-offs yes. Meeting only some teams twice in one table no.
+
+### The Hundred
+
+**Regulations read.** Edition: 2026 playing conditions (16.2, 16.9). Sources: [1](https://resources.ecb.co.uk/ecb/document/2026/03/24/f8005182-b39c-4c25-83bd-1ffff0415b7a/The-Hundred-2026.pdf), [2](https://www.thehundred.com/news/2206544/what-is-the-the-hundred-eliminator). Read on 2026-12-21.
+
+- Eight teams, eight matches each (16.9.1)
+- Win 4, tie or no result 2, loss 0 (16.9.1)
+- First goes straight to the final; second plays third in the Eliminator (16.9.2)
+- Level: net run rate, average points in the matches between the teams, balls per wicket, lots (16.9)
+- A tied group match stays tied; a tied Eliminator or final goes to a Super Five (16.2)
+
+In Podium: Points, net run rate, results between the teams and the Eliminator yes. An eighth match against one rival no.
+
+### ICC Men's Cricket World Cup
+
+**Organizer's page read.** Edition: 2027, as announced on 15 July 2026. Sources: [1](https://www.icc-cricket.com/tournaments/icc-cricket-world-cup-2027/news/new-icc-men-s-cricket-world-cup-format-explained), [2](https://www.icc-cricket.com/news/icc-revamp-formats-for-marquee-men-s-events). Read on 2026-12-21.
+
+- 14 teams; the three lowest ranked play a Super Series for one place
+- Twelve teams in two groups of six, a round robin each
+- The first three of each group and the next best team reach the Super 7, a round robin of seven
+- The first four play semi-finals, 1 v 4 and 2 v 3, then a final
+- Points, tie-breaks and whether results carry over are not on these pages
+
+In Podium: Shape yes, every round.
+
+### Big Bash League
+
+**Organizer's page read.** Edition: 2025-26 (BBL 15). Sources: [1](https://www.cricket.com.au/news/4436236), [2](https://www.cricket.com.au/news/3607745/new-finals), [3](https://www.cricket.com.au/news/3840094/kfc-bbl13-finals-series-venues-confirmed). Read on 2026-12-21.
+
+- Eight clubs, ten matches each; the first four reach the finals
+- Qualifier 1st v 2nd, Knockout 3rd v 4th, Challenger for the loser of the first and the winner of the second, then the Final
+- The published table fits 2 points for a win and 1 for no result, but no rule was read
+
+In Podium: Finals yes. Ten matches against seven opponents no.
+
+### EuroLeague
+
+**Secondary source only.** Edition: 2025-26 rules, unchanged for 2026-27. Sources: [1](https://www.eurohoops.net/en/euroleague/1994855/euroleague-releases-full-schedule-for-the-2026-27-season/amp/), [2](https://en.wikipedia.org/wiki/2025%E2%80%9326_EuroLeague_regular_season). Read on 2026-12-21.
+
+- 20 clubs, home and away, 38 rounds; ranked by wins
+- The first six reach the play-offs; 7 to 10 contest two places in the play-in
+- Best-of-five play-offs, then a Final Four of single games
+- Level: wins between the clubs, point difference between them, overall point difference, points scored, sum of quotients
+
+In Podium: Yes, except the last tie-break.
+
+### FIBA Basketball World Cup
+
+**Organizer's page read.** Edition: 2027. Sources: [1](https://www.fiba.basketball/en/events/fiba-basketball-world-cup-2027/competition-system), [2](https://en.wikipedia.org/wiki/2027_FIBA_Basketball_World_Cup). Read on 2026-12-21.
+
+Only from unofficial sources, so not verified: advancement.
+
+- Eight groups of four, everyone meets once
+- The first two go to a second round, the others play for places 17 to 32
+- Unofficial: second round of four groups of four; the first two of each reach the quarter-finals
+- Points, tie-breaks and whether results carry over were not found
+
+In Podium: Shape yes. Matches for places 17 to 32 and choosing which groups combine no.
+
+### Grand Slam tennis (singles)
+
+**Regulations read.** Edition: 2026 Official Grand Slam Rule Book (Articles I.L, III). Sources: [1](https://www.itftennis.com/media/5986/grand-slam-rulebook-2026-f2.pdf). Read on 2026-12-21.
+
+- 128 players in a knockout: 104 to 112 direct entries, 8 to 16 qualifiers, 8 wild cards
+- At least 16 seeds; with 32, seeds 1 and 2 on the first and last line, 3 and 4 drawn, then groups of four and eight
+- Men's singles best of five sets, every other event best of three
+- A 10-point tie-break in the final set
+
+In Podium: Yes. Podium places seeds in fixed lines instead of drawing them in groups, and the other players by the team list.
+
+### ATP Tour singles draws
+
+**Regulations read.** Edition: 2026 rulebook, 7.09 and 7.15 to 7.18. Sources: [1](https://www.atptour.com/-/media/files/rulebook/2026/2026-rulebook-chapter-7_the-competition_25jan26.pdf). Read on 2026-12-21.
+
+- Draws of 28, 32, 48, 56, 64 or 96 players (7.09)
+- 8 seeds for 28 or 32 players, 16 for 48 or 56, 32 for 96 (7.15)
+- Byes: the first four seeds of 28, the first eight of 56, every seed of 48 or 96 (7.18)
+- Seeds 1 and 2 on the first and last line, the others drawn in groups (7.16)
+
+In Podium: Yes, with the byes. Seeds have fixed lines instead of a draw.
 
 ## What the survey shows
 

@@ -130,6 +130,14 @@ export const tournamentConfigSchema = z
     matchRule: tieSchema.optional(),
     /** Custom format only: the stages. */
     custom: designSchema.optional(),
+    /** The real competition a custom format started from. The server fills in all but the id. */
+    basedOn: z
+      .object({
+        competition: z.string().max(60),
+        name: z.string().max(100),
+        edition: z.string().max(200),
+      })
+      .optional(),
     editPolicy: z.enum(EDIT_POLICIES).default("RESET_DOWNSTREAM"),
     /** Score awarded when a team forfeits a match (winner–loser). */
     walkoverScore: z
@@ -165,6 +173,7 @@ function stopsAtRecord(config: {
 }
 
 export type TournamentConfig = z.infer<typeof tournamentConfigSchema>;
+export type BasedOn = NonNullable<TournamentConfig["basedOn"]>;
 export type TournamentConfigInput = z.input<typeof tournamentConfigSchema>;
 
 /** Parse stored or submitted config, filling defaults. Throws a ZodError when invalid. */

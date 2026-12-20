@@ -33,6 +33,7 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
       sport: "Football",
       status: "IN_PROGRESS",
       format: config.format,
+      basis: null,
       rules: {
         legs: config.legs,
         pointsForWin: config.pointsForWin,

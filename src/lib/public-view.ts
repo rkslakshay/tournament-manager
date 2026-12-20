@@ -15,6 +15,7 @@ import type {
   TeamId,
 } from "@/engine/types";
 import type { DecidedBy } from "./api-schemas";
+import type { Basis } from "./competitions";
 import type { Format, TournamentStatus } from "./tournament-config";
 
 /** Everything a viewer needs, safe to expose publicly (no admin token or hash). */
@@ -25,6 +26,8 @@ export interface PublicView {
     sport: string;
     status: TournamentStatus;
     format: Format;
+    /** The real competition a custom format came from, with what the organizer changed. */
+    basis: Basis | null;
     rules: {
       legs: number;
       pointsForWin: number;

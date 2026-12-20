@@ -1,3 +1,4 @@
+import { basisOf } from "@/lib/competitions";
 import { championOf, type PublicMatch, type PublicStage, type PublicView } from "@/lib/public-view";
 import type { Tx } from "../db";
 import { overallOf, standingsOf, tieRuleOf } from "./tables";
@@ -38,6 +39,7 @@ export function toPublicView(
       sport: tournament.sport,
       status: tournament.status,
       format: config.format,
+      basis: basisOf(config, aggregate.stages.length > 0 ? teams.length : undefined),
       rules: {
         legs: config.legs,
         pointsForWin: config.pointsForWin,

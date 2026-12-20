@@ -79,6 +79,7 @@ const view: PublicView = {
     sport: "Football",
     status: "IN_PROGRESS",
     format: "GROUP_KNOCKOUT",
+      basis: null,
     rules: {
       legs: 1,
       pointsForWin: 3,

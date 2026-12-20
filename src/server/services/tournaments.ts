@@ -1,7 +1,12 @@
 import { Prisma } from "@prisma/client";
 import { slugify } from "@/lib/slug";
 import { createTournamentBody } from "@/lib/api-schemas";
-import { tournamentConfigSchema, type TournamentConfigInput } from "@/lib/tournament-config";
+import { competitionById } from "@/lib/competitions";
+import {
+  tournamentConfigSchema,
+  type TournamentConfig,
+  type TournamentConfigInput,
+} from "@/lib/tournament-config";
 import type { Db, Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
@@ -36,7 +41,8 @@ export async function createTournament(
   if (!parsed.success) {
     throw new ServiceError("VALIDATION", "Invalid tournament", parsed.error.flatten());
   }
-  const { name, sport, config } = parsed.data;
+  const { name, sport } = parsed.data;
+  const config = withOrigin(parsed.data.config);
   const adminToken = generateAdminToken();
   const base = slugify(name);
 
@@ -61,6 +67,15 @@ export async function createTournament(
   throw new ServiceError("INTERNAL", "Could not generate a unique slug");
 }
 
+/** Only a competition Podium knows can be named as the origin, with its own name and edition. */
+function withOrigin({ basedOn, ...config }: TournamentConfig): TournamentConfig {
+  if (!basedOn) return config;
+  const known = competitionById(basedOn.competition);
+  if (!known) throw new ServiceError("VALIDATION", "Unknown competition");
+  const { id: competition, name, edition } = known;
+  return { ...config, basedOn: { competition, name, edition } };
+}
+
 /**
  * Replace the format and rules. Only before the start: fixtures are made from them. What happens
  * to edited results is not part of the format, so that choice stays.
@@ -81,7 +96,7 @@ export async function changeFormat(
     assertStatus(status, TEAM_EDITABLE, "The format cannot change after the start");
     await tx.tournament.update({
       where: { id: tournamentId },
-      data: { config: { ...parsed.data, editPolicy: config.editPolicy } },
+      data: { config: { ...withOrigin(parsed.data), editPolicy: config.editPolicy } },
     });
     return slug;
   });

@@ -4,6 +4,7 @@ import type { BonusRules, SwissEnding, Tiebreaker } from "@/engine/types";
 import { createTournamentBody, type CreateTournamentBody } from "./api-schemas";
 import { sportProfile } from "./sports";
 import type {
+  BasedOn,
   EditPolicy,
   Format,
   TournamentConfig,
@@ -38,6 +39,8 @@ export interface WizardForm {
   swissRounds: number;
   swissEnding: SwissEnding | null;
   custom: Design | null;
+  /** The real competition the stages and rules came from. */
+  basedOn: BasedOn | null;
   editPolicy: EditPolicy;
   walkoverScore: { winner: number; loser: number };
 }
@@ -74,6 +77,7 @@ export const DEFAULT_WIZARD_FORM: WizardForm = {
   swissRounds: Number.NaN,
   swissEnding: null,
   custom: null,
+  basedOn: null,
   editPolicy: "RESET_DOWNSTREAM",
 };
 
@@ -178,6 +182,7 @@ export function configFromForm(form: WizardForm): TournamentConfigInput {
       advancePerGroup: form.advancePerGroup,
     }),
     ...(format === "CUSTOM" && { custom: form.custom ?? undefined }),
+    ...(format === "CUSTOM" && form.basedOn && { basedOn: form.basedOn }),
   } as TournamentConfigInput;
 }
 
@@ -218,6 +223,7 @@ export function formFromConfig(
     bonus: config.bonus ?? null,
     overs: config.overs ?? null,
     custom: config.custom ?? null,
+    basedOn: config.basedOn ?? null,
     editPolicy: config.editPolicy,
   };
 }

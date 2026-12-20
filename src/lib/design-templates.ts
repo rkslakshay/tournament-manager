@@ -440,29 +440,43 @@ function shapeOf(design: Design): string {
 }
 
 /**
- * A ready-made design that was made for another number of teams, made again for `teams`. Keeps how
- * matches are decided. Null when it already fits, or when its stages were changed by hand.
+ * Stages that `make` made for another number of teams, made again for `teams`. Keeps how matches
+ * are decided. Null when they already fit, or when they were changed by hand.
+ */
+export function remake(
+  design: Design,
+  teams: number,
+  make: (teams: number) => StageSpec[],
+  [min, max]: readonly [min: number, max: number],
+): Design | null {
+  if (teams < min || teams > max) return null;
+  const shape = shapeOf(design);
+  const stages = make(teams);
+  if (stages.length !== design.stages.length || shapeOf({ ...design, stages }) === shape)
+    return null;
+  for (let n = min; n <= max; n++) {
+    if (shapeOf({ ...design, stages: make(n) }) !== shape) continue;
+    return {
+      ...design,
+      stages: stages.map((s, i) => {
+        const { tie, finalTie } = design.stages[i] as StageSpec;
+        return { ...s, tie, finalTie };
+      }),
+    };
+  }
+  return null;
+}
+
+/**
+ * A ready-made design that was made for another number of teams, made again for `teams`.
  *
  * @example
  * refit(designFromTemplate("promotion-league", 12), 10); // relegation is now places 9 and 10
  */
 export function refit(design: Design, teams: number): Design | null {
-  const shape = shapeOf(design);
   for (const t of DESIGN_TEMPLATES) {
-    if (teams < t.minTeams) continue;
-    const next = designFromTemplate(t.id, teams);
-    if (next.stages.length !== design.stages.length) continue;
-    if (shapeOf(next) === shape) return null;
-    for (let n = t.minTeams; n <= MAX_TEAMS; n++) {
-      if (shapeOf(designFromTemplate(t.id, n)) !== shape) continue;
-      return {
-        ...design,
-        stages: next.stages.map((s, i) => {
-          const { tie, finalTie } = design.stages[i] as StageSpec;
-          return { ...s, tie, finalTie };
-        }),
-      };
-    }
+    const next = remake(design, teams, t.stages, [t.minTeams, MAX_TEAMS]);
+    if (next) return next;
   }
   return null;
 }

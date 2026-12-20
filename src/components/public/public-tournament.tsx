@@ -160,15 +160,23 @@ export function PublicTournament({
       id: "bracket",
       label: "Bracket",
       content: (
-        <div className="space-y-8">
+        <div className="flex flex-wrap gap-x-10 gap-y-8">
           {knockoutStages.map((stage) => (
-            <div key={stage.id}>
+            // Stages of one match, such as a qualifier, stand side by side.
+            <div
+              key={stage.id}
+              className={stage.matches.length === 1 ? "w-full sm:w-64" : "w-full"}
+            >
               {knockoutStages.length > 1 && (
                 <h2 className="mb-3 text-lg font-semibold">
                   {stageTitle(stage, specOf(view, stage))}
                 </h2>
               )}
-              <Bracket view={view} index={index} stage={stage} />
+              {stage.matches.length === 1 && knockoutStages.length > 1 ? (
+                <MatchCard view={view} index={index} match={stage.matches[0]!} />
+              ) : (
+                <Bracket view={view} index={index} stage={stage} />
+              )}
             </div>
           ))}
         </div>

@@ -54,6 +54,8 @@ const EXAMPLE_ROWS: PublicStandingRow[] = (
   goalsAgainst,
   goalDifference: goalsFor - goalsAgainst,
   points: won * 3 + drawn,
+  bonus: 0,
+  adjustment: 0,
 }));
 const EXAMPLE_PLACES: FlowRow[] = [
   { first: 1, last: 2, places: "1 to 2", text: "Semi-finals", to: "s2", tone: "THROUGH" },

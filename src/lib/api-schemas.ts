@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { MatchDetails } from "@/engine/types";
 import { MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
 
 /** Request bodies for every write endpoint. Shared by API routes and client forms. */
@@ -31,13 +32,63 @@ export const addTeamsBody = z.object({
 export const renameTeamBody = z.object({ name: teamName });
 
 /** Take a team out of a running tournament, or let it back in. */
-export const withdrawnBody = z.object({ withdrawn: z.boolean() });
+export const withdrawnBody = z.object({
+  withdrawn: z.boolean(),
+  /** Leaving: strike out everything it did from the league tables. */
+  voidResults: z.boolean().optional(),
+  /** Coming back: play the matches that were given to its opponents after all. */
+  reopen: z.boolean().optional(),
+  confirmReset: z.boolean().optional(),
+});
+
+export const adjustmentSchema = z.object({
+  points: z
+    .number()
+    .multipleOf(0.5)
+    .min(-100)
+    .max(100)
+    .refine((p) => p !== 0, "Enter how many points"),
+  reason: z.string().trim().min(1, "Give a reason. Everyone can read it").max(120),
+  /** Custom formats: id of the stage whose table it applies to. */
+  stage: z.string().max(10).nullable(),
+});
+
+/** Every point adjustment of a team, replacing those it had. */
+export const adjustmentsBody = z.object({
+  adjustments: z.array(adjustmentSchema).max(20),
+  confirmReset: z.boolean().optional(),
+});
 
 export const reorderTeamsBody = z.object({
   teamIds: z.array(z.string().min(1)).min(1).max(MAX_TEAMS),
 });
 
 const score = z.number().int().min(0).max(999);
+const balls = z.number().int().min(0).max(600);
+const batted = z.object({ balls, allOut: z.boolean() });
+
+/** Overs batted, in balls. See `Innings` in the engine. */
+const inningsSchema = z.object({
+  quota: balls,
+  home: batted,
+  away: batted,
+  target: z
+    .object({
+      chasing: z.enum(["home", "away"]),
+      runs: z.number().int().min(1).max(999),
+      balls: balls.min(1),
+    })
+    .optional(),
+});
+const bonusPoint = z.number().int().min(0).max(10);
+const bonusSchema = z.object({ home: bonusPoint, away: bonusPoint });
+
+/** Shape of `Match.details`. Parsing also puts the keys in one order, so details compare. */
+export const matchDetailsSchema = z.object({
+  innings: inningsSchema.optional(),
+  bonus: bonusSchema.optional(),
+  withdrawal: z.boolean().optional(),
+}) satisfies z.ZodType<MatchDetails>;
 
 export const resultBody = z
   .object({
@@ -52,15 +103,21 @@ export const resultBody = z
       .min(1)
       .max(9)
       .optional(),
-    /** Knockouts only: EXTRA_TIME, or PENALTIES with `winnerTeamId` when level. Default REGULAR. */
-    decidedBy: z.enum(["REGULAR", "EXTRA_TIME", "PENALTIES"]).optional(),
+    /**
+     * Knockouts: EXTRA_TIME, or PENALTIES with `winnerTeamId` when level. Leagues: NO_RESULT,
+     * without scores, for a match that was abandoned. Default REGULAR.
+     */
+    decidedBy: z.enum(["REGULAR", "EXTRA_TIME", "PENALTIES", "NO_RESULT"]).optional(),
+    innings: inningsSchema.optional(),
+    /** Bonus points awarded by hand. */
+    bonus: bonusSchema.optional(),
     winnerTeamId: z.string().min(1).optional(),
     confirmReset: z.boolean().optional(),
     expectedVersion: z.number().int().min(0).optional(),
   })
   .refine(
     (b) =>
-      b.games
+      b.games || b.decidedBy === "NO_RESULT"
         ? b.homeScore === undefined && b.awayScore === undefined
         : b.homeScore !== undefined && b.awayScore !== undefined,
     { message: "Enter both scores", path: ["homeScore"] },
@@ -85,7 +142,15 @@ export const matchStatusBody = z.object({
 });
 
 /** How a finished result was decided. Null on matches without a result. */
-export const DECIDED_BY = ["REGULAR", "EXTRA_TIME", "AWAY_GOALS", "PENALTIES", "WALKOVER"] as const;
+export const DECIDED_BY = [
+  "REGULAR",
+  "EXTRA_TIME",
+  "AWAY_GOALS",
+  "PENALTIES",
+  "REVISED_TARGET",
+  "NO_RESULT",
+  "WALKOVER",
+] as const;
 export type DecidedBy = (typeof DECIDED_BY)[number];
 
 /** Record a forfeit: `teamId` gives up the match and the opponent wins by walkover. */
@@ -111,5 +176,7 @@ export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
 }
 export type MatchStatusBody = z.infer<typeof matchStatusBody>;
+export type WithdrawnBody = z.infer<typeof withdrawnBody>;
+export type AdjustmentsBody = z.infer<typeof adjustmentsBody>;
 export type ForfeitBody = z.infer<typeof forfeitBody>;
 export type ClearResultBody = z.infer<typeof clearResultBody>;

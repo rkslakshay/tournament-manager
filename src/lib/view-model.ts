@@ -1,6 +1,6 @@
 import { asDesign } from "./design-edit";
 import { stageFlow, type FlowRow } from "./stage-flow";
-import type { StageSpec } from "@/engine/design";
+import { groupTitle, type StageSpec } from "@/engine/design";
 import { parseRankingKey } from "@/engine/design-play";
 import type { BracketSide, Source, StageType } from "@/engine/types";
 import { ordinal, roundName, shortMatchLabel, sourceLabel } from "./match-labels";
@@ -37,8 +37,10 @@ export function stageTitle(
   stage: { type: StageType; groupLabel: string | null },
   spec: StageSpec | null = null,
 ): string {
-  if (spec)
-    return stage.groupLabel === null ? spec.name : `${spec.name}, group ${stage.groupLabel}`;
+  if (spec) {
+    if (stage.groupLabel !== null) return `${spec.name}, ${groupName(spec, stage.groupLabel)}`;
+    return stage.type === "GROUP" ? `${spec.name}, between groups` : spec.name;
+  }
   switch (stage.type) {
     case "GROUP":
       return `Group ${stage.groupLabel ?? ""}`.trim();
@@ -51,6 +53,11 @@ export function stageTitle(
     default:
       return "Knockout";
   }
+}
+
+/** A group inside a sentence: its own name, or "group A". */
+function groupName(spec: StageSpec, label: string): string {
+  return groupTitle(spec, label).replace(/^Group (?=[A-Z]+$)/, "group ");
 }
 
 /** Highest round of a bracket side within a stage (null side = the whole stage). */
@@ -90,8 +97,17 @@ function rankLabel(view: PublicView, source: Extract<Source, { type: "groupRank"
   const { stage, group, bestOfPlace } = parseRankingKey(source.group);
   const spec = specOf(view, { specId: stage });
   if (!spec) return sourceLabel(source, String, String);
-  if (bestOfPlace !== null) return `Best ${ordinal(bestOfPlace)} place no. ${source.rank}`;
-  if (group !== null) return `${spec.name} group ${group} ${ordinal(source.rank)}`;
+  if (bestOfPlace !== null) {
+    const wildCard = view.tournament.rules.custom?.stages.some((s) =>
+      s.entries.some(
+        (e) => e.from === "BEST" && e.stage === stage && e.place === bestOfPlace && e.orLower,
+      ),
+    );
+    return wildCard
+      ? `Wild card no. ${source.rank}`
+      : `Best ${ordinal(bestOfPlace)} place no. ${source.rank}`;
+  }
+  if (group !== null) return `${spec.name} ${groupName(spec, group)} ${ordinal(source.rank)}`;
   const one = spec.kind === "KNOCKOUT" && spec.survivors === 1;
   if (one && source.rank === 1) return `${spec.name} winner`;
   if (one && source.rank === 2) return `${spec.name} runner-up`;
@@ -204,6 +220,9 @@ export function configOf(view: PublicView): TournamentConfig {
     advancePerGroup: rules.advancePerGroup ?? undefined,
     pointsForNarrowWin: rules.pointsForNarrowWin ?? undefined,
     pointsForNarrowLoss: rules.pointsForNarrowLoss ?? undefined,
+    bonus: rules.bonus ?? undefined,
+    overs: rules.overs ?? undefined,
+    swissEnding: rules.swissEnding ?? undefined,
     allowDraws: rules.allowDraws,
     matchRule: rules.matchRule ?? undefined,
     swissRounds: rules.swissRounds ?? undefined,
@@ -221,8 +240,8 @@ export function withOptimisticResult(
   matchId: string,
   homeScore: number,
   awayScore: number,
-  /** Explicit winner, e.g. on penalties; otherwise the higher score. */
-  winner?: string,
+  /** Explicit winner, e.g. on penalties, or null for a tie; otherwise the higher score. */
+  winner?: string | null,
 ): PublicView {
   return {
     ...view,
@@ -237,12 +256,13 @@ export function withOptimisticResult(
               homeScore,
               awayScore,
               winnerTeamId:
-                winner ??
-                (homeScore > awayScore
-                  ? m.homeTeamId
-                  : awayScore > homeScore
-                    ? m.awayTeamId
-                    : null),
+                winner !== undefined
+                  ? winner
+                  : homeScore > awayScore
+                    ? m.homeTeamId
+                    : awayScore > homeScore
+                      ? m.awayTeamId
+                      : null,
             },
       ),
     })),

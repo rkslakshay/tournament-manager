@@ -19,6 +19,7 @@ const DRAWS: Record<DrawMethod, string> = {
   SEEDED: "By the order of your team list, so strong teams meet late",
   POTS: "Drawn at random, but strong teams are kept apart",
   RANDOM: "Drawn completely at random",
+  BLOCKS: "Strongest together (divisions)",
   REGIONAL: "With teams from their own region",
 };
 

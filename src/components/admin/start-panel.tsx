@@ -151,11 +151,13 @@ function buildPreview(view: PublicView): Preview {
         ...stage,
         specId: stage.specId ?? null,
         standings: null,
+        overall: null,
         matches: stage.matches.map((m) => ({
           ...m,
           decidedBy: null,
           rule: { type: "SINGLE" },
           games: null,
+          details: null,
           scheduledAt: null,
           venueId: null,
           version: 0,

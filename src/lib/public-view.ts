@@ -1,12 +1,17 @@
 import type { Design } from "@/engine/design";
 import type { TieRule } from "@/engine/tie";
 import type {
+  Adjustment,
+  BonusRules,
   BracketSide,
   Game,
+  Match,
+  MatchDetails,
   MatchStatus,
   Source,
   StageType,
   StandingRow,
+  SwissEnding,
   TeamId,
 } from "@/engine/types";
 import type { DecidedBy } from "./api-schemas";
@@ -27,10 +32,14 @@ export interface PublicView {
       pointsForLoss: number;
       pointsForNarrowWin: number | null;
       pointsForNarrowLoss: number | null;
+      bonus: BonusRules | null;
+      /** Overs a side bats, where net run rates are used. */
+      overs: number | null;
       allowDraws: boolean;
       /** How matches of an ordinary format are decided; null for one score. */
       matchRule: TieRule | null;
       swissRounds: number | null;
+      swissEnding: SwissEnding | null;
       walkoverScore: { winner: number; loser: number };
       tiebreakers: string[];
       thirdPlaceMatch: boolean;
@@ -46,6 +55,8 @@ export interface PublicView {
   venues: Array<{ id: string; name: string }>;
   stages: PublicStage[];
   championTeamId: TeamId | null;
+  /** Winners of the tables, where the last stage has one for each group. */
+  groupWinners: Array<{ stageId: string; teamId: TeamId }>;
 }
 
 /** A table row; Swiss tables also carry Buchholz. */
@@ -60,6 +71,9 @@ export interface PublicTeam {
   rating: number | null;
   /** Left the tournament: its open matches are walkovers. */
   withdrawn: boolean;
+  /** Its results count in no league table. */
+  voided: boolean;
+  adjustments: Adjustment[];
 }
 
 export interface PublicStage {
@@ -71,6 +85,8 @@ export interface PublicStage {
   specId: string | null;
   /** League table for ROUND_ROBIN and GROUP stages, derived from results; null otherwise. */
   standings: PublicStandingRow[] | null;
+  /** One table of all groups of this stage, with the first group of a stage that has it. */
+  overall: PublicStandingRow[] | null;
   matches: PublicMatch[];
 }
 
@@ -92,25 +108,36 @@ export interface PublicMatch {
   /** How the match is decided, and the legs or games so far if there are several. */
   rule: TieRule;
   games: Game[] | null;
+  details: MatchDetails | null;
   scheduledAt: string | null;
   venueId: string | null;
   version: number;
 }
 
+/** What is needed of a stage to tell its champion. */
+interface DecidedStage {
+  order: number;
+  type: StageType;
+  standings: ReadonlyArray<{ teamId: TeamId }> | null;
+  matches: ReadonlyArray<
+    Pick<Match, "round" | "position" | "bracket" | "status" | "homeTeamId" | "winnerTeamId">
+  >;
+}
+
 /**
  * The champion once it is decided: the knockout final's winner (the grand-final reset's
  * winner if it was played, in double elimination), or the league leader of a completed
- * round robin.
+ * round robin. Null when every group of the last stage has its own winner.
  *
  * @example
  * championOf(view.stages, "COMPLETED"); // "team-id" or null
  */
 export function championOf(
-  stages: readonly PublicStage[],
+  stages: readonly DecidedStage[],
   status: TournamentStatus,
 ): TeamId | null {
   const last = [...stages].sort((a, b) => b.order - a.order)[0];
-  if (!last) return null;
+  if (!last || last.type === "GROUP") return null;
   if (last.type === "ROUND_ROBIN" || last.type === "SWISS") {
     return status === "COMPLETED" ? (last.standings?.[0]?.teamId ?? null) : null;
   }

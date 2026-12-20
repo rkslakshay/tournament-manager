@@ -180,6 +180,83 @@ export const DESIGN_TEMPLATES: readonly DesignTemplate[] = [
     },
   },
   {
+    id: "swiss-record",
+    name: "Swiss until three wins or three losses",
+    description:
+      "A team is through after three wins and out after three losses, so nobody plays more than five. Every match needs a winner.",
+    like: "Counter-Strike Majors",
+    minTeams: 8,
+    typicalTeams: 16,
+    stages: (teams) => [
+      newStage("s1", {
+        name: "Swiss stage",
+        kind: "SWISS",
+        entries: everyone,
+        rounds: 5,
+        ending: { type: "RECORD", wins: 3, losses: 3 },
+      }),
+      newStage("s2", {
+        name: "Play-offs",
+        kind: "KNOCKOUT",
+        tie: { type: "BEST_OF", games: 3 },
+        entries: [places("s1", 1, powerOfTwoIn(Math.floor(teams / 2)))],
+      }),
+    ],
+  },
+  {
+    id: "divisions",
+    name: "Divisions",
+    description:
+      "The strongest teams in the first division, the next in the second, and so on. Every division has its own table and winner.",
+    like: "Club leagues of any sport",
+    minTeams: 6,
+    typicalTeams: 16,
+    stages: (teams) => {
+      const groups = Math.max(2, Math.round(teams / 8));
+      return [
+        newStage("s1", {
+          name: "Season",
+          kind: "LEAGUE",
+          groups,
+          legs: 2,
+          draw: "BLOCKS",
+          groupNames: Array.from({ length: groups }, (_, i) => `Division ${i + 1}`),
+          separateWinners: true,
+          entries: everyone,
+        }),
+      ];
+    },
+  },
+  {
+    id: "conferences",
+    name: "Conferences and wild cards",
+    description:
+      "Two conferences whose teams also meet each other. The top three of each go through, and the next best two from either.",
+    like: "North American leagues",
+    minTeams: 10,
+    typicalTeams: 12,
+    stages: () => [
+      newStage("s1", {
+        name: "Season",
+        kind: "LEAGUE",
+        groups: 2,
+        legs: 2,
+        crossLegs: 1,
+        groupNames: ["East", "West"],
+        overallTable: true,
+        entries: everyone,
+      }),
+      newStage("s2", {
+        name: "Play-offs",
+        kind: "KNOCKOUT",
+        entries: [
+          places("s1", 1, 3),
+          { from: "BEST", stage: "s1", place: 4, count: 2, orLower: true },
+        ],
+      }),
+    ],
+  },
+  {
     id: "league-phase",
     name: "League phase and play-off round",
     description:
@@ -356,6 +433,8 @@ function shapeOf(design: Design): string {
     design.stages.map((s) => [
       ...[s.id, s.name, s.kind, s.entries, s.draw, s.maxPerRegion ?? null, s.groups, s.legs],
       ...[s.carryOver, s.zones, s.rounds, s.survivors, s.thirdPlaceMatch, s.grandFinalReset],
+      ...[s.groupNames ?? [], s.crossLegs ?? 0, s.overallTable ?? false],
+      ...[s.separateWinners ?? false, s.ending ?? null],
     ]),
   );
 }

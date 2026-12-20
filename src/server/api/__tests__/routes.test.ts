@@ -21,6 +21,9 @@ import {
   POST as prepareLinkRoute,
   PUT as activateLinkRoute,
 } from "@/app/api/t/[slug]/admin-link/route";
+import { GET as historyRoute } from "@/app/api/t/[slug]/history/route";
+import { PUT as adjustmentsRoute } from "@/app/api/t/[slug]/teams/[teamId]/adjustments/route";
+import type { ChangeEntry } from "@/lib/changes";
 import { PUT as statusRoute } from "@/app/api/t/[slug]/matches/[matchId]/status/route";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
 import type { TestDb } from "@/server/__tests__/test-db";
@@ -33,6 +36,8 @@ const TESTED_ROUTES = [
   "t/[slug]/teams/route.ts",
   "t/[slug]/teams/[teamId]/route.ts",
   "t/[slug]/teams/[teamId]/withdrawn/route.ts",
+  "t/[slug]/teams/[teamId]/adjustments/route.ts",
+  "t/[slug]/history/route.ts",
   "t/[slug]/teams/order/route.ts",
   "t/[slug]/format/route.ts",
   "t/[slug]/start/route.ts",
@@ -103,6 +108,31 @@ async function errorOf(res: Response): Promise<{ status: number; code: string }>
   const body = (await res.json()) as { error: { code: string } };
   return { status: res.status, code: body.error.code };
 }
+
+describe("point adjustments and history", () => {
+  it("lets only the organizer change points and read the history", async () => {
+    const { slug, adminToken, teams } = await started(["Ants", "Bees"]);
+    const put = (body: unknown, token?: string) =>
+      adjustmentsRoute(request("PUT", { body, token, ip }), ctx({ slug, teamId: teams[0]!.id }));
+    const deduction = { points: -3, reason: "Ineligible player", stage: null };
+    expect((await errorOf(await put({ adjustments: [deduction] }))).status).toBe(401);
+    expect((await put({ adjustments: [deduction] }, adminToken)).status).toBe(200);
+    for (const wrong of [{ points: 0 }, { points: 0.25 }, { reason: " " }, { stage: "s1" }]) {
+      const res = await put({ adjustments: [{ ...deduction, ...wrong }] }, adminToken);
+      expect(await errorOf(res)).toEqual({ status: 400, code: "VALIDATION" });
+    }
+
+    const history = (token?: string) => historyRoute(request("GET", { token, ip }), ctx({ slug }));
+    expect((await history()).status).toBe(401);
+    expect((await history("wrong")).status).toBe(401);
+    const res = await history(adminToken);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const { changes } = (await res.json()) as { changes: ChangeEntry[] };
+    expect(changes).toEqual([
+      expect.objectContaining({ kind: "POINTS", teamId: teams[0]!.id, matchId: null }),
+    ]);
+  });
+});
 
 describe("route inventory", () => {
   it("covers every API route file", () => {

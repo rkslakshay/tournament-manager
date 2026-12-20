@@ -7,15 +7,17 @@ import type {
 } from "@prisma/client";
 import { z } from "zod";
 import type {
+  Adjustment,
   BracketSide,
   Game,
   Match,
+  MatchDetails,
   MatchStatus,
   Source,
   StageType,
   Team,
 } from "@/engine/types";
-import type { DecidedBy } from "@/lib/api-schemas";
+import { adjustmentSchema, matchDetailsSchema, type DecidedBy } from "@/lib/api-schemas";
 import {
   parseTournamentConfig,
   type TournamentConfig,
@@ -39,6 +41,7 @@ export interface StoredMatch extends Match {
   /** How the result was decided (null without a result). Not needed by the engine. */
   decidedBy: DecidedBy | null;
   games: Game[] | null;
+  details: MatchDetails | null;
   version: number;
   scheduledAt: Date | null;
   venueId: string | null;
@@ -58,6 +61,8 @@ export interface StoredTeam extends Team {
   region: string | null;
   rating: number | null;
   withdrawn: boolean;
+  voided: boolean;
+  adjustments: Adjustment[];
 }
 
 export interface TournamentAggregate {
@@ -81,6 +86,7 @@ const stageConfigSchema = z
   })
   .passthrough();
 
+const adjustmentsSchema = z.array(adjustmentSchema);
 const gamesSchema = z.array(z.object({ home: z.number(), away: z.number() }));
 
 export function toTournamentRecord(row: TournamentRow): TournamentRecord {
@@ -104,6 +110,8 @@ export function toTeam(row: TeamRow): StoredTeam {
     region: row.region,
     rating: row.rating,
     withdrawn: row.withdrawn,
+    voided: row.voided,
+    adjustments: row.adjustments === null ? [] : adjustmentsSchema.parse(row.adjustments),
   };
 }
 
@@ -124,6 +132,7 @@ export function toStoredMatch(row: MatchRow): StoredMatch {
     winnerTeamId: row.winnerTeamId,
     decidedBy: row.decidedBy as DecidedBy | null,
     games: row.games === null ? null : gamesSchema.parse(row.games),
+    details: row.details === null ? null : matchDetailsSchema.parse(row.details),
     version: row.version,
     scheduledAt: row.scheduledAt,
     venueId: row.venueId,
@@ -150,35 +159,32 @@ export function toMatchCreateData(match: Match): Prisma.MatchCreateManyInput {
     round: match.round,
     position: match.position,
     bracket: match.bracket,
+    ...toMatchResultData(match),
+  };
+}
+
+/**
+ * Prisma data for the result-related fields of an existing match. A match without a result
+ * (for example one that propagation just reset) never keeps a `decidedBy` or details, and only
+ * keeps games while it is in progress.
+ */
+export function toMatchResultData(match: Match) {
+  return {
     homeTeamId: match.homeTeamId,
     awayTeamId: match.awayTeamId,
+    // A Swiss round paired again has other teams in the same matches.
     homeSource: jsonOrNull(match.homeSource),
     awaySource: jsonOrNull(match.awaySource),
     status: match.status,
     homeScore: match.homeScore,
     awayScore: match.awayScore,
     winnerTeamId: match.winnerTeamId,
-    decidedBy: match.homeScore === null ? null : match.decidedBy,
-  };
-}
-
-/**
- * Prisma data for the result-related fields of an existing match. A match without a result
- * (for example one that propagation just reset) never keeps a `decidedBy`, and only keeps games
- * while it is in progress.
- */
-export function toMatchResultData(
-  match: Match & { decidedBy?: DecidedBy | null },
-): Prisma.MatchUpdateManyMutationInput {
-  return {
-    homeTeamId: match.homeTeamId,
-    awayTeamId: match.awayTeamId,
-    status: match.status,
-    homeScore: match.homeScore,
-    awayScore: match.awayScore,
-    winnerTeamId: match.winnerTeamId,
     decidedBy: match.homeScore === null ? null : (match.decidedBy ?? "REGULAR"),
     games: match.games ? match.games.map((g) => ({ ...g })) : Prisma.DbNull,
+    details:
+      match.homeScore !== null && match.details
+        ? (match.details as Prisma.InputJsonObject)
+        : Prisma.DbNull,
   };
 }
 

@@ -29,6 +29,23 @@ model Tournament {
   teams  Team[]
   stages Stage[]
   venues Venue[]
+  changes Change[]
+}
+
+/// What an organizer changed, for settling disputes. Written with the change, never edited.
+model Change {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  at           DateTime   @default(now())
+  /// RESULT | CORRECTION | CLEARED | WITHDRAWN | REINSTATED | POINTS
+  kind         String
+  matchId      String?
+  teamId       String?
+  /// ChangeDetail: the result before and after, and what it did to tables and brackets.
+  detail       Json
+
+  @@index([tournamentId, at])
 }
 
 model Team {
@@ -45,6 +62,10 @@ model Team {
   rating       Int?
   /// Left after the start: every open match becomes a walkover for the opponent.
   withdrawn    Boolean    @default(false)
+  /// Its results count in no league table.
+  voided       Boolean    @default(false)
+  /// Points given or taken away: [{"points":-3,"reason":"...","stage":null}, ...]
+  adjustments  Json?
 
   @@unique([tournamentId, nameKey])
   @@index([tournamentId])
@@ -83,7 +104,9 @@ model Match {
   winnerTeamId String?
   /// Legs or games of a match played over several: [{"home":21,"away":18}, ...]
   games        Json?
-  /// How a finished result was decided: REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | WALKOVER. Null without a result.
+  /// MatchDetails: overs batted, bonus points, walkovers made by a withdrawal.
+  details      Json?
+  /// How a finished result was decided: REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | REVISED_TARGET | NO_RESULT | WALKOVER. Null without a result.
   decidedBy    String?
   scheduledAt  DateTime?
   venueId      String?

@@ -158,7 +158,16 @@ export function asDesign(config: TournamentConfigInput, teamCount: number): Desi
       return of(newStage("s1", { name: "League", kind: "LEAGUE", entries, legs, tie: leagueTie }));
     case "SWISS": {
       const rounds = config.swissRounds ?? defaultSwissRounds(Math.max(2, teamCount));
-      return of(newStage("s1", { name: "Swiss", kind: "SWISS", entries, rounds, tie: leagueTie }));
+      return of(
+        newStage("s1", {
+          name: "Swiss",
+          kind: "SWISS",
+          entries,
+          rounds,
+          ...(config.swissEnding && { ending: config.swissEnding }),
+          tie: leagueTie,
+        }),
+      );
     }
     case "SINGLE_ELIM":
       return of(

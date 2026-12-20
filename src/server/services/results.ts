@@ -1,20 +1,28 @@
+import type { Prisma } from "@prisma/client";
 import {
+  adjustmentsBody,
   clearResultBody,
   forfeitBody,
+  matchDetailsSchema,
   resultBody,
+  withdrawnBody,
+  type AdjustmentsBody,
   type ClearResultBody,
   type DecidedBy,
   type ForfeitBody,
   type ResultBody,
+  type WithdrawnBody,
 } from "@/lib/api-schemas";
+import { effectsOf, type ChangeDetail, type ChangeKind, type Effects } from "@/lib/changes";
 import { resolveGroupRankings } from "@/engine/group-knockout";
 import { settleDesign } from "@/engine/design-play";
-import { tieRuleFor, walkoverScoreFor, type StageSpec } from "@/engine/design";
-import { isBye } from "@/engine/match";
+import { walkoverScoreFor } from "@/engine/design";
+import { hasResult, isBye } from "@/engine/match";
+import { inningsProblem } from "@/engine/net-run-rate";
 import { propagate } from "@/engine/propagation";
 import { decideTie, type TieRule } from "@/engine/tie";
-import type { Game, Match, MatchId, Stage } from "@/engine/types";
-import { decideResult } from "@/lib/result-rules";
+import type { Game, Match, MatchDetails, MatchId, Stage } from "@/engine/types";
+import { decideResult, marginOf } from "@/lib/result-rules";
 import {
   isLeagueStageType,
   standingsConfigOf,
@@ -26,6 +34,7 @@ import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
 import { nextSwissRound } from "./swiss-rounds";
+import { standingsOf, tieRuleOf } from "./tables";
 import {
   loadAggregate,
   toMatchCreateData,
@@ -50,6 +59,8 @@ export interface ResultOutcome {
   changedMatchIds: MatchId[];
   /** Downstream matches whose results were reset by this edit. */
   resetMatchIds: MatchId[];
+  /** Teams that moved or play other matches because of it. */
+  effects: Effects;
   status: TournamentStatus;
 }
 
@@ -63,7 +74,18 @@ interface Outcome {
   winnerTeamId: string | null;
   decidedBy: DecidedBy | null;
   games: Game[] | null;
+  details?: MatchDetails | null;
 }
+
+const UNPLAYED: Outcome = {
+  status: "SCHEDULED",
+  homeScore: null,
+  awayScore: null,
+  winnerTeamId: null,
+  decidedBy: null,
+  games: null,
+  details: null,
+};
 
 interface ApplyOptions {
   expectedVersion?: number;
@@ -103,22 +125,27 @@ export async function recordResult(
   if (!parsed.success)
     throw new ServiceError("VALIDATION", "Invalid score", parsed.error.flatten());
   const { games, decidedBy, winnerTeamId, confirmReset, expectedVersion } = parsed.data;
-  const { homeScore = 0, awayScore = 0 } = parsed.data;
+  const { homeScore = 0, awayScore = 0, innings } = parsed.data;
 
   return applyResult(db, tournamentId, matchId, {
     expectedVersion,
     confirmReset,
     decide: (match, stage, config) => {
       const rule = tieRuleOf(match, stage, config);
+      const details = detailsOf(parsed.data, stage, config, rule.type === "SINGLE");
       if (rule.type !== "SINGLE") {
         if (!games) throw new ServiceError("VALIDATION", "Enter the score of each leg or game");
-        return decideGames(rule, games, decidedBy === "EXTRA_TIME", winnerTeamId, match);
+        return {
+          ...decideGames(rule, games, decidedBy === "EXTRA_TIME", winnerTeamId, match),
+          details,
+        };
       }
       if (games) throw new ServiceError("VALIDATION", "This match is decided by a single score");
       const decision = decideResult(
-        { homeScore, awayScore, decidedBy, winnerTeamId },
+        { homeScore, awayScore, decidedBy, winnerTeamId, target: innings?.target },
         match,
         isLeagueStageType(stage.type) && config.allowDraws !== false,
+        config.overs !== undefined,
       );
       if (!decision.ok) throw new ServiceError("VALIDATION", decision.message);
       return {
@@ -128,9 +155,46 @@ export async function recordResult(
         winnerTeamId: decision.winnerTeamId,
         decidedBy: decision.decidedBy,
         games: null,
+        details,
       };
     },
   });
+}
+
+/** Overs and bonus points of a result, once they are known to fit the tournament's rules. */
+function detailsOf(
+  { innings, bonus, decidedBy, homeScore = 0, awayScore = 0 }: ResultBody,
+  stage: StoredStage,
+  config: TournamentConfig,
+  single: boolean,
+): MatchDetails | null {
+  const refuse = (message: string) => new ServiceError("VALIDATION", message);
+  const table = isLeagueStageType(stage.type);
+  if (bonus && (bonus.home > 0 || bonus.away > 0)) {
+    const most = config.bonus?.manual ?? 0;
+    if (!table) throw refuse("Bonus points only count in a league table");
+    if (decidedBy === "NO_RESULT") throw refuse("A match without a result has no bonus points");
+    if (bonus.home > most || bonus.away > most)
+      throw refuse(
+        most === 0
+          ? "This tournament has no bonus points to award"
+          : `A team can get at most ${most} bonus points in a match`,
+      );
+  }
+  if (innings) {
+    if (config.overs === undefined || !single) throw refuse("This match is not played in overs");
+    if (decidedBy === "NO_RESULT") throw refuse("A match without a result has no overs");
+    if (innings.quota > config.overs * 6)
+      throw refuse(`A side bats for at most ${config.overs} overs`);
+    if (innings.target && innings.target.balls > innings.quota)
+      throw refuse("The revised overs cannot be more than the overs of the match");
+    const margin = marginOf({ homeScore, awayScore, target: innings.target });
+    const problem = inningsProblem(innings, { home: homeScore, away: awayScore }, margin);
+    if (problem) throw refuse(problem);
+  } else if (config.overs !== undefined && single && table && decidedBy !== "NO_RESULT") {
+    throw refuse("Enter the overs each side batted. The net run rate needs them");
+  }
+  return innings || bonus ? matchDetailsSchema.parse({ innings, bonus }) : null;
 }
 
 /**
@@ -178,41 +242,162 @@ function walkover(
     winnerTeamId: homeForfeits ? match.awayTeamId : match.homeTeamId,
     decidedBy: "WALKOVER",
     games: null,
+    details: null,
   };
 }
 
 /**
- * Take a team out of a running tournament, or let it back in. Results it already has stay. All
- * its open matches become walkovers, and so does every match it would get later: the next round of
- * a bracket, or a Swiss round still to be paired. Letting it back in affects matches from then
- * on; a walkover it should play after all can be cleared.
+ * Take a team out of a tournament, or let it back in.
+ *
+ * All its open matches become walkovers, and so does every match it would get later: the next
+ * round of a bracket, or a Swiss round still to be paired. Results it already has stay, unless
+ * `voidResults` strikes them out of the league tables: then no table counts any of its matches,
+ * and it comes last. Brackets and Swiss tables always keep their results.
+ *
+ * Letting it back in affects matches from then on. With `reopen`, the walkovers its absence made
+ * are taken back as well, so those matches can be played.
  */
 export async function setWithdrawn(
   db: Db,
   tournamentId: string,
   teamId: string,
-  withdrawn: boolean,
+  input: WithdrawnBody,
+): Promise<ResultOutcome> {
+  const { withdrawn, reopen, confirmReset, voidResults } = withdrawnBody.parse(input);
+  const voided = withdrawn && voidResults === true;
+  return changeTeam(db, tournamentId, teamId, {
+    confirmReset,
+    data: { withdrawn, voided },
+    change: ({ teams, stages }) => {
+      if (voided && !stages.some((s) => s.type === "GROUP" || s.type === "ROUND_ROBIN"))
+        throw new ServiceError(
+          "INVALID_STATE",
+          "There is no league table to leave the team out of",
+        );
+      const othersGone = new Set(
+        teams.filter((t) => t.withdrawn && t.id !== teamId).map((t) => t.id),
+      );
+      const given = stages
+        .flatMap((s) => s.matches)
+        .filter((m) => {
+          const pair = [m.homeTeamId, m.awayTeamId];
+          return (
+            m.details?.withdrawal &&
+            pair.includes(teamId) &&
+            !pair.some((id) => othersGone.has(id ?? ""))
+          );
+        });
+      return {
+        kind: withdrawn ? "WITHDRAWN" : "REINSTATED",
+        detail: withdrawn ? { voided } : {},
+        results: new Map(!withdrawn && reopen ? given.map((m) => [m.id, UNPLAYED]) : []),
+      };
+    },
+  });
+}
+
+/**
+ * Set every point adjustment of a team: deductions for breaking a rule, or points to start with.
+ * They count in the league table they name, and everybody can read the reason.
+ */
+export async function setAdjustments(
+  db: Db,
+  tournamentId: string,
+  teamId: string,
+  input: AdjustmentsBody,
+): Promise<ResultOutcome> {
+  const { adjustments, confirmReset } = adjustmentsBody.parse(input);
+  return changeTeam(db, tournamentId, teamId, {
+    confirmReset,
+    data: { adjustments },
+    change: ({ tournament: { config }, stages }) => {
+      const tables: Array<string | null> = config.custom
+        ? config.custom.stages
+            .filter((s) => s.kind === "LEAGUE" || s.kind === "SWISS")
+            .map((s) => s.id)
+        : stages.some((s) => isLeagueStageType(s.type))
+          ? [null]
+          : [];
+      if (!adjustments.every((a) => tables.includes(a.stage)))
+        throw new ServiceError("VALIDATION", "Choose a league table for the points");
+      const points = adjustments.reduce((sum, a) => sum + a.points, 0);
+      return { kind: "POINTS", detail: { points }, results: new Map() };
+    },
+  });
+}
+
+/** Change a team after the start, and everything that follows from it, in one transaction. */
+async function changeTeam(
+  db: Db,
+  tournamentId: string,
+  teamId: string,
+  options: {
+    confirmReset?: boolean;
+    data: Partial<Pick<StoredTeam, "withdrawn" | "voided" | "adjustments">>;
+    change: (aggregate: TournamentAggregate) => {
+      kind: ChangeKind;
+      detail: Partial<ChangeDetail>;
+      results: ReadonlyMap<MatchId, Outcome>;
+    };
+  },
 ): Promise<ResultOutcome> {
   const { slug, outcome } = await db.$transaction(async (tx) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     assertStatus(
       aggregate.tournament.status,
-      ["IN_PROGRESS"],
-      "A team can withdraw while the tournament is running",
+      RESULT_STATES,
+      "This can be done once the tournament has started",
     );
-    const { count } = await tx.team.updateMany({
-      where: { id: teamId, tournamentId },
-      data: { withdrawn },
+    if (!aggregate.teams.some((t) => t.id === teamId))
+      throw new ServiceError("NOT_FOUND", "Team not found");
+    const { kind, detail, results } = options.change(aggregate);
+    const { adjustments, ...flags } = options.data;
+    await tx.team.update({
+      where: { id: teamId },
+      data: {
+        ...flags,
+        ...(adjustments && { adjustments: adjustments as unknown as Prisma.InputJsonArray }),
+      },
     });
-    if (count === 0) throw new ServiceError("NOT_FOUND", "Team not found");
-    const teams = aggregate.teams.map((t) => (t.id === teamId ? { ...t, withdrawn } : t));
-    return {
-      slug: aggregate.tournament.slug,
-      outcome: await saveResults(tx, { ...aggregate, teams }, new Map(), false),
-    };
+    const teams = aggregate.teams.map((t) => (t.id === teamId ? { ...t, ...options.data } : t));
+    const outcome = await saveResults(tx, aggregate, {
+      teams,
+      results,
+      confirmReset: options.confirmReset === true,
+    });
+    await recordChange(tx, aggregate, outcome, { kind, teamId, detail });
+    return { slug: aggregate.tournament.slug, outcome };
   });
   eventHub.publish(slug, { type: "tournament_updated" });
   return outcome;
+}
+
+/** Keep what was changed and what it led to. */
+async function recordChange(
+  tx: Tx,
+  { tournament }: TournamentAggregate,
+  { effects, resetMatchIds }: ResultOutcome,
+  change: {
+    kind: ChangeKind;
+    matchId?: MatchId;
+    teamId?: string;
+    detail: Partial<ChangeDetail>;
+  },
+): Promise<void> {
+  const detail: ChangeDetail = {
+    ...change.detail,
+    resets: resetMatchIds.length,
+    effects: change.kind === "RESULT" ? null : effects,
+  };
+  await tx.change.create({
+    data: {
+      tournamentId: tournament.id,
+      kind: change.kind,
+      matchId: change.matchId,
+      teamId: change.teamId,
+      detail: detail as Prisma.InputJsonObject,
+    },
+  });
 }
 
 /**
@@ -241,31 +426,9 @@ export async function clearResult(
       if (match.homeScore === null && match.games === null) {
         throw new ServiceError("INVALID_STATE", "This match has no result to clear");
       }
-      return {
-        status: "SCHEDULED",
-        homeScore: null,
-        awayScore: null,
-        winnerTeamId: null,
-        decidedBy: null,
-        games: null,
-      };
+      return UNPLAYED;
     },
   });
-}
-
-/** The design stage a stored stage belongs to, in a custom format. */
-function specOf(stage: StoredStage, config: TournamentConfig): StageSpec | undefined {
-  return config.custom?.stages.find((s) => s.id === stage.specId);
-}
-
-/** How a match is decided: by one score, unless the format says otherwise. */
-export function tieRuleOf(match: Match, stage: StoredStage, config: TournamentConfig): TieRule {
-  const spec = specOf(stage, config);
-  if (!spec) {
-    const rule = config.matchRule ?? { type: "SINGLE" };
-    return rule.type === "TWO_LEGS" && stage.type !== "SINGLE_ELIM" ? { type: "SINGLE" } : rule;
-  }
-  return tieRuleFor(spec, match, Math.max(...stage.matches.map((m) => m.round)));
 }
 
 function decideGames(
@@ -315,33 +478,54 @@ async function applyResult(
     assertScorable(match);
 
     const result = options.decide(match, stage, tournament.config, aggregate.teams);
-    return {
-      slug: tournament.slug,
-      outcome: await saveResults(
-        tx,
-        aggregate,
-        new Map([[matchId, result]]),
-        options.confirmReset === true,
-      ),
-    };
+    const outcome = await saveResults(tx, aggregate, {
+      teams: aggregate.teams,
+      results: new Map([[matchId, result]]),
+      confirmReset: options.confirmReset === true,
+    });
+    if (outcome.changedMatchIds.length > 0) {
+      const cleared = result.homeScore === null && !result.games;
+      await recordChange(tx, aggregate, outcome, {
+        kind: cleared ? "CLEARED" : hasResult(match) ? "CORRECTION" : "RESULT",
+        matchId,
+        detail: {
+          homeTeamId: match.homeTeamId,
+          awayTeamId: match.awayTeamId,
+          before: hasResult(match) ? scoreOf(match) : null,
+          after: result.homeScore === null ? null : scoreOf(result),
+        },
+      });
+    }
+    return { slug: tournament.slug, outcome };
   });
   eventHub.publish(slug, { type: "match_updated", matchIds: outcome.changedMatchIds });
   return outcome;
 }
 
-/** Work out what new results mean for every match, and store all that changed. */
+function scoreOf({ homeScore, awayScore, winnerTeamId, decidedBy }: Outcome | StoredMatch) {
+  return { homeScore, awayScore, winnerTeamId, decidedBy };
+}
+
+/**
+ * Work out what new results or changed teams mean for every match, and store all that changed.
+ * `loaded` is the tournament as it was.
+ */
 async function saveResults(
   tx: Tx,
-  aggregate: TournamentAggregate,
-  results: ReadonlyMap<MatchId, Outcome>,
-  confirmReset: boolean,
+  loaded: TournamentAggregate,
+  change: {
+    teams: StoredTeam[];
+    results: ReadonlyMap<MatchId, Outcome>;
+    confirmReset: boolean;
+  },
 ): Promise<ResultOutcome> {
+  const aggregate = { ...loaded, teams: change.teams };
   const { tournament } = aggregate;
   const before = aggregate.stages.flatMap((s) => s.matches);
   const previous = new Map(before.map((m) => [m.id, m]));
   let settled = settle(
     aggregate,
-    before.map((m) => ({ ...m, ...results.get(m.id) })),
+    before.map((m) => ({ ...m, ...change.results.get(m.id) })),
   );
   const invalidated = new Set(settled.invalidated);
   // A walkover can create the withdrawn team's next match, so go on until there is none.
@@ -356,7 +540,11 @@ async function saveResults(
   }
   const { after, complete } = settled;
   const lost = [...invalidated].filter((id) => previous.has(id));
-  if (lost.length > 0) enforceEditPolicy(aggregate, lost, confirmReset);
+  const effects = effectsOf(
+    snapshot(loaded, tournament.status),
+    snapshot(withMatches(aggregate, after), complete ? "COMPLETED" : "IN_PROGRESS"),
+  );
+  if (lost.length > 0) enforceEditPolicy(aggregate, lost, effects, change.confirmReset);
 
   const kept = new Set(after.map((m) => m.id));
   const removed = before.filter((m) => !kept.has(m.id)).map((m) => m.id);
@@ -378,7 +566,28 @@ async function saveResults(
   return {
     changedMatchIds: [...changed, ...added].map((m) => m.id),
     resetMatchIds: lost,
+    effects,
     status: await updateCompletion(tx, tournament.id, tournament.status, complete),
+  };
+}
+
+function withMatches(
+  aggregate: TournamentAggregate,
+  matches: readonly Match[],
+): TournamentAggregate {
+  return {
+    ...aggregate,
+    stages: aggregate.stages.map((s) => ({
+      ...s,
+      matches: matches.filter((m) => m.stageId === s.id) as StoredMatch[],
+    })),
+  };
+}
+
+function snapshot(aggregate: TournamentAggregate, status: TournamentStatus) {
+  return {
+    status,
+    stages: aggregate.stages.map((s) => ({ ...s, standings: standingsOf(s, aggregate) })),
   };
 }
 
@@ -396,7 +605,11 @@ function walkoversOf(
     if (!stage || (m.status !== "SCHEDULED" && m.status !== "LIVE")) continue;
     // With both teams gone the away team loses: somebody has to take the place in a bracket.
     const loser = [m.awayTeamId, m.homeTeamId].find((id) => id !== null && gone.has(id));
-    if (loser) walkovers.set(m.id, walkover(m, stage, tournament.config, loser));
+    if (loser)
+      walkovers.set(m.id, {
+        ...walkover(m, stage, tournament.config, loser),
+        details: { withdrawal: true },
+      });
   }
   return walkovers;
 }
@@ -427,9 +640,14 @@ function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement 
   const { matches, invalidated } = propagate(withScore, {
     groupRankings: groupRankings(aggregate, withScore),
   });
-  const after = [...matches, ...nextSwissRound(aggregate, matches)];
-  const complete = after.every((m) => m.status === "FINISHED");
-  return { after, invalidated, complete };
+  const { added, removed } = nextSwissRound(aggregate, matches);
+  const after = [...matches.filter((m) => !removed.includes(m)), ...added];
+  const lost = removed.filter((m) => hasResult(m) || m.status === "LIVE");
+  return {
+    after,
+    invalidated: [...invalidated, ...lost.map((m) => m.id)],
+    complete: after.every((m) => m.status === "FINISHED"),
+  };
 }
 
 /**
@@ -491,10 +709,12 @@ function groupRankings(aggregate: TournamentAggregate, matches: readonly Match[]
 function enforceEditPolicy(
   aggregate: TournamentAggregate,
   invalidated: MatchId[],
+  effects: Effects,
   confirmed: boolean,
 ): void {
   const before = new Map(aggregate.stages.flatMap((s) => s.matches).map((m) => [m.id, m]));
-  const details: { invalidated: InvalidatedMatch[] } = {
+  const details: { invalidated: InvalidatedMatch[]; effects: Effects } = {
+    effects,
     invalidated: invalidated.map((id) => {
       const m = before.get(id) as Match;
       return { id, round: m.round, homeTeamId: m.homeTeamId, awayTeamId: m.awayTeamId };
@@ -525,7 +745,9 @@ function resultChanged(before: StoredMatch, after: StoredMatch): boolean {
     before.homeScore !== after.homeScore ||
     before.awayScore !== after.awayScore ||
     before.winnerTeamId !== after.winnerTeamId ||
-    JSON.stringify(before.games) !== JSON.stringify(after.games ?? null)
+    JSON.stringify(before.games) !== JSON.stringify(after.games ?? null) ||
+    JSON.stringify(before.details) !==
+      JSON.stringify(after.homeScore === null ? null : (after.details ?? null))
   );
 }
 

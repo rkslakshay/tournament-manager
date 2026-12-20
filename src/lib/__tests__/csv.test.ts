@@ -86,6 +86,9 @@ const view: PublicView = {
       pointsForLoss: 0,
       pointsForNarrowWin: null,
       pointsForNarrowLoss: null,
+      bonus: null,
+      overs: null,
+      swissEnding: null,
       allowDraws: true,
       matchRule: null,
       swissRounds: null,
@@ -108,6 +111,8 @@ const view: PublicView = {
       region: null,
       rating: null,
       withdrawn: false,
+      voided: false,
+      adjustments: [],
     },
     {
       id: "b",
@@ -117,6 +122,8 @@ const view: PublicView = {
       region: null,
       rating: null,
       withdrawn: false,
+      voided: false,
+      adjustments: [],
     },
   ],
   venues: [{ id: "v", name: "Main Field" }],
@@ -139,6 +146,8 @@ const view: PublicView = {
           goalsAgainst: 0,
           goalDifference: 2,
           points: 3,
+          bonus: 0,
+          adjustment: 0,
         },
         {
           teamId: "b",
@@ -151,8 +160,11 @@ const view: PublicView = {
           goalsAgainst: 2,
           goalDifference: -2,
           points: 0,
+          bonus: 0,
+          adjustment: 0,
         },
       ],
+      overall: null,
       matches: [
         {
           id: "m1",
@@ -169,6 +181,7 @@ const view: PublicView = {
           winnerTeamId: "a",
           rule: { type: "SINGLE" },
           games: null,
+          details: null,
           decidedBy: "REGULAR",
           scheduledAt: "2026-06-06T10:00:00.000Z",
           venueId: "v",
@@ -178,6 +191,7 @@ const view: PublicView = {
     },
   ],
   championTeamId: null,
+  groupWinners: [],
 };
 
 describe("standingsCsv and fixturesCsv", () => {

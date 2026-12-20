@@ -19,7 +19,23 @@ export const tieSchema = z.discriminatedUnion("type", [
 const entrySchema = z.discriminatedUnion("from", [
   z.object({ from: z.literal("SEEDS"), first: place, last: place.nullable() }),
   z.object({ from: z.literal("PLACES"), stage: stageId, first: place, last: place }),
-  z.object({ from: z.literal("BEST"), stage: stageId, place, count: place }),
+  z.object({
+    from: z.literal("BEST"),
+    stage: stageId,
+    place,
+    count: place,
+    orLower: z.boolean().optional(),
+  }),
+]);
+
+/** When a Swiss stage ends, if not after its rounds. */
+export const swissEndingSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("RECORD"),
+    wins: z.number().int().min(1).max(10),
+    losses: z.number().int().min(1).max(10),
+  }),
+  z.object({ type: z.literal("CLEAR_LEADER") }),
 ]);
 
 const stageSchema = z.object({
@@ -29,10 +45,14 @@ const stageSchema = z.object({
   entries: z.array(entrySchema).max(8),
   tie: tieSchema,
   finalTie: tieSchema.optional(),
-  draw: z.enum(["SEEDED", "POTS", "RANDOM", "REGIONAL"]),
+  draw: z.enum(["SEEDED", "POTS", "RANDOM", "REGIONAL", "BLOCKS"]),
   maxPerRegion: z.number().int().min(1).max(16).optional(),
   groups: z.number().int().min(1).max(32),
   legs: z.number().int().min(1).max(4),
+  groupNames: z.array(z.string().trim().max(30)).max(32).optional(),
+  crossLegs: z.number().int().min(0).max(4).optional(),
+  overallTable: z.boolean().optional(),
+  separateWinners: z.boolean().optional(),
   carryOver: z.enum(["NONE", "HEAD_TO_HEAD", "ALL"]),
   zones: z
     .array(
@@ -45,6 +65,7 @@ const stageSchema = z.object({
     )
     .max(6),
   rounds: z.number().int().min(1).max(30),
+  ending: swissEndingSchema.optional(),
   survivors: z.number().int().min(1).max(64),
   thirdPlaceMatch: z.boolean(),
   grandFinalReset: z.boolean(),

@@ -1,4 +1,5 @@
-import type { PublicView } from "./public-view";
+import { formatOvers } from "@/engine/net-run-rate";
+import type { PublicMatch, PublicView } from "./public-view";
 import { indexMatches, roundsOf, slotText, specOf, stageTitle, teamNamer } from "./view-model";
 
 type Cell = string | number | null | undefined;
@@ -33,6 +34,8 @@ export function toCsv(rows: readonly (readonly Cell[])[]): string {
  */
 export function standingsCsv(view: PublicView): string {
   const name = teamNamer(view);
+  const { overs, bonus } = view.tournament.rules;
+  const adjusted = view.teams.some((t) => t.adjustments.length > 0);
   const header = [
     "Stage",
     "Rank",
@@ -45,6 +48,9 @@ export function standingsCsv(view: PublicView): string {
     "Against",
     "Difference",
     "Points",
+    ...(overs === null ? [] : ["Net run rate"]),
+    ...(bonus === null ? [] : ["Bonus points"]),
+    ...(adjusted ? ["Adjustment"] : []),
   ];
   const rows: Cell[][] = [header];
   for (const stage of view.stages) {
@@ -61,10 +67,22 @@ export function standingsCsv(view: PublicView): string {
         r.goalsAgainst,
         r.goalDifference,
         r.points,
+        ...(overs === null ? [] : [(r.netRunRate ?? 0).toFixed(3)]),
+        ...(bonus === null ? [] : [r.bonus]),
+        ...(adjusted ? [r.adjustment] : []),
       ]);
     }
   }
   return BOM + toCsv(rows);
+}
+
+/** Overs batted by each side, with "all out" where it was. */
+function oversOf({ details }: PublicMatch): Cell[] {
+  const innings = details?.innings;
+  if (!innings) return [null, null];
+  return [innings.home, innings.away].map(
+    ({ balls, allOut }) => `${formatOvers(balls)}${allOut ? " all out" : ""}`,
+  );
 }
 
 /** Every match in playing order, with scores, status and schedule (times in UTC). */
@@ -83,6 +101,7 @@ export function fixturesCsv(view: PublicView): string {
     "Decided by",
     "Kick-off (UTC)",
     "Venue",
+    ...(view.tournament.rules.overs === null ? [] : ["Home overs", "Away overs"]),
   ];
   const rows: Cell[][] = [header];
   for (const stage of view.stages) {
@@ -100,6 +119,7 @@ export function fixturesCsv(view: PublicView): string {
           m.decidedBy,
           m.scheduledAt,
           m.venueId ? venues.get(m.venueId) : null,
+          ...(view.tournament.rules.overs === null ? [] : oversOf(m)),
         ]);
       }
     }

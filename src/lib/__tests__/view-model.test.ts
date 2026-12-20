@@ -40,6 +40,9 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
         pointsForLoss: config.pointsForLoss,
         pointsForNarrowWin: config.pointsForNarrowWin ?? null,
         pointsForNarrowLoss: config.pointsForNarrowLoss ?? null,
+        bonus: config.bonus ?? null,
+        overs: config.overs ?? null,
+        swissEnding: config.swissEnding ?? null,
         allowDraws: config.allowDraws ?? true,
         matchRule: config.matchRule ?? null,
         swissRounds: config.swissRounds ?? null,
@@ -59,23 +62,28 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
       region: null,
       rating: null,
       withdrawn: false,
+      voided: false,
+      adjustments: [],
     })),
     venues: [],
     stages: plan.stages.map((s) => ({
       ...s,
       specId: s.specId ?? null,
       standings: null,
+      overall: null,
       matches: s.matches.map((m) => ({
         ...m,
         decidedBy: null,
         rule: { type: "SINGLE" as const },
         games: null,
+        details: null,
         scheduledAt: null,
         venueId: null,
         version: 0,
       })),
     })),
     championTeamId: null,
+    groupWinners: [],
   };
 }
 

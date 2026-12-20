@@ -71,13 +71,20 @@ describe("custom formats", () => {
       const n = template.minTeams;
       const { id, slug } = await makeTournament(
         t.db,
-        custom(designFromTemplate(template.id, n)),
+        {
+          ...custom(designFromTemplate(template.id, n)),
+          allowDraws: template.id !== "swiss-record",
+        },
         n,
       );
       const view = await playOut(id, slug);
       expect(view.tournament.status, template.id).toBe("COMPLETED");
-      const champion = view.teams.find((x) => x.id === view.championTeamId);
-      expect(champion?.name, template.id).toBe("T1");
+      const winners =
+        template.id === "divisions"
+          ? view.groupWinners.map((w) => w.teamId)
+          : [view.championTeamId];
+      const names = winners.map((id) => view.teams.find((x) => x.id === id)?.name);
+      expect(names, template.id).toEqual(template.id === "divisions" ? ["T1", "T4"] : ["T1"]);
     }
   }, 120_000);
 

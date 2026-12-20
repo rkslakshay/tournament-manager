@@ -18,6 +18,7 @@ describe("recordResult", () => {
     expect(out).toEqual({
       changedMatchIds: [full(id, "rr-r1m1")],
       resetMatchIds: [],
+      effects: expect.objectContaining({ slots: [], removed: 0, champion: null }),
       status: "IN_PROGRESS",
     });
     const m = (await matchesOf(t.db, id))["rr-r1m1"]!;

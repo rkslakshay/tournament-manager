@@ -29,6 +29,7 @@ describe("clearResult", () => {
     expect(outcome).toEqual({
       changedMatchIds: [match.id],
       resetMatchIds: [],
+      effects: expect.objectContaining({ slots: [], removed: 0 }),
       status: "IN_PROGRESS",
     });
     expect((await matchesOf(t.db, id))["rr-r1m1"]).toMatchObject({ ...CLEARED, version: 2 });

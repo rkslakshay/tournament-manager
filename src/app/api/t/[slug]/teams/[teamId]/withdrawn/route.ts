@@ -12,7 +12,7 @@ export async function PUT(
   return handle(async () => {
     const { slug, teamId } = await params;
     const tournament = await requireAdmin(request, slug);
-    const { withdrawn } = await parseBody(request, withdrawnBody);
-    return json(await setWithdrawn(getDb(), tournament.id, teamId, withdrawn));
+    const body = await parseBody(request, withdrawnBody);
+    return json(await setWithdrawn(getDb(), tournament.id, teamId, body));
   });
 }

@@ -41,7 +41,7 @@ describe("setWithdrawn", () => {
     const first = Object.values(await matchesOf(t.db, id)).find((m) => m.homeTeamId === T1)!;
     await recordResult(t.db, id, first.id, { homeScore: 5, awayScore: 0 });
 
-    const outcome = await setWithdrawn(t.db, id, T1!, true);
+    const outcome = await setWithdrawn(t.db, id, T1!, { withdrawn: true });
     expect(outcome.changedMatchIds).toHaveLength(2);
     const view = await getPublicView(t.db, slug);
     expect(view.teams.find((x) => x.id === T1)?.withdrawn).toBe(true);
@@ -64,7 +64,7 @@ describe("setWithdrawn", () => {
   ] as const)("never waits for the team again: %s", async (_name, config, teams) => {
     const { id, slug } = await makeTournament(t.db, config, teams);
     const { T2 } = await teamIds(t.db, id);
-    await setWithdrawn(t.db, id, T2!, true);
+    await setWithdrawn(t.db, id, T2!, { withdrawn: true });
     expect(await playOut(id, T2!)).toBe(0);
     const view = await getPublicView(t.db, slug);
     expect(view.tournament.status).toBe("COMPLETED");
@@ -78,8 +78,8 @@ describe("setWithdrawn", () => {
   it("goes on when two teams that left meet, and when everybody else is done", async () => {
     const { id, slug } = await makeTournament(t.db, { format: "SINGLE_ELIM" }, 4);
     const { T1, T4 } = await teamIds(t.db, id);
-    await setWithdrawn(t.db, id, T1!, true);
-    await setWithdrawn(t.db, id, T4!, true);
+    await setWithdrawn(t.db, id, T1!, { withdrawn: true });
+    await setWithdrawn(t.db, id, T4!, { withdrawn: true });
     expect((await matchesOf(t.db, id))["r2m1"]).toMatchObject({ homeTeamId: T4 });
     await recordResult(t.db, id, `${id}-r1m2`, { homeScore: 1, awayScore: 0 });
     const view = await getPublicView(t.db, slug);
@@ -90,14 +90,14 @@ describe("setWithdrawn", () => {
   it("lets a team back in, after which a walkover can be cleared and played", async () => {
     const { id } = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 3);
     const { T1 } = await teamIds(t.db, id);
-    await setWithdrawn(t.db, id, T1!, true);
+    await setWithdrawn(t.db, id, T1!, { withdrawn: true });
     const lost = Object.values(await matchesOf(t.db, id)).find((m) => m.decidedBy === "WALKOVER")!;
     const clear = () => clearResult(t.db, id, lost.id, { expectedVersion: lost.version });
     await expect(clear()).rejects.toMatchObject({
       code: "INVALID_STATE",
       message: expect.stringContaining("T1 has withdrawn"),
     });
-    await setWithdrawn(t.db, id, T1!, false);
+    await setWithdrawn(t.db, id, T1!, { withdrawn: false });
     await clear();
     const open = Object.values(await matchesOf(t.db, id)).filter((m) => m.status === "SCHEDULED");
     expect(open).toHaveLength(2);
@@ -107,10 +107,10 @@ describe("setWithdrawn", () => {
     const running = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 3);
     const waiting = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 3, { start: false });
     const { T1 } = await teamIds(t.db, waiting.id);
-    await expect(setWithdrawn(t.db, running.id, T1!, true)).rejects.toMatchObject({
+    await expect(setWithdrawn(t.db, running.id, T1!, { withdrawn: true })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    await expect(setWithdrawn(t.db, waiting.id, T1!, true)).rejects.toMatchObject({
+    await expect(setWithdrawn(t.db, waiting.id, T1!, { withdrawn: true })).rejects.toMatchObject({
       code: "INVALID_STATE",
     });
   });

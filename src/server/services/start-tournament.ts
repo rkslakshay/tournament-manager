@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { defaultSwissRounds } from "@/engine/swiss";
+import { defaultSwissRounds, swissRoundLimit } from "@/engine/swiss";
 import { MIN_TEAMS } from "@/lib/tournament-config";
 import { planStages, type StagePlan } from "@/lib/plan-stages";
 import type { Prisma } from "@prisma/client";
@@ -30,7 +30,10 @@ export async function startTournament(db: Db, tournamentId: string): Promise<Tou
     }
 
     if (tournament.config.format === "SWISS") {
-      const rounds = tournament.config.swissRounds ?? defaultSwissRounds(teams.length);
+      const rounds = swissRoundLimit(
+        tournament.config.swissRounds ?? defaultSwissRounds(teams.length),
+        tournament.config.swissEnding,
+      );
       if (rounds > teams.length - 1) {
         throw new ServiceError(
           "VALIDATION",

@@ -13,6 +13,6 @@ export async function POST(request: Request): Promise<Response> {
     enforceRateLimit(request, createLimiter);
     const body = await parseBody(request, createTournamentBody);
     const { slug, adminToken } = await createTournament(getDb(), body);
-    return json({ slug, adminToken }, 201);
+    return json({ slug, adminToken }, 201, { "Cache-Control": "no-store" });
   });
 }

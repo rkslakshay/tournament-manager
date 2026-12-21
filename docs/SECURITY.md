@@ -30,8 +30,11 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Errors:** unexpected errors answer `Something went wrong` (500) and the details go to the server
   log only. Expected errors have a short, fixed message.
 - **Headers:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy` (no camera, microphone or location), and `frame-ancestors 'none'`, so pages
-  cannot be framed (checked in Phase 11: a frame stays empty).
+  `Permissions-Policy` (no camera, microphone or location). The create page and the admin page also
+  send `frame-ancestors 'none'`, so another site cannot frame them and borrow the organizer's clicks.
+  Public pages can be framed on purpose, so that a club can show its table on its own website.
+- **Caching:** answers that carry an admin code, and the tournament view, are sent with
+  `Cache-Control: no-store`, so no browser or proxy keeps them.
 - **Uploads:** none. Podium accepts no files.
 - **HTML:** React escapes everything; nothing uses `dangerouslySetInnerHTML`.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
@@ -50,7 +53,9 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
    React's escaping and the lack of raw HTML make one unlikely, not impossible.
 3. **Rate limits are weak.** They are kept in memory, per server instance, and reset on restart. On
    serverless hosting each instance counts on its own. The client is identified by
-   `X-Forwarded-For`, which a client can forge when no trusted proxy overwrites it (Vercel does).
+   `X-Forwarded-For`, which a client can forge when no trusted proxy overwrites it. Vercel documents
+   that it overwrites this header to prevent spoofing
+   ([request headers](https://vercel.com/docs/headers/request-headers)); other hosts may not.
    Guessing a 256-bit code stays impossible, but spam (many tournaments) is only slowed down.
 4. **Public endpoints are open.** Reading a tournament and its live-update stream need no code and
    have no rate limit. Someone could open many streams to tire a small server; streams end after

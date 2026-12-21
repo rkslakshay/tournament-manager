@@ -153,6 +153,8 @@ describe("POST /api/tournaments", () => {
       }),
     );
     expect(res.status).toBe(201);
+    // The answer carries the only copy of the admin code: no cache may keep it.
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({
       slug: expect.stringMatching(/^cup-/),
       adminToken: expect.any(String),

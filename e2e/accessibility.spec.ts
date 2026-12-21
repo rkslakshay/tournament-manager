@@ -78,6 +78,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("competitions");
     await page.goto("/competitions/indian-premier-league");
     await check("a competition");
+    await page.goto("/competitions/fih-hockey-world-cup");
+    await check("an approximated competition");
     await page.goto("/new?competition=indian-premier-league");
     await page.getByLabel("Tournament name").fill("A11y Cup");
     await check("import: basics");

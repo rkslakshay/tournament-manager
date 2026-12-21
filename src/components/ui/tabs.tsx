@@ -90,7 +90,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={i !== activeIndex}
           tabIndex={0}
-          className="pt-4 focus-visible:outline-none"
+          className="pt-4"
         >
           {i === activeIndex && tab.content}
         </div>

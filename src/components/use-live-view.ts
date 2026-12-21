@@ -19,8 +19,11 @@ const MAX_SSE_ERRORS = 3;
 /**
  * Keep a tournament view fresh. Subscribes to `/api/t/:slug/events` and refetches the whole view
  * whenever something changes: always the full current state, never a patch, so missed events
- * cannot leave the page wrong. Also refetches after reconnecting and when the tab becomes visible.
+ * cannot leave the page wrong. Also refetches after reconnecting.
  * If SSE is unavailable or keeps failing, polls every 10 seconds instead.
+ *
+ * A hidden tab disconnects, and catches up when it is shown again: tabs left open in the
+ * background would otherwise keep the server and database awake and use up a free hosting plan.
  */
 export function useLiveView(initialView: PublicView): {
   view: PublicView;
@@ -48,22 +51,27 @@ export function useLiveView(initialView: PublicView): {
 
   useEffect(() => {
     let source: EventSource | null = null;
-    let poll: ReturnType<typeof setInterval> | null = null;
-    const resync = setInterval(() => void refresh(), LIVE_RESYNC_MS);
+    let interval: ReturnType<typeof setInterval> | undefined;
     let errors = 0;
     let wasDisconnected = false;
 
-    const startPolling = () => {
-      clearInterval(resync);
+    const disconnect = () => {
       source?.close();
       source = null;
-      setMode("polling");
-      poll ??= setInterval(() => void refresh(), POLL_MS);
+      clearInterval(interval);
     };
 
-    if (typeof EventSource === "undefined") {
-      startPolling();
-    } else {
+    const startPolling = () => {
+      disconnect();
+      setMode("polling");
+      interval = setInterval(() => void refresh(), POLL_MS);
+    };
+
+    const connect = () => {
+      if (typeof EventSource === "undefined") return startPolling();
+      errors = 0;
+      wasDisconnected = false;
+      interval = setInterval(() => void refresh(), LIVE_RESYNC_MS);
       source = new EventSource(`/api/t/${slug}/events`);
       source.onopen = () => {
         errors = 0;
@@ -78,19 +86,21 @@ export function useLiveView(initialView: PublicView): {
         wasDisconnected = true;
         if (errors >= MAX_SSE_ERRORS || source?.readyState === EventSource.CLOSED) startPolling();
       };
-    }
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") scheduleRefresh();
     };
-    document.addEventListener("visibilitychange", onVisible);
+
+    const onVisibilityChange = () => {
+      disconnect();
+      if (document.visibilityState === "hidden") return;
+      scheduleRefresh();
+      connect();
+    };
+    if (document.visibilityState !== "hidden") connect();
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      source?.close();
-      if (poll) clearInterval(poll);
-      clearInterval(resync);
+      disconnect();
       if (timer.current) clearTimeout(timer.current);
-      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [slug, refresh, scheduleRefresh]);
 

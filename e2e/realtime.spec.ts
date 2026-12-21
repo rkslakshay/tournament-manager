@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { startedTournament } from "./helpers";
 
 test("a result entered in admin appears on an open public page without reload", async ({
   browser,
@@ -53,4 +54,43 @@ test("a result entered in admin appears on an open public page without reload", 
 
   await viewerContext.close();
   await organizerContext.close();
+});
+
+test("a hidden tab disconnects, and catches up when it is shown again", async ({ page }) => {
+  const names = ["Reds", "Blues"];
+  const { slug, adminUrl } = await startedTournament(
+    page.request,
+    { format: "ROUND_ROBIN" },
+    names,
+  );
+  const setVisibility = (state: "hidden" | "visible") =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  let requests = 0;
+  page.on("request", (r) => {
+    if (r.url().includes(`/api/t/${slug}`)) requests += 1;
+  });
+
+  await page.goto(`/t/${slug}`);
+  await expect(page.locator("[data-live-mode='live']")).toBeVisible();
+  await setVisibility("hidden");
+  const before = requests;
+
+  // A change that a connected page would refetch for at once.
+  const headers = { authorization: `Bearer ${decodeURIComponent(adminUrl.split("#token=")[1]!)}` };
+  const view = await (await page.request.get(`/api/t/${slug}`)).json();
+  const matchId = view.stages[0].matches[0].id as string;
+  const live = await page.request.put(`/api/t/${slug}/matches/${matchId}/status`, {
+    headers,
+    data: { status: "LIVE" },
+  });
+  expect(live.ok()).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(requests).toBe(before);
+  await expect(page.getByRole("heading", { name: "Live now" })).toHaveCount(0);
+
+  await setVisibility("visible");
+  await expect(page.getByRole("heading", { name: "Live now" })).toBeVisible();
 });

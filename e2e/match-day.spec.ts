@@ -91,7 +91,7 @@ test("clearing a shoot-out keeps who won it, so it can be entered again", async 
   await page.getByLabel("Bees score").fill("1");
   await page.getByLabel("Decided in").selectOption("PENALTIES");
   await page.getByLabel("Shoot-out winner").selectOption({ label: "Bees" });
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: /^Finished/ }).click();
   await page.getByRole("button", { name: "Clear…" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Clear result" }).click();

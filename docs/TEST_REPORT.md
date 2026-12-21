@@ -3,6 +3,21 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Final checks before the push (2026-12-21)
+
+Run on commit `4795828` (long lists refused); afterwards only this report changed.
+
+| Check                                            | Windows, Node 24                      | Linux: Ubuntu 24.04, Node 22.23.3, npm 10.9.9                                        |
+| ------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------ |
+| Job `check`: migrations, lint, types, `test:cov` | 681 unit tests passed in 70 files     | Passed: 681 in 70 files; engine 99.91% lines, 96.95% branches; all code 98.81% lines |
+| Job `postgres`: `test:pg`                        | Not repeated; 218 passed on `67a5f09` | Passed: 222 in 31 files, migrations on an empty database                             |
+| Job `e2e`: production build and browser tests    | 59 passed, 1 skipped on purpose       | 59 passed, 1 skipped on purpose                                                      |
+
+- Linux means a Docker container with a clean checkout, the versions of the last GitHub run and the steps of `ci.yml`.
+  It is not a GitHub runner: GitHub's own actions (checkout, setup-node, upload-artifact) were **not run**.
+- The first Linux PostgreSQL job stopped in `npm ci` on a dropped connection; it passed when repeated with the npm cache.
+- `npm audit`: 14 packages (2 critical, 6 high, 6 moderate). Only zod could be reached by visitors, and `4795828` limits that.
+
 ## Phase 12: pre-push audit (2026-12-21)
 
 Run on commit `67a5f09`; afterwards only documents changed.
@@ -13,7 +28,7 @@ Run on commit `67a5f09`; afterwards only documents changed.
 | Unit and integration             | `npm run test:cov`                                            | 677 passed in 70 files; engine 99.91% lines, 96.95% branches; all code 98.81% lines                                                                                          |
 | Server on PostgreSQL             | `npm run test:pg` (`TEST_PG_PORT=25431`)                      | 218 passed in 31 files; all 6 migrations applied to an empty database. The hang of Phase 11 is gone: the stuck processes ended without a restart. Why they hung is not known |
 | Browser, SQLite production build | `npm run test:e2e`                                            | 59 passed, 1 skipped on purpose                                                                                                                                              |
-| Fresh clone of `431d625`         | the steps of `ci.yml`, plus `build`                           | All passed, on Windows with Node 24. GitHub uses Linux with Node 22, which was **not run**. The PostgreSQL job was not run in the clone                                      |
+| Fresh clone of `431d625`         | the steps of `ci.yml`, plus `build`                           | All passed, on Windows with Node 24. GitHub uses Linux with Node 22, run later, see above. The PostgreSQL job was not run in the clone                                       |
 | Migration                        | `prisma migrate status` on a copy of the development database | Up to date; the original file unchanged                                                                                                                                      |
 | Source links                     | 84 links opened by a script                                   | 79 answer, 4 refuse scripts (403), 1 is gone (404): see [BLOCKERS](../BLOCKERS.md)                                                                                           |
 

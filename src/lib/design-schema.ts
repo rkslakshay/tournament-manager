@@ -51,6 +51,7 @@ const stageSchema = z.object({
   legs: z.number().int().min(1).max(4),
   groupNames: z.array(z.string().trim().max(30)).max(32).optional(),
   crossLegs: z.number().int().min(0).max(4).optional(),
+  extraMeetings: z.number().int().min(0).max(63).optional(),
   overallTable: z.boolean().optional(),
   separateWinners: z.boolean().optional(),
   carryOver: z.enum(["NONE", "HEAD_TO_HEAD", "ALL"]),

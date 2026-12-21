@@ -159,6 +159,55 @@ describe("generateRoundRobin", () => {
   });
 });
 
+describe("some opponents twice", () => {
+  const pairs = (n: number, extraMeetings: number) => {
+    const met = new Map<string, number>();
+    for (const f of generateRoundRobin(ids(n), { extraMeetings }).fixtures) {
+      const key = [f.homeTeamId, f.awayTeamId].sort().join("-");
+      met.set(key, (met.get(key) ?? 0) + 1);
+    }
+    return met;
+  };
+
+  it("plays the IPL's 70 matches: each of ten teams meets five opponents twice and four once", () => {
+    const { fixtures, rounds } = generateRoundRobin(ids(10), { extraMeetings: 5 });
+    expect(fixtures).toHaveLength(70);
+    expect(rounds).toBe(14);
+    const met = pairs(10, 5);
+    for (const team of ids(10)) {
+      const mine = [...met].filter(([key]) => key.split("-").includes(team));
+      expect(mine.filter(([, n]) => n === 2)).toHaveLength(5);
+      expect(mine.filter(([, n]) => n === 1)).toHaveLength(4);
+      expect(fixtures.filter((f) => f.homeTeamId === team || f.awayTeamId === team)).toHaveLength(
+        14,
+      );
+    }
+  });
+
+  it("adds four more meetings after two full legs, as in the A-League", () => {
+    const { fixtures } = generateRoundRobin(ids(12), { legs: 2, extraMeetings: 4 });
+    expect(fixtures).toHaveLength(156);
+    for (const team of ids(12))
+      expect(fixtures.filter((f) => f.homeTeamId === team || f.awayTeamId === team)).toHaveLength(
+        26,
+      );
+  });
+
+  it("swaps home and away for the second meeting, for any even number of teams", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 12 }), fc.integer({ min: 0, max: 11 }), (half, k) => {
+        const n = 2 * half;
+        const extraMeetings = Math.min(k, n - 1);
+        const { fixtures } = generateRoundRobin(ids(n), { extraMeetings });
+        expect(fixtures).toHaveLength((n * (n - 1)) / 2 + (n / 2) * extraMeetings);
+        const home = new Set(fixtures.map((f) => `${f.homeTeamId}>${f.awayTeamId}`));
+        expect(home.size).toBe(fixtures.length);
+        for (const [, times] of pairs(n, extraMeetings)) expect(times).toBeLessThanOrEqual(2);
+      }),
+    );
+  });
+});
+
 describe("roundRobinMatches", () => {
   it("turns fixtures into scheduled matches with per-round positions", () => {
     const ms = roundRobinMatches(ids(5), { legs: 1 }, "rr", (r, p) => `rr-r${r}m${p}`);

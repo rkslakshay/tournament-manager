@@ -434,6 +434,7 @@ function shapeOf(design: Design): string {
       ...[s.id, s.name, s.kind, s.entries, s.draw, s.maxPerRegion ?? null, s.groups, s.legs],
       ...[s.carryOver, s.zones, s.rounds, s.survivors, s.thirdPlaceMatch, s.grandFinalReset],
       ...[s.groupNames ?? [], s.crossLegs ?? 0, s.overallTable ?? false],
+      s.extraMeetings ?? 0,
       ...[s.separateWinners ?? false, s.ending ?? null],
     ]),
   );

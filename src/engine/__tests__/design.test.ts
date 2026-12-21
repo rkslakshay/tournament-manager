@@ -175,6 +175,24 @@ describe("checkDesign", () => {
       8,
       /until one team is left/,
     ],
+    [
+      "some opponents twice with an odd number of teams",
+      design(groups({ groups: 1, extraMeetings: 4 })),
+      9,
+      /even number of teams/,
+    ],
+    [
+      "some opponents twice in groups",
+      design(groups({ extraMeetings: 1 }), knockout()),
+      16,
+      /need one table/,
+    ],
+    [
+      "more second meetings than opponents",
+      design(groups({ groups: 1, extraMeetings: 8 })),
+      8,
+      /at most 7 opponents once more/,
+    ],
     ["far too many matches", design(groups({ groups: 1, legs: 4 })), 128, /The limit is 1500/],
     [
       "a repeated id",
@@ -188,6 +206,12 @@ describe("checkDesign", () => {
       expect(messages(d, teams)).toEqual(expect.arrayContaining([expect.stringMatching(expected)]));
     });
   }
+
+  it("counts the matches of a table in which some opponents meet twice", () => {
+    expect(
+      checkDesign(design(groups({ groups: 1, extraMeetings: 5 })), 10).stages[0]?.matches,
+    ).toBe(70);
+  });
 
   it("counts a third-place match only when there are semi-final losers", () => {
     const cup = design(knockout({ entries: [all], thirdPlaceMatch: true }));

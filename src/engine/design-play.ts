@@ -120,7 +120,7 @@ export function planDesign(context: PlayContext, prefix: string): PlayedStage[] 
         const single = spec.groups === 1;
         groups.forEach((members, g) =>
           add(spec, single ? "ROUND_ROBIN" : "GROUP", single ? null : groupLabel(g), (id) =>
-            leagueMatches([members], spec.legs, id),
+            leagueMatches([members], spec.legs, id, single ? spec.extraMeetings : 0),
           ),
         );
         if (!single && spec.crossLegs)
@@ -605,12 +605,13 @@ function leagueMatches(
   groups: ReadonlyArray<readonly Source[]>,
   legs: number,
   stageId: StageId,
+  extraMeetings = 0,
 ): Match[] {
   const members = groups.flatMap((group, g) => group.map((source) => ({ source, g })));
   const at = (slot: TeamId) => members[Number(slot)] as { source: Source; g: number };
   const fixtures = generateRoundRobin(
     members.map((_, i) => String(i)),
-    { legs },
+    { legs, extraMeetings },
   ).fixtures.filter((f) => groups.length === 1 || at(f.homeTeamId).g !== at(f.awayTeamId).g);
   // Rounds that only had meetings inside a group are gone, so number them again.
   const rounds = [...new Set(fixtures.map((f) => f.round))];

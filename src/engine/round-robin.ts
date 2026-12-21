@@ -7,6 +7,11 @@ export interface RoundRobinOptions {
   legs?: number;
   /** When given, team order is shuffled deterministically before pairing. */
   seed?: number;
+  /**
+   * After all legs, each team meets this many opponents once more: the first rounds of one more
+   * leg. Every team gets the same number only with an even team count.
+   */
+  extraMeetings?: number;
 }
 
 export interface RoundRobinSchedule {
@@ -23,7 +28,8 @@ type Slot = TeamId | null;
  *
  * The last slot stays fixed while the others rotate. Home advantage alternates so no team has
  * more than two home (or away) games in a row, which gives the minimum n-2 "breaks". With an odd
- * team count a bye slot is added, and pairings against it become byes.
+ * team count a bye slot is added, and pairings against it become byes. `extraMeetings` adds the
+ * first rounds of one more leg, as in the IPL: ten teams, five opponents twice and four once.
  *
  * @example
  * const { fixtures, rounds } = generateRoundRobin(["a", "b", "c", "d"]);
@@ -42,8 +48,10 @@ export function generateRoundRobin(
 
   const fixtures: Fixture[] = [];
   const byes: Bye[] = [];
-  for (let leg = 1; leg <= legs; leg++) {
-    for (let r = 0; r < roundsPerLeg; r++) {
+  const extra = Math.min(options.extraMeetings ?? 0, roundsPerLeg);
+  // The extra meetings are the first rounds of one more leg.
+  for (let leg = 1; leg <= legs + (extra > 0 ? 1 : 0); leg++) {
+    for (let r = 0; r < (leg > legs ? extra : roundsPerLeg); r++) {
       const round = (leg - 1) * roundsPerLeg + r + 1;
       for (const [home, away] of pairingsForRound(slots, r)) {
         const [h, a] = leg % 2 === 1 ? [home, away] : [away, home];
@@ -55,7 +63,7 @@ export function generateRoundRobin(
       }
     }
   }
-  return { fixtures, byes, rounds: roundsPerLeg * legs };
+  return { fixtures, byes, rounds: roundsPerLeg * legs + extra };
 }
 
 /**

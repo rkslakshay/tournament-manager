@@ -44,6 +44,8 @@ export interface StageSpec {
   legs: number;
   /** Names of the groups in order, e.g. "Premier Division". Letters for those left out. */
   groupNames?: string[];
+  /** One table: after `legs`, how many opponents each team meets once more. */
+  extraMeetings?: number;
   /** How often teams of different groups meet. These matches count in the group tables. */
   crossLegs?: number;
   /** Also show one table of all groups together. */
@@ -230,6 +232,13 @@ function stageProblems(spec: StageSpec, entrants: number, groupSizes: number[]):
     problems.push(
       `${teams} can play at most ${count(entrants - 1, "round")} without meeting twice`,
     );
+  if (spec.kind === "LEAGUE" && spec.extraMeetings) {
+    if (spec.groups > 1) problems.push("Extra meetings with some opponents need one table");
+    else if (entrants % 2 === 1)
+      problems.push("Extra meetings need an even number of teams, so that all play as often");
+    else if (spec.extraMeetings > entrants - 1)
+      problems.push(`${teams} can meet at most ${entrants - 1} opponents once more`);
+  }
   if (spec.kind !== "KNOCKOUT" && spec.tie.type === "TWO_LEGS")
     problems.push("Two-legged ties are for knockouts. In a league, let everyone meet twice");
   if (
@@ -314,6 +323,7 @@ function matchCount(spec: StageSpec, entrants: number, groupSizes: number[]): nu
     case "LEAGUE":
       return (
         groupSizes.reduce((sum, n) => sum + ((n * (n - 1)) / 2) * spec.legs, 0) +
+        (spec.groups === 1 ? Math.floor(entrants / 2) * (spec.extraMeetings ?? 0) : 0) +
         (groupSizes.reduce((sum, n) => sum + n * (entrants - n), 0) / 2) * (spec.crossLegs ?? 0)
       );
     case "SWISS":

@@ -55,7 +55,14 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
       // Settings the new kind cannot have.
       ...(kind !== "KNOCKOUT" && { survivors: 1, finalTie: undefined }),
       ...(kind !== "KNOCKOUT" && stage.tie.type === "TWO_LEGS" && { tie: { type: "SINGLE" } }),
-      ...(kind !== "LEAGUE" && { ...ONE_TABLE, groups: 1, legs: 1, carryOver: "NONE", zones: [] }),
+      ...(kind !== "LEAGUE" && {
+        ...ONE_TABLE,
+        extraMeetings: undefined,
+        groups: 1,
+        legs: 1,
+        carryOver: "NONE",
+        zones: [],
+      }),
       ...(kind !== "LEAGUE" && /REGIONAL|BLOCKS/.test(stage.draw) && { draw: "SEEDED" }),
       ...(kind !== "SWISS" && { ending: undefined }),
     });
@@ -105,7 +112,9 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                 value={stage.groups}
                 min={1}
                 max={32}
-                onChange={(groups) => set({ groups, ...(groups === 1 && ONE_TABLE) })}
+                onChange={(groups) =>
+                  set({ groups, ...(groups === 1 ? ONE_TABLE : { extraMeetings: undefined }) })
+                }
               />
               <Field label="Everyone in a group meets">
                 {(id) => (
@@ -121,6 +130,16 @@ export function StageEditor({ design, stage, teams, onChange }: Props) {
                   </Select>
                 )}
               </Field>
+              {!groups && (
+                <NumberField
+                  label="Then meet this many opponents once more"
+                  hint="Usually 0. In the IPL, 10 teams meet everyone once, then 5 of them again."
+                  value={stage.extraMeetings ?? 0}
+                  min={0}
+                  max={63}
+                  onChange={(n) => set({ extraMeetings: n || undefined })}
+                />
+              )}
               {groups && (
                 <>
                   <Field label="Teams of different groups meet">

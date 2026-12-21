@@ -165,7 +165,10 @@ function playText(spec: StageSpec, { entrants, groupSizes, matches }: StageSumma
                   ]
                 : []),
             ]
-          : [`${entrants} teams.`, `Everyone plays everyone ${times}.`];
+          : [
+              `${entrants} teams.`,
+              `Everyone plays everyone ${times}${spec.extraMeetings ? `, then ${spec.extraMeetings} of them once more` : ""}.`,
+            ];
       const kept =
         spec.carryOver === "ALL"
           ? ["All points from before are kept."]
@@ -270,6 +273,8 @@ function factsOf(spec: StageSpec, summary: StageSummary, first: boolean): string
   const how: string[] = [];
   if (spec.kind === "LEAGUE" && spec.legs > 1)
     how.push(spec.legs === 2 ? "home and away" : `everyone meets ${spec.legs} times`);
+  if (spec.kind === "LEAGUE" && spec.groups === 1 && spec.extraMeetings)
+    how.push(`${spec.extraMeetings} opponents once more`);
   if (spec.kind === "LEAGUE" && spec.groups > 1 && spec.crossLegs)
     how.push(`others ${times4(spec.crossLegs)}`);
   if (spec.kind === "SWISS")

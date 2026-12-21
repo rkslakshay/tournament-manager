@@ -136,6 +136,19 @@ Seven lines must say `ok`. Then by hand:
 Then run the full trial in [REAL_TOURNAMENT_TEST.md](../REAL_TOURNAMENT_TEST.md), and read the
 limits in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
 
+## Step 7. Free protection against misuse (10 minutes)
+
+Anyone can create tournaments and read public pages, and each request counts against the free
+allowances. These settings are free on both plans (read from their pages on 2026-12-22); the code
+needs no change.
+
+- **Vercel → Firewall:** turn on **Bot Protection** (a managed rule set). Add the one rate-limit rule
+  the free plan allows: requests whose path starts with `/api/`, counted per IP address, for example
+  300 per 60 seconds, action **Deny**. A busy organizer stays far below that.
+- **Vercel → Firewall → Attack Mode:** switch it on only while the site is being flooded.
+- **Neon → your branch → Compute → Edit:** check the size. A fixed **0.25** uses the monthly hours
+  most slowly and is plenty for this site.
+
 ## If something goes wrong
 
 | What you see                                | What to do                                                                                     |

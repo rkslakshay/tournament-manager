@@ -14,7 +14,7 @@ import {
   type Filters,
 } from "@/lib/competition-search";
 import { recentCompetitions } from "@/lib/device-store";
-import { Verification } from "./verification";
+import { Labels } from "./verification";
 
 /** All verified in full, of different sports, shapes and sizes. */
 const FEATURED = [
@@ -156,8 +156,9 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
                           </span>
                         </span>
                         <span className="text-sm text-slate-600 dark:text-slate-300">
-                          <Verification status={c.status} />
+                          <Labels status={c.status} fidelity={c.fidelity} />
                           <span className="mt-0.5 block tabular-nums">{size(c)}</span>
+                          <span className="block">{c.edition}</span>
                         </span>
                       </Link>
                     </li>
@@ -195,7 +196,7 @@ function Shelf({
                 {c.sport}, {size(c)}
               </span>
               <span className="mt-auto pt-3">
-                <Verification status={c.status} />
+                <Labels status={c.status} fidelity={c.fidelity} />
               </span>
             </Link>
           </li>

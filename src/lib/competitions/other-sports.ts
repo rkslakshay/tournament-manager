@@ -7,6 +7,8 @@ import {
   HEAD_TO_HEAD_FIRST,
   knockout,
   league,
+  extra,
+  EXTRA_OPPONENTS,
   LOTS,
   pagePlayoffs,
   places,
@@ -408,14 +410,14 @@ export const OTHER_SPORTS: Profile[] = [
       "1st plays 2nd for the final. 3rd plays 4th in a mini-qualifier. 5th to 8th play in. Three eliminators and two qualifiers lead to the final.",
     points: "Win 2, loss 0.",
     special: ["A level match is decided by a five-raid shoot-out, a golden raid, then a toss."],
-    differs: ["Here everyone meets once: 11 matches each instead of 18."],
+    differs: [EXTRA_OPPONENTS("the league's fixture list")],
     assumed: [
       "Play-ins 5 v 8 and 6 v 7.",
       "Who meets whom in the eliminators comes from an unofficial source.",
     ],
     rules: { allowDraws: false, pointsForWin: 2, pointsForLoss: 0 },
-    stages: () => [
-      league("s1", "League", [seeds(1)]),
+    stages: (teams) => [
+      league("s1", "League", [seeds(1)], extra(teams, 7)),
       knockout("s2", "Play-ins", [places("s1", 5, 8)], { survivors: 2 }),
       knockout("s3", "Mini-qualifier", [places("s1", 3, 4)]),
       knockout("s4", "Eliminator 1", [places("s2", 1, 2)]),

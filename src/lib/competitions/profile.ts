@@ -102,11 +102,25 @@ export function template(id: string) {
 export const half = (teams: number, second: boolean) =>
   second ? seeds(Math.ceil(teams / 2) + 1) : seeds(1, Math.ceil(teams / 2));
 
+/**
+ * After everyone has met, each team meets `count` opponents once more, as in the IPL. Only with an
+ * even number of teams, so that all play as often; otherwise nothing.
+ */
+export const extra = (teams: number, count: number): Fields =>
+  teams % 2 === 0 && count > 0 ? { extraMeetings: Math.min(count, teams - 1) } : {};
+
+/** Which opponents a team meets once more: real competitions choose them, Podium does not. */
+export const EXTRA_OPPONENTS = (who: string) =>
+  `Which opponents a team meets once more is not taken from ${who}: Podium's schedule decides. With an odd number of teams there are no extra meetings.`;
+
 /** A league whose first four play off, with a second chance for the first two. */
 export const pagePlayoffs =
-  (names: [first: string, second: string, third: string], legs = 1) =>
-  () => [
-    league("s1", "League", [seeds(1)], { legs }),
+  (
+    names: [first: string, second: string, third: string],
+    table: (teams: number) => Fields = () => ({}),
+  ) =>
+  (teams: number) => [
+    league("s1", "League", [seeds(1)], table(teams)),
     knockout("s2", names[0], [places("s1", 1, 2)]),
     knockout("s3", names[1], [places("s1", 3, 4)]),
     knockout("s4", names[2], [places("s2", 2), places("s3", 1)]),

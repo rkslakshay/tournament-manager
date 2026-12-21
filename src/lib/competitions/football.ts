@@ -9,6 +9,8 @@ import {
   HEAD_TO_HEAD_FIRST,
   knockout,
   league,
+  extra,
+  EXTRA_OPPONENTS,
   LOTS,
   places,
   type Profile,
@@ -261,15 +263,12 @@ export const FOOTBALL: Profile[] = [
       "3rd hosts 6th and 4th hosts 5th. 1st meets the lowest-placed winner and 2nd the other, over two legs. One Grand Final.",
     seeding: "By league place, set again for the semi-finals.",
     tieBreaks: "Goal difference, goals, wins, matches between the clubs, fair play, and more.",
-    differs: [
-      "Here everyone meets twice: 22 matches each. The real season has four more against chosen clubs.",
-      CARDS,
-    ],
+    differs: [EXTRA_OPPONENTS("the league's fixture list"), CARDS],
     rules: {
       tiebreakers: ["points", "goalDifference", "goalsFor", "wins", "headToHead", "seed"],
     },
-    stages: () => [
-      league("s1", "League", [seeds(1)], { legs: 2 }),
+    stages: (teams) => [
+      league("s1", "League", [seeds(1)], { legs: 2, ...extra(teams, 4) }),
       knockout("s2", "Elimination finals", [places("s1", 3, 6)], { survivors: 2 }),
       knockout("s3", "Semi-finals and Grand Final", [places("s1", 1, 2), places("s2", 1, 2)], {
         tie: twoLegs,

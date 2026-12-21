@@ -74,13 +74,13 @@ async function playOut(
 
 test("cricket: search, import The Hundred, play it to a champion", async ({ page, request }) => {
   await find(page, "hundred", "The Hundred");
-  await expect(page.getByText("Verified official format")).toBeVisible();
+  await expect(page.getByText("Official regulations reviewed")).toBeVisible();
   await expect(page.getByText("Win 4, tie or no result 2, loss 0.")).toBeVisible();
   await expect(page.getByRole("link", { name: /resources\.ecb\.co\.uk/ })).toHaveAttribute(
     "href",
     /^https:\/\/resources\.ecb\.co\.uk\//,
   );
-  await expect(page.getByText(/The eighth match, against one rival, is left out/)).toBeVisible();
+  await expect(page.getByText(/Which opponents a team meets once more/)).toBeVisible();
   await page.getByRole("link", { name: "Use this format" }).click();
 
   await expect(origin(page)).toContainText("Based on: The Hundred");
@@ -94,14 +94,16 @@ test("cricket: search, import The Hundred, play it to a champion", async ({ page
   await expect(page.getByRole("radio", { name: /Round robin/ })).toHaveCount(0);
   await next(page);
   // Before anything is created, everything that is not as in the real competition is shown.
-  await expect(origin(page).getByText(/The eighth match/)).toBeVisible();
+  await expect(origin(page).getByText(/Which opponents a team meets once more/)).toBeVisible();
   await expect(page.getByText("Points, then Net run rate, then Matches between")).toBeVisible();
 
   const admin = await createAndStart(page, 8);
   const view = await playOut(request, admin, 100);
   const [group, eliminator, final] = view.stages;
-  expect(group?.matches).toHaveLength(28);
-  expect(group?.standings?.map((r) => r.points)).toEqual([28, 24, 20, 16, 12, 8, 4, 0]);
+  // Eight matches each: everyone once, then one rival again.
+  expect(group?.matches).toHaveLength(32);
+  expect(group?.standings?.[0]?.points).toBe(32);
+  expect(group?.standings?.at(-1)?.points).toBe(0);
   expect(group?.standings?.[0]?.netRunRate).toBeGreaterThan(0);
   const place = (n: number) => group?.standings?.[n - 1]?.teamId;
   expect(eliminator?.matches[0]).toMatchObject({ homeTeamId: place(2), awayTeamId: place(3) });
@@ -206,7 +208,7 @@ test("library: search, filters, empty result, and back to the same list", async 
   await choose("Country", "India");
   await expect(results.getByRole("link")).toHaveCount(1);
   await results.getByRole("link", { name: "Indian Premier League" }).click();
-  await expect(page.getByText("Partially verified format")).toBeVisible();
+  await expect(page.getByText("Partially verified", { exact: true })).toBeVisible();
   await expect(page.getByText("Not confirmed by an official source.").first()).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/sport=Cricket&country=India/);

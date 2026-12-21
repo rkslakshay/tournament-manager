@@ -12,7 +12,10 @@ import type { WizardForm } from "../wizard";
 import { CRICKET_AND_RUGBY } from "./cricket-and-rugby";
 import { FOOTBALL } from "./football";
 import { OTHER_SPORTS } from "./other-sports";
+import { FIDELITY, type Fidelity } from "./fidelity";
 import type { Profile } from "./profile";
+
+export type { Fidelity } from "./fidelity";
 
 /**
  * How far a profile can be trusted. The first two have every rule Podium needs confirmed, by the
@@ -51,6 +54,8 @@ export interface Competition {
   matches: number;
   edition: string;
   status: Status;
+  /** How closely Podium plays it, whatever the status. */
+  fidelity: Fidelity;
   /** Where the confirmed rules were read. */
   readFrom: string;
   sources: { url: string; unofficial: boolean }[];
@@ -100,6 +105,7 @@ function describe(profile: Profile): Competition {
     matches: checkDesign(design, profile.teams).stages.reduce((sum, s) => sum + s.matches, 0),
     edition: entry.edition,
     status: !complete ? "PARTIAL" : entry.read === "regulations" ? "REGULATIONS" : "ORGANIZER",
+    fidelity: fidelityOf(profile.id),
     readFrom: READ_FROM[entry.read] ?? entry.read,
     sources: [
       ...entry.sources.map((url) => ({ url, unofficial: !trusted })),
@@ -111,6 +117,12 @@ function describe(profile: Profile): Competition {
     differs: profile.differs,
     assumed: profile.assumed ?? [],
   };
+}
+
+function fidelityOf(id: string): Fidelity {
+  const found = FIDELITY[id];
+  if (!found) throw new Error(`No fidelity for ${id}`);
+  return found;
 }
 
 export const COMPETITIONS: readonly Competition[] = PROFILES.map(describe);
@@ -170,6 +182,7 @@ const STAGE_FIELDS: Partial<Record<keyof StageSpec, string>> = {
   groupNames: "group names",
   legs: "how often teams meet",
   crossLegs: "matches between groups",
+  extraMeetings: "extra meetings",
   carryOver: "results carried over",
   zones: "marked places",
   rounds: "rounds",
@@ -188,7 +201,9 @@ const STAGE_FIELDS: Partial<Record<keyof StageSpec, string>> = {
 export function customChanges(config: TournamentConfig, teams?: number): string[] {
   const profile = config.basedOn && profileOf(config.basedOn.competition);
   if (!profile) return [];
-  const original = parseTournamentConfig(configFromForm(competitionForm(profile.id)));
+  // Compared with the original made for the same number of teams, so a fitted size is no change.
+  const size = teams ?? profile.teams;
+  const original = parseTournamentConfig(configFromForm(competitionForm(profile.id, size)));
   const changes: string[] = [];
   if (teams !== undefined && teams !== profile.teams)
     changes.push(`${teams} teams instead of ${profile.teams}`);
@@ -196,7 +211,7 @@ export function customChanges(config: TournamentConfig, teams?: number): string[
   const before = original.custom?.stages ?? [];
   // Stages made again for another number of teams are not a change of their own.
   const after =
-    (config.custom && (refitCompetition(profile.id, config.custom, profile.teams) ?? config.custom))
+    (config.custom && (refitCompetition(profile.id, config.custom, size) ?? config.custom))
       ?.stages ?? [];
   for (const stage of after) {
     const old = before.find((s) => s.id === stage.id);

@@ -14,6 +14,8 @@ export type CompetitionCard = Pick<
   | "teams"
   | "stages"
   | "status"
+  | "fidelity"
+  | "edition"
 >;
 
 /** The filters that hold one value. Also their names in the address. */

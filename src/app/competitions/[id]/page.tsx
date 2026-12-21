@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Verification } from "@/components/competitions/verification";
+import { Trust } from "@/components/competitions/verification";
 import { StageFlow } from "@/components/format/stage-flow";
 import { StageStory } from "@/components/format/stage-story";
 import { buttonClass } from "@/components/ui/button";
@@ -53,9 +53,10 @@ export default async function CompetitionPage({ params }: Props) {
         <div className="max-w-2xl">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{c.name}</h1>
           <p className="mt-3 text-lg text-slate-600 dark:text-slate-300">{c.summary}</p>
-          <p className="mt-3">
-            <Verification status={c.status} />
-          </p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Based on: {c.edition}</p>
+          <div className="mt-4">
+            <Trust status={c.status} fidelity={c.fidelity} />
+          </div>
         </div>
         <Link
           href={`/new?competition=${c.id}`}

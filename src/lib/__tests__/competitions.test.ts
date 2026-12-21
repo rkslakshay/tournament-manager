@@ -111,6 +111,21 @@ describe("verification", () => {
     for (const entry of research) expect(read).toContain(entry.read);
   });
 
+  it("says how closely Podium plays each one, apart from how well it is sourced", () => {
+    for (const c of COMPETITIONS) {
+      expect(["SAME", "CLOSE", "APPROXIMATE"], c.id).toContain(c.fidelity);
+      // Nothing is called a copy: every one lists at least one difference.
+      expect(c.differs.length, c.id).toBeGreaterThan(0);
+    }
+    const count = (f: string) => COMPETITIONS.filter((c) => c.fidelity === f).length;
+    expect([count("SAME"), count("CLOSE"), count("APPROXIMATE")]).toEqual([18, 22, 13]);
+    // Fully verified rules do not make a format exact.
+    expect(competitionById("fih-hockey-world-cup")).toMatchObject({
+      status: "REGULATIONS",
+      fidelity: "APPROXIMATE",
+    });
+  });
+
   it("says which rules were not found instead of inventing them", () => {
     const league = competitionById("big-bash-league")!;
     expect(league.status).toBe("PARTIAL");
@@ -142,9 +157,45 @@ describe("rules that reach the engine", () => {
     ]);
   });
 
+  it("IPL: 70 league matches, 14 each, five opponents twice and four once", () => {
+    expect(matches("indian-premier-league")).toEqual([70, 1, 1, 1, 1]);
+    expect(configOf("indian-premier-league").custom?.stages[0]).toMatchObject({
+      legs: 1,
+      extraMeetings: 5,
+    });
+  });
+
+  it("match counts per team follow the sources", () => {
+    const perTeam = (id: string) => {
+      const stage = configOf(id).custom!.stages[0]!;
+      const teams = competitionById(id)!.teams;
+      return (teams - 1) * stage.legs + (stage.extraMeetings ?? 0);
+    };
+    expect(
+      Object.fromEntries(
+        [
+          "indian-premier-league",
+          "the-hundred",
+          "big-bash-league",
+          "pakistan-super-league",
+          "a-league-men",
+          "pro-kabaddi-league",
+        ].map((id) => [id, perTeam(id)]),
+      ),
+    ).toEqual({
+      "indian-premier-league": 14,
+      "the-hundred": 8,
+      "big-bash-league": 10,
+      "pakistan-super-league": 10,
+      "a-league-men": 26,
+      "pro-kabaddi-league": 18,
+    });
+  });
+
   it("The Hundred: 4-2-0, net run rate, first waits in the final", () => {
     const config = configOf("the-hundred");
-    expect(matches("the-hundred")).toEqual([28, 1, 1]);
+    // Eight matches each: everyone once, then one rival again (16.9.1).
+    expect(matches("the-hundred")).toEqual([32, 1, 1]);
     expect([config.pointsForWin, config.pointsForDraw, config.overs]).toEqual([4, 2, 17]);
     expect(config.tiebreakers.slice(0, 3)).toEqual(["points", "netRunRate", "headToHead"]);
     expect(config.custom?.stages[2]?.entries).toEqual([
@@ -198,7 +249,7 @@ describe("changes by the organizer", () => {
   it("are listed in words, and kept", () => {
     const form = competitionForm("indian-premier-league", 8);
     form.pointsForWin = 3;
-    form.custom!.stages[0]!.legs = 1;
+    form.custom!.stages[0]!.legs = 2;
     form.custom!.stages.pop();
     expect(customChanges(parseTournamentConfig(configFromForm(form)), 8)).toEqual([
       "8 teams instead of 10",

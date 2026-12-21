@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Verification } from "@/components/competitions/verification";
+import { Trust } from "@/components/competitions/verification";
 import { useCompetitions } from "@/components/use-competitions";
 import type { Basis } from "@/lib/competitions";
 import { tournamentConfigSchema } from "@/lib/tournament-config";
@@ -64,7 +64,7 @@ export function BasedOn({ form, open = false }: { form: WizardForm; open?: boole
       <BasisText basis={{ ...basedOn, changes }} />
       {competition && (
         <>
-          <Verification status={competition.status} />
+          <Trust status={competition.status} fidelity={competition.fidelity} />
           <details open={open} className="text-sm">
             <summary className="cursor-pointer py-3 font-semibold sm:py-1">
               What is different from the real competition

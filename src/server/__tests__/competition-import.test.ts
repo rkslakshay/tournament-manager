@@ -58,8 +58,8 @@ describe("importing a real competition", () => {
     await startTournament(t.db, id);
     const view = await playOut(id, slug);
     const [league, eliminator, final] = view.stages;
-    expect(league?.matches).toHaveLength(28);
-    expect(league?.standings?.[0]).toMatchObject({ points: 28, played: 7 });
+    expect(league?.matches).toHaveLength(32);
+    expect(league?.standings?.[0]).toMatchObject({ points: 32, played: 8 });
     expect(league?.standings?.[0]?.netRunRate).toBeGreaterThan(0);
     const names = (m?: PublicMatch) => [seedOf(view, m!.homeTeamId), seedOf(view, m!.awayTeamId)];
     expect(names(eliminator?.matches[0])).toEqual([2, 3]);

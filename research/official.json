@@ -338,7 +338,7 @@
    "points",
    "advancement"
   ],
-  "podium": "Points and all nine play-off matches yes. Eighteen matches against eleven opponents no.",
+  "podium": "Since Phase 11: 18 matches each, everyone once and seven more (chosen by Podium); play-offs as described.",
   "on": "2026-12-21"
  },
  {
@@ -816,7 +816,7 @@
    "tie-breaks",
    "points"
   ],
-  "podium": "Play-offs and net run rate yes (the template League with a second chance). The uneven calendar no.",
+  "podium": "Yes since Phase 11: 14 matches each, five opponents twice and four once, then the play-offs with a second chance. Which five opponents meet twice is chosen by Podium, not by the IPL's groups.",
   "on": "2026-12-20"
  },
  {
@@ -1580,7 +1580,7 @@
    "seeding",
    "advancement"
   ],
-  "podium": "Finals yes. Four extra matches against chosen clubs no.",
+  "podium": "Yes since Phase 11: 26 matches each, home and away plus four more (chosen by Podium), then the finals.",
   "on": "2026-12-21",
   "unofficial": [
    "tie-breaks"
@@ -1639,7 +1639,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Points, net run rate and play-offs yes. Meeting only some teams twice in one table no.",
+  "podium": "Ten matches each since Phase 11, but the three opponents met twice are chosen by Podium, not the own group of four.",
   "on": "2026-12-21",
   "unofficial": [
    "format"
@@ -1673,7 +1673,7 @@
    "advancement",
    "tie-breaks"
   ],
-  "podium": "Points, net run rate, results between the teams and the Eliminator yes. An eighth match against one rival no.",
+  "podium": "Yes since Phase 11: eight matches each, one rival met twice; which rival is chosen by Podium. Balls per wicket and lots no; overs are counted in sixes.",
   "on": "2026-12-21"
  },
  {
@@ -1725,7 +1725,7 @@
    "format",
    "advancement"
   ],
-  "podium": "Finals yes. Ten matches against seven opponents no.",
+  "podium": "Yes since Phase 11: ten matches each, three opponents met twice (chosen by Podium); play-offs with a second chance.",
   "on": "2026-12-21"
  },
  {

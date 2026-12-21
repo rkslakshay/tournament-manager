@@ -3,6 +3,8 @@ import {
   BY_RANK,
   knockout,
   league,
+  extra,
+  EXTRA_OPPONENTS,
   LOTS,
   pagePlayoffs,
   places,
@@ -32,7 +34,8 @@ export const CRICKET_AND_RUGBY: Profile[] = [
     points: "Win 2, no result 1, loss 0.",
     tieBreaks: "Net run rate.",
     differs: [
-      "Podium cannot let teams of one table meet some opponents twice and others once. Here everyone meets twice: 18 matches each with ten teams.",
+      "The IPL's two groups of five are not kept: each team meets five opponents twice, but not necessarily the four of its own group and one more.",
+      EXTRA_OPPONENTS("the IPL"),
     ],
     assumed: [TWENTY_OVERS],
     rules: {
@@ -42,7 +45,10 @@ export const CRICKET_AND_RUGBY: Profile[] = [
       overs: 20,
       tiebreakers: ["points", "netRunRate", "seed"],
     },
-    stages: pagePlayoffs(["Qualifier 1", "Eliminator", "Qualifier 2"], 2),
+    // Half the field twice, as five of nine with ten teams.
+    stages: pagePlayoffs(["Qualifier 1", "Eliminator", "Qualifier 2"], (teams) =>
+      extra(teams, teams / 2),
+    ),
   },
   {
     id: "icc-t20-world-cup",
@@ -133,7 +139,7 @@ export const CRICKET_AND_RUGBY: Profile[] = [
       "100 balls a side.",
     ],
     differs: [
-      "The eighth match, against one rival, is left out: everyone meets once, 7 matches each.",
+      EXTRA_OPPONENTS("the real fixture list"),
       "Podium counts overs of six balls, so a full innings of 100 balls is 16.4 overs. Set the overs of each match to 16.4, not 17.",
       "Balls per wicket are not counted.",
       LOTS,
@@ -145,8 +151,8 @@ export const CRICKET_AND_RUGBY: Profile[] = [
       overs: 17,
       tiebreakers: ["points", "netRunRate", "headToHead", "seed"],
     },
-    stages: () => [
-      league("s1", "Group stage", [seeds(1)]),
+    stages: (teams) => [
+      league("s1", "Group stage", [seeds(1)], extra(teams, 1)),
       knockout("s2", "Eliminator", [places("s1", 2, 3)]),
       knockout("s3", "Final", [places("s1", 1), places("s2", 1)]),
     ],
@@ -166,10 +172,10 @@ export const CRICKET_AND_RUGBY: Profile[] = [
     advancement:
       "1st plays 2nd in the Qualifier and 3rd plays 4th in the Knockout. The loser of the first meets the winner of the second in the Challenger.",
     seeding: null,
-    differs: ["Here everyone meets once: 7 matches each instead of 10."],
+    differs: [EXTRA_OPPONENTS("the real fixture list")],
     assumed: [TWENTY_OVERS],
     rules: { overs: 20 },
-    stages: pagePlayoffs(["Qualifier", "Knockout", "Challenger"]),
+    stages: pagePlayoffs(["Qualifier", "Knockout", "Challenger"], (teams) => extra(teams, 3)),
   },
   {
     id: "pakistan-super-league",
@@ -194,7 +200,8 @@ export const CRICKET_AND_RUGBY: Profile[] = [
       "A play-off without a result goes to the team that finished higher.",
     ],
     differs: [
-      "Here everyone meets once: 7 matches each instead of 10.",
+      "The two groups of four are not kept: each team meets three opponents once more, but not necessarily those of its own group.",
+      EXTRA_OPPONENTS("the groups"),
       "Wickets per ball are not counted.",
       LOTS,
     ],
@@ -206,7 +213,7 @@ export const CRICKET_AND_RUGBY: Profile[] = [
       overs: 20,
       tiebreakers: ["points", "wins", "netRunRate", "seed"],
     },
-    stages: pagePlayoffs(["Qualifier 1", "Eliminator", "Qualifier 2"]),
+    stages: pagePlayoffs(["Qualifier 1", "Eliminator", "Qualifier 2"], (teams) => extra(teams, 3)),
   },
   {
     id: "rugby-world-cup",

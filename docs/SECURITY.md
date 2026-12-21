@@ -22,7 +22,10 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Validation:** every request body is parsed with zod (`src/lib/api-schemas.ts`). Unknown shapes get 400.
   State changes (start, result, withdrawal, format change) are re-checked on the server.
 - **Size:** request bodies stop at 100 KB while they are read, whatever `Content-Length` says
-  (`src/server/api/http.ts`). This also guards against GHSA-mrhx-c7xc-m3w5 in zod 3.
+  (`src/server/api/http.ts`), and all lists in one body together may hold 1,000 items. Answers name at
+  most 20 problems. Together these contain GHSA-mrhx-c7xc-m3w5 in zod 3: before the item limit, one
+  100 KB request could keep the server busy for 3 seconds or get an 11.9 MB answer; now it takes under
+  0.1 seconds and 5 KB (measured in Phase 12).
 - **Rate limits:** creating tournaments, 10 per hour per client; admin writes and link activation,
   120 per minute per client (`src/server/api/rate-limit.ts`).
 - **Database:** only Prisma's query builder. The application has no raw SQL; the only raw SQL is

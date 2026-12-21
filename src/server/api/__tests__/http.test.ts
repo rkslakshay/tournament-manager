@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { addTeamsBody, createTournamentBody, resultBody, scheduleBody } from "@/lib/api-schemas";
+import { MAX_STAGES, newStage } from "@/lib/design-schema";
 import { bearerToken, errorResponse, handle, parseBody } from "@/server/api/http";
 import { ServiceError } from "@/server/errors";
 
@@ -23,6 +24,51 @@ describe("request size", () => {
       "Content-Length": "10",
     });
     await expect(parseBody(request, anything)).rejects.toMatchObject({ code: "TOO_LARGE" });
+  });
+
+  it("refuses very long lists that fit the size limit, wherever they are", async () => {
+    const zeros = (n: number) => Array(n).fill(0);
+    const stages = Array(40).fill({ entries: zeros(1_000) });
+    for (const body of [
+      { names: zeros(45_000) },
+      { config: { tiebreakers: zeros(45_000) } },
+      { config: { custom: { stages } } },
+    ])
+      await expect(parseBody(post(JSON.stringify(body)), addTeamsBody)).rejects.toMatchObject({
+        code: "TOO_LARGE",
+      });
+  });
+
+  it("answers a deeply nested body like any other wrong one", async () => {
+    const deep = "[".repeat(900) + "]".repeat(900);
+    await expect(parseBody(post(`{"names":${deep}}`), addTeamsBody)).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
+    const deeper = "[".repeat(40_000) + "]".repeat(40_000);
+    await expect(parseBody(post(`{"names":${deeper}}`), addTeamsBody)).rejects.toMatchObject({
+      code: "TOO_LARGE",
+    });
+  });
+
+  it("names only the first problems of a long wrong list", async () => {
+    const body = post(JSON.stringify({ names: Array(900).fill(0) }));
+    const error = await parseBody(body, addTeamsBody).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "VALIDATION" });
+    expect(JSON.stringify((error as ServiceError).details).length).toBeLessThan(5_000);
+  });
+
+  it("accepts the largest format there can be", async () => {
+    const place = { from: "SEEDS", first: 1, last: 128 };
+    const zone = { name: "Up", first: 1, last: 2, tone: "UP" };
+    const stages = Array.from({ length: MAX_STAGES }, (_, i) => ({
+      ...newStage(`s${i + 1}`, { name: `Stage ${i + 1}`, kind: "LEAGUE", groups: 32 }),
+      entries: Array(8).fill(place),
+      groupNames: Array(32).fill("x".repeat(30)),
+      zones: Array(6).fill(zone),
+    }));
+    const config = { format: "CUSTOM", custom: { stages, drawSeed: 1 } };
+    const body = post(JSON.stringify({ name: "Cup", sport: "Go", config }));
+    await expect(parseBody(body, createTournamentBody)).resolves.toMatchObject({ name: "Cup" });
   });
 
   it("accepts the longest team list, and letters split between chunks", async () => {

@@ -28,6 +28,24 @@ export function errorResponse(error: unknown): Response {
 /** The longest real request, 128 teams with regions in any script, is about half of this. */
 const MAX_BODY_BYTES = 100_000;
 
+/** Items in all lists of a request together. The largest real one, 12 full stages, has about 600. */
+const MAX_LIST_ITEMS = 1_000;
+/** Problems named in one answer; zod repeats a long text for every wrong list item. */
+const MAX_LISTED_ISSUES = 20;
+
+/** Counted in a loop: a body nested thousands deep must not use up the call stack. */
+function hasTooManyItems(body: unknown): boolean {
+  const open = [body];
+  let items = 0;
+  while (open.length > 0) {
+    const value = open.pop();
+    if (typeof value !== "object" || value === null) continue;
+    if (Array.isArray(value) && (items += value.length) > MAX_LIST_ITEMS) return true;
+    for (const child of Object.values(value)) open.push(child);
+  }
+  return false;
+}
+
 /** The body as text, refused as soon as it grows past the limit, whatever its headers claim. */
 async function readText(request: Request): Promise<string> {
   const reader = request.body?.getReader();
@@ -49,8 +67,8 @@ async function readText(request: Request): Promise<string> {
 
 /**
  * Read and validate a JSON body. Malformed JSON and schema failures become VALIDATION errors.
- * The size limit matters: zod 3 records one problem per list item, so a long list of wrong values
- * can use up the server's memory (GHSA-mrhx-c7xc-m3w5).
+ * Both limits matter: zod 3 records one problem per list item, so a long list of wrong values can
+ * use up the server's memory and time (GHSA-mrhx-c7xc-m3w5).
  */
 export async function parseBody<Output, Input>(
   request: Request,
@@ -63,9 +81,14 @@ export async function parseBody<Output, Input>(
   } catch {
     throw new ServiceError("VALIDATION", "Request body must be valid JSON");
   }
+  if (hasTooManyItems(raw)) throw new ServiceError("TOO_LARGE", "The request is too large");
   const parsed = schema.safeParse(raw);
   if (!parsed.success)
-    throw new ServiceError("VALIDATION", "Invalid request", parsed.error.flatten());
+    throw new ServiceError(
+      "VALIDATION",
+      "Invalid request",
+      new ZodError(parsed.error.issues.slice(0, MAX_LISTED_ISSUES)).flatten(),
+    );
   return parsed.data;
 }
 

@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-21: Phase 12, pre-push audit
+
+- **PostgreSQL** passes again on the final code. **A fresh clone** passes the CI steps locally.
+- **Fixed:** the answer that carries a new admin code is sent with `Cache-Control: no-store`; [SECURITY.md](SECURITY.md) said that no page can be framed, which is true only for the create and admin pages.
+- **Found:** the Six Nations source link is gone ([BLOCKERS](../BLOCKERS.md)).
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). Not pushed, not deployed.
+
 ## 2026-12-21: Phase 11, accuracy, audit and first-trial readiness
 
 - **Audit:** all 53 formats compared with their sources and with what the engine creates, by stage, match count per team, points and table order (`.tmp`, not kept). Six played the wrong number of matches.

@@ -274,7 +274,9 @@ function factsOf(spec: StageSpec, summary: StageSummary, first: boolean): string
   if (spec.kind === "LEAGUE" && spec.legs > 1)
     how.push(spec.legs === 2 ? "home and away" : `everyone meets ${spec.legs} times`);
   if (spec.kind === "LEAGUE" && spec.groups === 1 && spec.extraMeetings)
-    how.push(`${spec.extraMeetings} opponents once more`);
+    how.push(
+      `${spec.extraMeetings} ${spec.extraMeetings === 1 ? "opponent" : "opponents"} once more`,
+    );
   if (spec.kind === "LEAGUE" && spec.groups > 1 && spec.crossLegs)
     how.push(`others ${times4(spec.crossLegs)}`);
   if (spec.kind === "SWISS")

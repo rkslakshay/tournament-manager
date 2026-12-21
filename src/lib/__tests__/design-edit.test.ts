@@ -121,6 +121,17 @@ describe("stageFlow", () => {
     expect(flow.nodes[4]?.rows[0]).toMatchObject({ text: "Champion", tone: "WINNER" });
   });
 
+  it("counts the opponents met once more in words", () => {
+    const design = designFromTemplate("page-playoffs", 8);
+    const facts = (extraMeetings: number) => {
+      const [league, ...rest] = design.stages;
+      return stageFlow({ ...design, stages: [{ ...league!, extraMeetings }, ...rest] }, 8)
+        .nodes[0]?.facts[1];
+    };
+    expect(facts(1)).toBe("1 opponent once more");
+    expect(facts(3)).toBe("3 opponents once more");
+  });
+
   it("gives a side stage one winner, and never calls several places the winner", () => {
     const rows = (d: Design, id: string) =>
       stageFlow(d, 8)

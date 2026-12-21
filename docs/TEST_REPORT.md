@@ -3,6 +3,31 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 11: accuracy, audit and first trial (2026-12-21)
+
+Run on commit `75edc96`; afterwards only this report changed.
+
+| Check                            | Command                                                       | Result                                                                                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, types, production build    | `npm run lint`, `typecheck`, `build`                          | Clean                                                                                                                                                                                                                                          |
+| Unit and integration             | `npm run test:cov`                                            | 677 passed in 70 files; engine 99.91% lines, 96.95% branches; all code 98.81% lines                                                                                                                                                            |
+| Server on PostgreSQL             | `npm run test:pg`                                             | **Not completed.** The embedded PostgreSQL hung while starting, three times, on fresh data folders and ports; the stuck process cannot be stopped without a restart of Windows. Last result: 218 passed in Phase 10. Phase 11 has no migration |
+| Browser, SQLite production build | `npm run test:e2e`                                            | 59 passed, 1 skipped on purpose (the phone bracket has no desktop version)                                                                                                                                                                     |
+| Accessibility                    | part of `test:e2e`                                            | No axe-core violations, light and dark, desktop and phone; now also on an approximated competition                                                                                                                                             |
+| Phones, by hand                  | 375 px in the browser                                         | Library, competition pages, import, designer, admin (every section), result entry, standings, bracket, history: no sideways scrolling, no control under 24 px                                                                                  |
+| Formats                          | `npm test`                                                    | All 53 against the engine; the six corrected ones by matches per team; every one has a fidelity label and at least one listed difference                                                                                                       |
+| Logo                             | `npm test`, `test:e2e`, SHA-256                               | Original and the three supplied files unchanged                                                                                                                                                                                                |
+| Migration                        | `prisma migrate status` on a copy of the development database | Up to date, nothing to apply; all 12 tournaments load with the new code; the original file unchanged                                                                                                                                           |
+| Admin link replacement           | `test:e2e` (device access)                                    | Old links stop on every device                                                                                                                                                                                                                 |
+| Dependencies                     | `npm audit`                                                   | 14 advisories, as before                                                                                                                                                                                                                       |
+| GitHub Actions, live hosting     |                                                               | **Not run**: nothing was pushed                                                                                                                                                                                                                |
+
+- Found by the browser tests and fixed: a test pressed "Save" by a name that now also matched "Save as my template".
+- Walkthrough by hand on a throwaway database: IPL for 6 teams, created, played (one result through the
+  screen, the rest through the API), standings, page play-offs, history, finished, saved as a template, used again.
+
+Not tested: real phones, screen readers, real beginners, live Redis, PostgreSQL on the final code.
+
 ## Phase 10: logo and real competitions (2026-12-21)
 
 Run on commit `be0778f`; afterwards only documents and pictures changed.

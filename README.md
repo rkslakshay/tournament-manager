@@ -140,7 +140,7 @@ Further reading: [ARCHITECTURE](docs/ARCHITECTURE.md), [TOURNAMENT_ENGINE](docs/
 
 ## Getting started
 
-Requires Node.js 20 or later.
+Requires Node.js 24.
 
 ```bash
 npm install            # also runs `prisma generate`

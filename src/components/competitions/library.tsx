@@ -242,7 +242,7 @@ function FilterFields({
           checked={filters.verified}
           onChange={(e) => onChange({ verified: e.target.checked })}
         />
-        Only formats verified in full
+        Only formats whose rules were all reviewed
       </label>
     </div>
   );

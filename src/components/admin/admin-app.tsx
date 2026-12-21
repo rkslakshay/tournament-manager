@@ -170,6 +170,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
             ),
           },
+          started && { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
           {
             id: "Access",
             content: (

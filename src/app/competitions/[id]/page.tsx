@@ -53,7 +53,7 @@ export default async function CompetitionPage({ params }: Props) {
         <div className="max-w-2xl">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{c.name}</h1>
           <p className="mt-3 text-lg text-slate-600 dark:text-slate-300">{c.summary}</p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Based on: {c.edition}</p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Edition: {c.edition}</p>
           <div className="mt-4">
             <Trust status={c.status} fidelity={c.fidelity} />
           </div>

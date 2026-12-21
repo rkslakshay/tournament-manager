@@ -39,7 +39,8 @@ export function toPublicView(
       sport: tournament.sport,
       status: tournament.status,
       format: config.format,
-      basis: basisOf(config, aggregate.stages.length > 0 ? teams.length : undefined),
+      // The teams so far, also before the start, so a different number shows as a change.
+      basis: basisOf(config, teams.length > 0 ? teams.length : undefined),
       rules: {
         legs: config.legs,
         pointsForWin: config.pointsForWin,

@@ -4,16 +4,17 @@ import type { Fidelity, Status } from "@/lib/competitions";
 export const EVIDENCE: Record<Status, { label: string; means: string }> = {
   REGULATIONS: {
     label: "Official regulations reviewed",
-    means: "Every rule below was read in the competition's own regulations.",
+    means: "Every rule Podium needs was read in the competition's own regulations.",
   },
   ORGANIZER: {
     label: "Organizer-published format reviewed",
-    means: "Every rule below was read on the organizer's own pages, not in binding regulations.",
+    means:
+      "Every rule Podium needs was read on the organizer's own pages, not in binding regulations.",
   },
   PARTIAL: {
     label: "Partially verified",
     means:
-      "Some rules below were not found, or only in unofficial sources. They are marked; check them yourself.",
+      "Some rules were not found, or only in unofficial sources. Its page marks them; check them yourself.",
   },
 };
 

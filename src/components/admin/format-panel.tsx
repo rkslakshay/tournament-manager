@@ -12,12 +12,13 @@ import { configOf } from "@/lib/view-model";
 import { configFromForm, formFromConfig, type WizardForm } from "@/lib/wizard";
 import type { AdminActions } from "./admin-app";
 
-/** Show the format, and change it as long as the tournament has not started. */
+/** Show the format, and change it as long as the tournament has not started. Later it can be saved to use again. */
 export function FormatPanel({ view, actions }: { view: PublicView; actions: AdminActions }) {
   const { name, sport } = view.tournament;
   // A preview needs some teams, even before the first is added.
   const current = formFromConfig(name, sport, configOf(view), view.teams.length || 8);
   const [draft, setDraft] = useState<WizardForm | null>(null);
+  const started = view.tournament.status !== "DRAFT" && view.tournament.status !== "REGISTRATION";
 
   if (!draft) {
     return (
@@ -33,9 +34,13 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
             </div>
           )}
         </div>
-        <Button variant="secondary" onClick={() => setDraft(current)}>
-          Change format
-        </Button>
+        {started ? (
+          <SaveTemplate form={current} />
+        ) : (
+          <Button variant="secondary" onClick={() => setDraft(current)}>
+            Change format
+          </Button>
+        )}
       </Card>
     );
   }

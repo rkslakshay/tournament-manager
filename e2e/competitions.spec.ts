@@ -110,6 +110,14 @@ test("cricket: search, import The Hundred, play it to a champion", async ({ page
   expect(final?.matches[0]).toMatchObject({ homeTeamId: place(1), awayTeamId: place(2) });
   expect(view.championTeamId).toBe(place(1));
 
+  // Once it is over, the organizer can keep the format for next season.
+  await page.reload();
+  await openSection(page, "Format");
+  await page.getByRole("button", { name: "Save as my template" }).click();
+  await page.getByLabel("Template name").fill("Office Hundred rules");
+  await page.getByRole("button", { name: "Save template" }).click();
+  await expect(page.getByText('Saved "Office Hundred rules"')).toBeVisible();
+
   await page.goto(`/t/${admin.slug}`);
   await page.getByRole("tab", { name: "Format" }).click();
   await expect(page.getByText("Based on: The Hundred")).toBeVisible();

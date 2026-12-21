@@ -105,7 +105,11 @@ describe("where a format came from", () => {
     form.basedOn = { ...form.basedOn!, name: "Official IPL", edition: "made up" };
     const { id, slug } = await create(form, 8);
     const basis = (await getPublicView(t.db, slug)).tournament.basis;
-    expect(basis).toMatchObject({ name: "Indian Premier League", changes: [] });
+    // Counted before the start too, so an organizer sees it while there is time to change it.
+    expect(basis).toMatchObject({
+      name: "Indian Premier League",
+      changes: ["8 teams instead of 10"],
+    });
     expect(basis?.edition).not.toBe("made up");
 
     form.pointsForWin = 3;
@@ -113,6 +117,7 @@ describe("where a format came from", () => {
     if (!request.ok) throw new Error("invalid");
     await changeFormat(t.db, id, request.body.config);
     expect((await getPublicView(t.db, slug)).tournament.basis?.changes).toEqual([
+      "8 teams instead of 10",
       "Points: 3 / 1 / 0 instead of 2 / 1 / 0",
     ]);
   });

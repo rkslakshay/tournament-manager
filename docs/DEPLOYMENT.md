@@ -10,7 +10,8 @@ the data. Each time the `main` branch changes on GitHub, Vercel rebuilds the sit
 
 1. Connection strings contain a password. Paste them only into Vercel's form or the hidden-input
    commands below. Never put them in chat, a screenshot, a commit or a message to Claude.
-2. Never enter a payment card and never click "Upgrade". If a page demands a card, stop there.
+2. Never enter a payment card, never click "Upgrade" and never start a "Pro trial". Neon states
+   that its Free plan needs no card. If any page demands one, stop there.
 3. Button names can change. If one differs from this guide, look for the closest match.
 
 ## Step 1. Put the latest code on GitHub
@@ -29,7 +30,8 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
 1. Go to https://console.neon.tech and choose **Sign up** (signing in with GitHub is easiest).
 2. Create a project:
    - Name: `podium`
-   - Postgres version: leave the default
+   - Postgres version: leave the default (18 when checked). Not 19: the backup tool on this
+     computer is version 18 and cannot read a newer database.
    - Region: **AWS Asia Pacific (Singapore)**. This must match the website's region, which
      `vercel.json` sets to Singapore (`sin1`). The region cannot be changed later. (Players mostly
      in Europe? Use Frankfurt and change `sin1` to `fra1` in `vercel.json` before step 3.)
@@ -44,7 +46,8 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
 1. Go to https://vercel.com/signup, choose the **Hobby** plan and **Continue with GitHub**.
 2. Choose **Add New… → Project**, find `tournament-manager` and click **Import**. If it is missing,
    follow the link to adjust GitHub permissions and allow only this repository.
-3. Leave Framework (Next.js), Build Command and Root Directory unchanged.
+3. Leave Framework (Next.js), Build Command and Root Directory unchanged. The code itself asks for
+   Node.js 24, whatever the form shows.
 4. Open **Environment Variables** and add these two. Apply them to **Production only**, and choose
    the **Secret** (sensitive) type if asked.
 
@@ -63,6 +66,9 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
 6. Open the project page and copy the address under **Domains**, for example
    `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
    address, which can ask visitors to log in.
+
+From now on **every push to `main` puts that version on the live site by itself.** To approve each
+release by hand instead, do not push until you want it live.
 
 ## Step 4. Tell the site its own address
 
@@ -112,6 +118,14 @@ or `prisma migrate dev` against the live database: they can erase it.
 
 ## Step 6. Check the live site
 
+First let the computer check it. This only reads pages and changes nothing:
+
+```powershell
+npm run check:live -- https://your-app.vercel.app
+```
+
+Seven lines must say `ok`. Then by hand:
+
 - [ ] The home page opens on your phone **with Wi-Fi off** (proves it is public).
 - [ ] `/t/demo-league` shows standings (if you did step 5).
 - [ ] Create a test tournament, save its admin link, add 4 teams, start it, save one result.
@@ -134,8 +148,21 @@ limits in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
 | A connection error naming `channel_binding` | Delete `&channel_binding=require` from both strings, then Redeploy.                            |
 | Every tournament page shows an error        | Neon console: is the project suspended (limit reached)? Vercel → **Logs** shows the last hour. |
 | Visitors are asked to log in to Vercel      | You shared a per-deployment address. Share the one under **Domains**.                          |
-| A new version broke the site                | Project page → **Instant Rollback** → Continue → Confirm. It does not undo database changes.   |
+| A new version broke the site                | See "Going back to an earlier version" below.                                                  |
+| Visitors see `503 DEPLOYMENT_PAUSED`        | A free limit was passed. See [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).               |
 | PowerShell: "running scripts is disabled"   | Type `npx.cmd` instead of `npx`.                                                               |
+
+## Going back to an earlier version
+
+1. Vercel → project page → **Instant Rollback** → Continue → Confirm. It takes seconds. The free plan
+   goes back **one** version only, so check each release before making the next.
+2. It brings back the old code, **not old data**, and not old environment variables. Tournaments stay
+   as they are. If the data itself is damaged, use "Restoring" below.
+3. After a rollback, new pushes no longer go live by themselves. When a repaired version is ready, use
+   **Manage** on the same tile to put it live.
+
+**Taking the site offline completely:** Vercel → project → Settings → delete the project. The data
+stays in Neon, and the project can be imported again (step 3).
 
 ## Backups
 
@@ -235,9 +262,10 @@ adapters behind one interface:
 - **In memory** (default): correct on a single long-running server. On Vercel without Redis, an
   event published by one function instance may not reach a viewer connected to another.
 
-Either way, streams end after `maxDuration` (60 s) and `EventSource` reconnects by itself; the client
+Either way, streams end after `maxDuration` (300 s, the most Vercel's free plan allows) and `EventSource` reconnects by itself; the client
 refetches the full view on every reconnect and re-syncs every 30 seconds while connected (polling
-every 10 seconds if SSE fails entirely). So **without Redis** a viewer may see a result up to about
+every 10 seconds if SSE fails entirely). A hidden tab disconnects and catches up when it is shown
+again, so forgotten tabs do not use up the free allowances. So **without Redis** a viewer may see a result up to about
 30 seconds late on serverless hosting; **with Redis** updates arrive immediately. Public GET
 responses could also be cached at the edge with a short TTL.
 

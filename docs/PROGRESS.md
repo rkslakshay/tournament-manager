@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-22: Phase 13, preparing a free deployment
+
+- **Plan:** Vercel Hobby and Neon Free stay the choice, after comparing eight providers on their own pages. Steps: [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Fixed:** the link preview picture of a tournament would have failed on Vercel. The logo is read from disk, and Next.js did not list it among the files to ship.
+- **Fixed:** hidden tabs kept their live connection and could use up the free allowances. They now disconnect and catch up when shown. Streams last 300 s instead of 60 s, so they reconnect less often.
+- **Pinned:** Node.js 24 for the site and in CI. New Vercel projects default to Node 26, which is untested here.
+- **Added:** `npm run check:live -- <address>`, a read-only check of a deployed site.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration, no new dependency. Not pushed, not deployed.
+
 ## 2026-12-21: Phase 12, pre-push audit
 
 - **PostgreSQL** passes again on the final code. **A fresh clone** passes the CI steps locally.

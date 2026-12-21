@@ -172,7 +172,7 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 **22. What happens on serverless hosting like Vercel?**
 
 - Without Redis, an event published by one function instance doesn't reach a viewer connected to
-  another. Streams also end after 60 seconds.
+  another. Streams also end after 5 minutes.
 - The client's reconnect and 30-second re-sync bound the delay to about 30 seconds; with Redis,
   updates are immediate.
 

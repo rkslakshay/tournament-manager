@@ -173,3 +173,9 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 11.5 Phone and keyboard audit; focus on tab panels
 - [x] 11.6 Logo audit; security review ([SECURITY.md](SECURITY.md))
 - [ ] 11.7 Several editions per competition, once a second edition is verified
+
+## Phase 13: Free deployment
+
+- [x] 13.1 Compare free hosting on the providers' own pages; choose
+- [x] 13.2 Rehearse Vercel and Neon locally: packaged files, pooler, Node 24
+- [ ] 13.3 Deploy, after the owner's approval ([DEPLOYMENT.md](DEPLOYMENT.md))

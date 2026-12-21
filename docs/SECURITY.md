@@ -62,7 +62,7 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
    Guessing a 256-bit code stays impossible, but spam (many tournaments) is only slowed down.
 4. **Public endpoints are open.** Reading a tournament and its live-update stream need no code and
    have no rate limit. Someone could open many streams to tire a small server; streams end after
-   60 seconds on serverless hosts.
+   5 minutes on serverless hosts.
 5. **Anyone can create tournaments.** There is no captcha or sign-up. A slug is hard to guess but
    is not secret: anyone with the public link sees the tournament.
 6. **Hosting limits.** The free plans in `docs/DEPLOYMENT.md` (Vercel Hobby, Neon Free) cap

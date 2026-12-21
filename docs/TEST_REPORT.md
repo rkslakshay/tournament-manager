@@ -3,6 +3,22 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 13: preparing a free deployment (2026-12-22)
+
+| Check                                                   | Where                               | Result                                                                                     |
+| ------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| Lint, types, unit tests                                 | Windows, Node 24                    | Clean; 681 passed in 70 files                                                              |
+| Browser tests, production build                         | Windows, Node 24, own database file | 61 passed, 1 skipped on purpose; includes a new test for hidden tabs, on desktop and phone |
+| Server tests on PostgreSQL 17                           | Linux, Node 24                      | 222 passed in 31 files                                                                     |
+| `npm run build:prod` on an empty database               | Linux, Node 24                      | Passed, with all 6 migrations                                                              |
+| Through PgBouncer in transaction mode, as Neon's pooler | Linux, PgBouncer 1.24               | All six demos loaded; 200 reads, 20 at a time, all answered                                |
+| Only the packaged files, as Vercel ships them           | Linux, Next.js standalone output    | Preview picture: 500 before the fix, 200 after; pages and database fine                    |
+| `npm run check:live`                                    | the packaged server                 | All ok except "uses https", as it should be on this computer                               |
+
+Measured: one refresh of the 16-player demo takes 23 KB from the database and 7 ms of processor time.
+
+**Not tested:** real Vercel and Neon accounts, encrypted database connections, several Vercel copies at once.
+
 ## Final checks before the push (2026-12-21)
 
 Run on commit `4795828` (long lists refused); afterwards only this report changed.

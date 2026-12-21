@@ -1,6 +1,6 @@
 # Production readiness
 
-Audit date: 2026-12-20. **Status: ready for a small, non-commercial trial. Not deployed yet.**
+Audit date: 2026-12-20, limits and deployment checks repeated on 2026-12-22. **Status: ready for a small, non-commercial trial. Not deployed yet.**
 Nothing here has been verified on a live Vercel or Neon account.
 
 ## Blockers
@@ -19,13 +19,15 @@ Also fixed: live match times were sent in the server's time zone before correcti
 ## Can it stay at $0?
 
 Yes for a small trial, if you stay on both free plans and add no payment card. Limits below were
-read from the providers' own pages on 2026-12-20 and can change.
+read from the providers' own pages on 2026-12-22 (Upstash: 2026-12-20) and can change. Neon states that its Free plan is not
+a trial and needs no card; Vercel describes Hobby as free, without
+a billing cycle, but its pages do not say in so many words that no card is asked for.
 
-| Service      | Free limit that matters                                              | When you pass it                                                          |
-| ------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Vercel Hobby | 4 CPU-hours, 360 GB-hours memory, 1M function calls, 100 GB transfer | Site can be **paused**; wait up to 30 days, then **resume it by hand**    |
-| Neon Free    | 100 compute-hours a month, 1 GB storage, 5 GB transfer per project   | Database **suspended** until next month (storage: writes fail). Data kept |
-| Upstash Free | 500,000 commands a month (optional service, not needed)              | Not stated for the free plan. **Do not add a card: it starts billing**    |
+| Service      | Free limit that matters                                              | When you pass it                                                                                          |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Vercel Hobby | 4 CPU-hours, 360 GB-hours memory, 1M function calls, 100 GB transfer | Site can be **paused**, usually for 30 days, and does **not** come back by itself: contact Vercel support |
+| Neon Free    | 100 compute-hours a month, 1 GB storage, 5 GB transfer per project   | Database **suspended** until next month (storage: writes fail). Data kept                                 |
+| Upstash Free | 500,000 commands a month (optional service, not needed)              | Not stated for the free plan. **Do not add a card: it starts billing**                                    |
 
 Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines),
@@ -38,10 +40,14 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 - **Non-commercial only.** Vercel's terms limit Hobby to "personal or non-commercial use" and allow
   removal without notice. The pages read do not say how entry fees, sponsors or ads are treated, so
   ask Vercel before using it for an event that takes money.
-- **Forgotten open tabs are the main way to run out.** An open tournament page keeps a connection
-  and re-syncs every 30 seconds, so neither service can sleep. Estimates, assuming 2 GB per Vercel
-  function and Neon's smallest size (0.25): one tab left open non-stop uses the Vercel memory
-  allowance in about 7 days and the Neon allowance in about 16. Close all tabs after an event.
+- **How much use fits in a month.** A visible tournament page keeps a connection and re-syncs every
+  30 seconds. Hidden tabs disconnect (Phase 13), so only pages somebody looks at count. Estimates, not
+  measured on the real services:
+  - **about 180 hours a month** in which at least one person watches (360 GB-hours at 2 GB per
+    Vercel function), however many watch, as long as one copy of the function serves them;
+  - **about 1,600 viewer-hours a month**, for example 100 people for 16 hours (5 GB from Neon at 23 KB per
+    refresh, measured on the 16-player demo).
+  - A screen left on all day still counts: close it after the event.
 - **Billing starts only if you choose it:** upgrading a plan, adding a card, or starting a Pro
   trial. Neither provider's pages state outright that Hobby/Free can never be billed; both describe
   pausing instead. Check both usage pages the day after the trial.

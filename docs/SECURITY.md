@@ -9,13 +9,13 @@ competitions.
 
 There are no user accounts. Whoever holds a tournament's **admin link** controls it.
 
-| Part | What the code does | Where |
-| --- | --- | --- |
-| Admin code | 32 random bytes (256 bits), base64url. Shown once; the database keeps only its SHA-256 hash. Compared in constant time. | `src/server/security.ts` |
-| Admin link | The code travels in the URL **fragment** (`#token=`), which browsers never send to a server or put in referrers. The page moves it to `localStorage` and removes it from the address bar. | `src/components/admin/` |
-| Writes | Every write sends `Authorization: Bearer <code>`. Without the right code: 401. | `src/server/api/auth.ts` |
+| Part               | What the code does                                                                                                                                                                                                           | Where                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Admin code         | 32 random bytes (256 bits), base64url. Shown once; the database keeps only its SHA-256 hash. Compared in constant time.                                                                                                      | `src/server/security.ts`             |
+| Admin link         | The code travels in the URL **fragment** (`#token=`), which browsers never send to a server or put in referrers. The page moves it to `localStorage` and removes it from the address bar.                                    | `src/components/admin/`              |
+| Writes             | Every write sends `Authorization: Bearer <code>`. Without the right code: 401.                                                                                                                                               | `src/server/api/auth.ts`             |
 | Replacing the link | Two steps: prepare a new code (stored hashed as pending), then activate it **with the new code**. Every earlier code stops at once. Of two racing replacements only the latest prepared one can win (one conditional write). | `src/server/services/tournaments.ts` |
-| Public pages | Read-only. They never contain the admin code or its hash. | `src/server/services/public-view.ts` |
+| Public pages       | Read-only. They never contain the admin code or its hash.                                                                                                                                                                    | `src/server/services/public-view.ts` |
 
 ## Checks at the boundary
 
@@ -43,7 +43,7 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 ## Known risks, honestly
 
 1. **The admin link is the whole key.** Anyone who gets it (a forwarded chat, a shared computer, a
-   screenshot) can change results. Remedy in the app: *Replace admin link*. There is no recovery
+   screenshot) can change results. Remedy in the app: _Replace admin link_. There is no recovery
    if the organizer loses every copy and no device still holds it.
 2. **The code sits in `localStorage`.** Any script running on the page could read it. There is no
    strict Content-Security-Policy for scripts yet, so an XSS bug would expose codes. None is known;
@@ -76,6 +76,6 @@ existing tournaments still load through the new code. The original `prisma/dev.d
 ## Before a trial
 
 - Send the admin link only to organizers, and the public link to everyone else.
-- On a shared computer, use *Remove from this device* after a session.
-- If the admin link leaks, use *Replace admin link* at once.
+- On a shared computer, use _Remove from this device_ after a session.
+- If the admin link leaks, use _Replace admin link_ at once.
 - Take a `pg_dump` before and after match days.

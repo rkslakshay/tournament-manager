@@ -37,7 +37,7 @@ async function createDoubleElimination(base) {
   return slug;
 }
 
-/** The Hundred, imported in the browser as an organizer would, with 20 of its matches played. */
+/** The Hundred, imported in the browser as an organizer would, played up to its final. */
 async function importTheHundred(browser, base) {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -56,20 +56,24 @@ async function importTheHundred(browser, base) {
   const token = decodeURIComponent(admin.hash.slice("#token=".length));
   const names = ["Riverside", "Hilltop", "Old Mill", "Harbour", "Station", "Orchard", "Castle"];
   await api(base, `/api/t/${slug}/teams`, { body: { names: [...names, "Meadow"] }, token });
-  const view = await api(base, `/api/t/${slug}/start`, { token });
-  for (const [i, m] of view.stages[0].matches.slice(0, 20).entries()) {
-    const [home, away] = i % 3 === 0 ? [128 - i, 141 + i] : [152 - i, 119 + i];
-    const batted = { balls: 100, allOut: false };
-    await api(base, `/api/t/${slug}/matches/${m.id}/result`, {
-      method: "PUT",
-      body: {
-        homeScore: home,
-        awayScore: away,
-        innings: { quota: 100, home: batted, away: batted },
-      },
-      token,
-    });
-  }
+  let view = await api(base, `/api/t/${slug}/start`, { token });
+  const batted = { balls: 100, allOut: false };
+  const play = async (m, [home, away]) =>
+    (
+      await api(base, `/api/t/${slug}/matches/${m.id}/result`, {
+        method: "PUT",
+        body: {
+          homeScore: home,
+          awayScore: away,
+          innings: { quota: 100, home: batted, away: batted },
+        },
+        token,
+      })
+    ).view;
+  for (const [i, m] of view.stages[0].matches.entries())
+    view = await play(m, i % 3 === 0 ? [128 - i, 141 + i] : [152 - i, 119 + i]);
+  // The eliminator is played and the final is still to come.
+  await play(view.stages[1].matches[0], [137, 129]);
   return { slug, adminUrl: admin.href };
 }
 
@@ -246,6 +250,22 @@ try {
     ],
     ["imported-tournament", `${base}/t/${imported.slug}`, { tab: "Standings" }],
     ["imported-format", `${base}/t/${imported.slug}`, { tab: "Format" }],
+    ["imported-bracket", `${base}/t/${imported.slug}`, { tab: "Bracket" }],
+    [
+      "imported-history",
+      imported.adminUrl,
+      {
+        act: async (page) => {
+          const panel = await openPanel(page, "History", "History of changes");
+          await panel
+            .getByText(/^Riverside|^Hilltop|^Old Mill|^Harbour|^Station|^Orchard|^Castle|^Meadow/)
+            .first()
+            .waitFor();
+          await panel.evaluate((el) => el.scrollIntoView());
+        },
+        fullPage: false,
+      },
+    ],
   ];
   for (const [name, url, options] of flow) {
     await shoot(browser, name, url, options);

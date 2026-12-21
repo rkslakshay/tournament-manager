@@ -264,7 +264,7 @@ In Podium: Yes: the Swiss stage ends for a team at three wins or three losses. T
 - Unofficial: who meets whom in the eliminators
 - The order of teams level on points is not stated
 
-In Podium: Points and all nine play-off matches yes. Eighteen matches against eleven opponents no.
+In Podium: Since Phase 11: 18 matches each, everyone once and seven more (chosen by Podium); play-offs as described.
 
 ### Major League Baseball postseason
 
@@ -465,7 +465,7 @@ In Podium: Can be built from stages. Choosing opponents by their original rank i
 - Win 2, no result 1; level on points: net run rate
 - First plays second for the final; the loser meets the winner of third against fourth
 
-In Podium: Play-offs and net run rate yes (the template League with a second chance). The uneven calendar no.
+In Podium: Yes since Phase 11: 14 matches each, five opponents twice and four once, then the play-offs with a second chance. Which five opponents meet twice is chosen by Podium, not by the IPL's groups.
 
 ### CAF U-23 Africa Cup of Nations
 
@@ -789,7 +789,7 @@ Only from unofficial sources, so not verified: tie-breaks.
 - Unofficial: 26 matches each, home and away plus four more
 - Unofficial, level: goal difference, goals, wins, matches between the clubs, fair play, away and home figures, coin
 
-In Podium: Finals yes. Four extra matches against chosen clubs no.
+In Podium: Yes since Phase 11: 26 matches each, home and away plus four more (chosen by Podium), then the finals.
 
 ### Indian Super League
 
@@ -814,7 +814,7 @@ Only from unofficial sources, so not verified: format.
 - Eight teams with ten matches each (points table on the league site)
 - Unofficial: two groups of four, twice against the own group and once against the other, in one table
 
-In Podium: Points, net run rate and play-offs yes. Meeting only some teams twice in one table no.
+In Podium: Ten matches each since Phase 11, but the three opponents met twice are chosen by Podium, not the own group of four.
 
 ### The Hundred
 
@@ -826,7 +826,7 @@ In Podium: Points, net run rate and play-offs yes. Meeting only some teams twice
 - Level: net run rate, average points in the matches between the teams, balls per wicket, lots (16.9)
 - A tied group match stays tied; a tied Eliminator or final goes to a Super Five (16.2)
 
-In Podium: Points, net run rate, results between the teams and the Eliminator yes. An eighth match against one rival no.
+In Podium: Yes since Phase 11: eight matches each, one rival met twice; which rival is chosen by Podium. Balls per wicket and lots no; overs are counted in sixes.
 
 ### ICC Men's Cricket World Cup
 
@@ -848,7 +848,7 @@ In Podium: Shape yes, every round.
 - Qualifier 1st v 2nd, Knockout 3rd v 4th, Challenger for the loser of the first and the winner of the second, then the Final
 - The published table fits 2 points for a win and 1 for no result, but no rule was read
 
-In Podium: Finals yes. Ten matches against seven opponents no.
+In Podium: Yes since Phase 11: ten matches each, three opponents met twice (chosen by Podium); play-offs with a second chance.
 
 ### EuroLeague
 

@@ -162,4 +162,14 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 10.4 Library, competition pages, import, changes, own templates
 - [x] 10.5 Browser tests, pictures, documents
 - [ ] 10.6 Confirm the 31 partly verified formats with official sources
-- [ ] 10.7 Tables in which some teams meet twice and others once
+- [x] 10.7 Tables in which some teams meet twice and others once (Phase 11)
+
+## Phase 11: Accuracy, audit and first trial
+
+- [x] 11.1 Audit of all 53 formats against their sources and the engine
+- [x] 11.2 Some opponents once more: real match counts for the IPL, The Hundred, BBL, PSL, A-League, PKL
+- [x] 11.3 Evidence and fidelity labels; edition shown everywhere
+- [x] 11.4 Beginner walkthrough fixes: changes before the start, saving a finished format as a template
+- [x] 11.5 Phone and keyboard audit; focus on tab panels
+- [x] 11.6 Logo audit; security review ([SECURITY.md](SECURITY.md))
+- [ ] 11.7 Several editions per competition, once a second edition is verified

@@ -6,20 +6,20 @@ their own generators.
 
 ## Supported
 
-| Part       | Choices                                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Size       | 2 to 128 teams, up to 12 stages and 1,500 matches                                                                           |
-| Stage      | League (1 to 32 groups, everyone meets 1 to 4 times), Swiss, knockout (can stop before a winner), double elimination        |
-| Who enters | Teams by number, so some can join later; finishing places of an earlier stage; the best teams in one place across groups    |
-| Matches    | One score, best of 3 to 9, two legs (knockout only) with or without away goals; another rule for the final                  |
-| Results    | Regular, extra time, penalties, away goals, walkover, no result (shared points)                                             |
-| Draw       | By seeding, pots, random, by region; protected top seeds; a limit on teams of one region in a group                         |
-| Tables     | Points, narrow wins and losses, bonus points, points added or taken away with a reason, results carried over, marked places |
-| Cricket    | Overs, all out, targets set after rain, and the net run rate as a tie-breaker                                               |
-| Divisions  | Named groups with a winner each, wild cards across groups, matches between groups, one overall table                        |
-| Swiss      | A fixed number of rounds, or until a number of wins or losses, or until one team leads alone                                |
-| Leaving    | A forfeited match; a withdrawn team, whose opponents win the rest or whose results are left out; coming back                |
-| Byes       | Given to the strongest in knockouts, to the lowest without one in Swiss; odd groups rest one team a round                   |
+| Part       | Choices                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size       | 2 to 128 teams, up to 12 stages and 1,500 matches                                                                                                                 |
+| Stage      | League (1 to 32 groups, everyone meets 1 to 4 times; in one table, then some opponents once more), Swiss, knockout (can stop before a winner), double elimination |
+| Who enters | Teams by number, so some can join later; finishing places of an earlier stage; the best teams in one place across groups                                          |
+| Matches    | One score, best of 3 to 9, two legs (knockout only) with or without away goals; another rule for the final                                                        |
+| Results    | Regular, extra time, penalties, away goals, walkover, no result (shared points)                                                                                   |
+| Draw       | By seeding, pots, random, by region; protected top seeds; a limit on teams of one region in a group                                                               |
+| Tables     | Points, narrow wins and losses, bonus points, points added or taken away with a reason, results carried over, marked places                                       |
+| Cricket    | Overs, all out, targets set after rain, and the net run rate as a tie-breaker                                                                                     |
+| Divisions  | Named groups with a winner each, wild cards across groups, matches between groups, one overall table                                                              |
+| Swiss      | A fixed number of rounds, or until a number of wins or losses, or until one team leads alone                                                                      |
+| Leaving    | A forfeited match; a withdrawn team, whose opponents win the rest or whose results are left out; coming back                                                      |
+| Byes       | Given to the strongest in knockouts, to the lowest without one in Swiss; odd groups rest one team a round                                                         |
 
 **Uneven groups** are allowed. "Best third-placed" teams are then compared per match played.
 
@@ -73,8 +73,28 @@ them with your own rule book, above all the tie-breakers. For what real rule boo
 4. `customChanges` lists how a tournament differs from the original.
 
 Rules the engine lacks are written down per competition and shown before creation. The most frequent ones:
-teams of one table that meet some opponents twice and others once (IPL, NBA, NFL and others); drawing lots;
-tries, cards or wickets as a tie-breaker. Carried-over results work only between teams of the same earlier group.
+drawing lots; tries, cards or wickets as a tie-breaker; schedules with a different number of matches per
+opponent group (NBA, NFL, NHL). Carried-over results work only between teams of the same earlier group.
+
+**Some opponents once more** (since Phase 11). A one-table league can add `extraMeetings`: after every leg,
+each team meets that many opponents once more, taken from the first rounds of one more leg. So the IPL is
+10 teams, 14 matches each (everyone once, 5 again), The Hundred 8 each, the BBL and PSL 10, the A-League
+26 and the Pro Kabaddi League 18. Which opponents come twice is decided by the round-robin rotation, not by
+the competition's own groups or draw; every page says so. It needs an even number of teams, so that all play
+as often.
+
+**How close is it?** Every competition carries a second label besides its evidence:
+
+| Label                    | Meaning                                                                                                                      | Count |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Same structure in Podium | Stages, match counts, points and order of the table as in the source. Differences are only in details the source leaves open | 18    |
+| Close in Podium          | The same stages and number of matches, but some pairings, seedings or tie-breakers are decided differently. They are listed  | 22    |
+| Approximation in Podium  | Podium plays a simpler shape: fewer or more matches, a stage left out, or a carry-over that repeats matches. It is listed    | 13    |
+
+The 13 approximations: MLS, Super Rugby Pacific, NBA, FIBA World Cup, NFL, NHL, Volleyball Nations League,
+EHF Champions League and European League, FIH Hockey World Cup, World Curling Championships, Water Polo World
+Cup, Netball World Cup. The label is in `src/lib/competitions/fidelity.ts`; a test requires that every
+competition has one and lists at least one difference.
 
 ## Not supported
 

@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-21: Phase 11, accuracy, audit and first-trial readiness
+
+- **Audit:** all 53 formats compared with their sources and with what the engine creates, by stage, match count per team, points and table order (`.tmp`, not kept). Six played the wrong number of matches.
+- **Engine:** a one-table league can add meetings with some opponents (`extraMeetings`). Test-first, with a property test that no pair meets more than twice.
+- **Corrected:** IPL 14 matches each (was 9), The Hundred 8 (was 7), BBL 10, PSL 10, A-League 26, Pro Kabaddi 18. Which opponents come twice is Podium's choice; each page says so.
+- **Labels:** evidence ("Official regulations reviewed", "Organizer-published format reviewed", "Partially verified") and, separately, how close Podium plays it ("Same structure", "Close", "Approximation"): 18 / 22 / 13. "Verified" no longer suggests an exact copy. The edition is on the cards, the competition page and in "Based on".
+- **Walkthrough** as a first-time organizer, IPL for 6 teams to a champion: the admin page said "No custom modifications" before the start (fixed); a finished tournament could not be saved as a template (fixed). Overs must be typed even though "20" shows in grey: one retry, the message explains it (kept).
+- **Phones and keyboard:** every listed screen at 375 px: no sideways scrolling, no control under 24 px. Tab panels took focus without showing it (fixed). Not tested with a real screen reader.
+- **Logo:** original and the three user files unchanged (SHA-256). The star above the trophy belongs to the original and stays.
+- **Security:** read-only review in [SECURITY.md](SECURITY.md). No code changes needed; risks written down.
+- No migration, no new dependency. Not pushed, not deployed.
+
 ## 2026-12-21: Phase 10, official logo and real competitions
 
 - **Logo:** the owner's own artwork on every page, icon and link preview. `scripts/brand-assets.mjs` cuts all files out of `public/brand/podium-original.webp`, a byte-identical copy of the upload. There is no SVG: the artwork is a picture with shading, and tracing it would change it.

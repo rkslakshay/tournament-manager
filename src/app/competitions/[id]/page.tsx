@@ -43,7 +43,7 @@ export default async function CompetitionPage({ params }: Props) {
     ["Matches", `${c.matches} in Podium`],
   ];
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-20 sm:pt-10">
       <p className="text-sm">
         <Link href="/competitions" className="font-semibold underline underline-offset-4">
           All competitions
@@ -51,23 +51,23 @@ export default async function CompetitionPage({ params }: Props) {
       </p>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{c.name}</h1>
-          <p className="mt-3 text-lg text-slate-600 dark:text-slate-300">{c.summary}</p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Edition: {c.edition}</p>
+          <h1 className="text-3xl font-extrabold sm:text-5xl">{c.name}</h1>
+          <p className="mt-3 text-lg text-soft">{c.summary}</p>
+          <p className="mt-2 text-sm text-soft">Edition: {c.edition}</p>
           <div className="mt-4">
             <Trust status={c.status} fidelity={c.fidelity} />
           </div>
         </div>
         <Link
           href={`/new?competition=${c.id}`}
-          className={buttonClass("primary", "lg", "w-full sm:w-auto")}
+          className={buttonClass("gold", "lg", "w-full sm:w-auto")}
         >
           Use this format
         </Link>
       </div>
 
       <section aria-labelledby="stages" className="mt-10">
-        <h2 id="stages" className="mb-3 text-xl font-semibold">
+        <h2 id="stages" className="mb-3 font-display text-xl font-bold">
           How it runs in Podium
         </h2>
         <StageFlow design={custom} teams={teams} />
@@ -78,20 +78,23 @@ export default async function CompetitionPage({ params }: Props) {
 
       <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="rules">
-          <h2 id="rules" className="text-xl font-semibold">
+          <h2 id="rules" className="font-display text-xl font-bold">
             The rules of the real competition
           </h2>
-          <dl className="mt-3 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <dl className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
             {c.facts
               .filter((f) => f.state !== "NOT_APPLICABLE")
               .map(({ label, text, state }) => (
-                <div key={label} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[9rem_1fr]">
-                  <dt className="text-slate-600 dark:text-slate-300">{label}</dt>
+                <div
+                  key={label}
+                  className="grid gap-x-6 gap-y-1 px-5 py-3.5 sm:grid-cols-[9rem_1fr]"
+                >
+                  <dt className="text-soft">{label}</dt>
                   <dd>
                     {text}
                     {NOTES[state] && (
                       <span
-                        className={`block text-sm font-semibold text-gold-700 dark:text-gold-500 ${text ? "mt-1" : ""}`}
+                        className={`block text-sm font-semibold text-gold-ink ${text ? "mt-1" : ""}`}
                       >
                         {NOTES[state]}
                       </span>
@@ -100,8 +103,8 @@ export default async function CompetitionPage({ params }: Props) {
                 </div>
               ))}
             {c.special.length > 0 && (
-              <div className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[9rem_1fr]">
-                <dt className="text-slate-600 dark:text-slate-300">Special rules</dt>
+              <div className="grid gap-x-6 gap-y-1 px-5 py-3.5 sm:grid-cols-[9rem_1fr]">
+                <dt className="text-soft">Special rules</dt>
                 <dd className="space-y-1">
                   {c.special.map((line) => (
                     <p key={line}>{line}</p>
@@ -120,23 +123,23 @@ export default async function CompetitionPage({ params }: Props) {
             lines={c.assumed}
           />
           <section aria-labelledby="facts">
-            <h2 id="facts" className="text-xl font-semibold">
+            <h2 id="facts" className="font-display text-xl font-bold">
               At a glance
             </h2>
             <dl className="mt-3 text-sm">
               {numbers.map(([term, value]) => (
                 <div key={term} className="grid grid-cols-[8rem_1fr] gap-4 py-1.5">
-                  <dt className="text-slate-600 dark:text-slate-300">{term}</dt>
+                  <dt className="text-soft">{term}</dt>
                   <dd className="font-medium">{value}</dd>
                 </div>
               ))}
             </dl>
           </section>
           <section aria-labelledby="sources">
-            <h2 id="sources" className="text-xl font-semibold">
+            <h2 id="sources" className="font-display text-xl font-bold">
               Sources
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-sm text-soft">
               {c.readFrom}, read on <time dateTime={c.checkedOn}>{c.checkedOn}</time>. Rules change
               between seasons, so compare them with the current ones.
             </p>
@@ -157,7 +160,7 @@ export default async function CompetitionPage({ params }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-4 text-sm text-soft">
               Podium is not connected with this competition, so its logo is not shown. The name only
               says whose format this is.
             </p>
@@ -172,8 +175,8 @@ function Notes({ title, intro, lines }: { title: string; intro?: string; lines: 
   if (lines.length === 0) return null;
   return (
     <section>
-      <h2 className="text-xl font-semibold">{title}</h2>
-      {intro && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{intro}</p>}
+      <h2 className="font-display text-xl font-bold">{title}</h2>
+      {intro && <p className="mt-2 text-sm text-soft">{intro}</p>}
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         {lines.map((line) => (
           <li key={line}>{line}</li>

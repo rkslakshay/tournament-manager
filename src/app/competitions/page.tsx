@@ -26,11 +26,9 @@ export default function CompetitionsPage() {
     edition: c.edition,
   }));
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-        Play it like a real competition
-      </h1>
-      <p className="mt-3 mb-8 max-w-2xl text-slate-600 dark:text-slate-300">
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-20 sm:pt-12">
+      <h1 className="text-3xl font-extrabold sm:text-5xl">Play it like a real competition</h1>
+      <p className="mt-3 mb-8 max-w-2xl text-soft">
         Choose a league or cup and Podium sets up its stages, points and tie-breaks for you. Then
         change whatever you like. Each one shows where its rules were read, what is missing, and how
         closely Podium can play it. Research that nobody checked is not offered here.

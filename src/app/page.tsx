@@ -1,16 +1,17 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CourtLines } from "@/components/court-lines";
 import { FormatMark } from "@/components/format/format-mark";
 import { PrimaryLogo } from "@/components/logo";
 import { MyTournaments } from "@/components/my-tournaments";
-import { StandingsTable } from "@/components/public/standings-table";
+import { MatchDayDemo } from "@/components/match-day-demo";
 import { ShapeExplorer } from "@/components/shape-explorer";
+import { Stadium } from "@/components/stadium";
 import { buttonClass } from "@/components/ui/button";
 import { competitionById, COMPETITIONS } from "@/lib/competitions";
 import { DEMO_TOURNAMENTS } from "@/lib/demo";
-import type { PublicStandingRow } from "@/lib/public-view";
 import { SPORTS, type SportProfile } from "@/lib/sports";
-import { tieText, type FlowRow } from "@/lib/stage-flow";
+import { tieText } from "@/lib/stage-flow";
 import { FORMAT_LABELS, MAX_TEAMS, type Format } from "@/lib/tournament-config";
 
 const FORMAT_USES: ReadonlyArray<[Format, string]> = [
@@ -41,204 +42,225 @@ const STEPS = [
   },
 ];
 
-/** Illustration only: a four-team league after each team has played twice. */
-const EXAMPLE_ROWS: PublicStandingRow[] = (
-  [
-    ["Red Lions", 2, 0, 0, 5, 1],
-    ["Blue Sharks", 1, 0, 1, 3, 3],
-    ["Green Eagles", 0, 1, 1, 2, 3],
-    ["Golden Bears", 0, 1, 1, 1, 4],
-  ] as const
-).map(([teamId, won, drawn, lost, goalsFor, goalsAgainst], i) => ({
-  teamId,
-  rank: i + 1,
-  played: won + drawn + lost,
-  won,
-  drawn,
-  lost,
-  goalsFor,
-  goalsAgainst,
-  goalDifference: goalsFor - goalsAgainst,
-  points: won * 3 + drawn,
-  bonus: 0,
-  adjustment: 0,
-}));
-const EXAMPLE_PLACES: FlowRow[] = [
-  { first: 1, last: 2, places: "1 to 2", text: "Semi-finals", to: "s2", tone: "THROUGH" },
-];
-
 function pointsText({ points, allowDraws }: SportProfile): string {
   const draw = allowDraws ? `, draw ${points.draw}` : "";
   const narrow = points.narrowWin ? `, narrow ${points.narrowWin} and ${points.narrowLoss}` : "";
   return `win ${points.win}${draw}, loss ${points.loss}${narrow}`;
 }
 
+const h2 = "font-display text-3xl font-extrabold sm:text-4xl";
+
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <CourtLines className="text-slate-800" />
-        <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 sm:pt-20">
-          <PrimaryLogo className="mb-8 h-36 w-auto sm:h-44 lg:absolute lg:top-14 lg:right-4 lg:mb-0 lg:h-64 xl:h-80" />
-          <h1 className="max-w-3xl text-4xl lg:max-w-2xl xl:max-w-3xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">
-            Run a tournament of any shape.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-slate-200">
-            Podium draws the fixtures, keeps the tables and brackets right, and gives everyone one
-            page to follow live. For clubs, schools, offices and anyone with a whistle.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/new" className={buttonClass("inverse", "lg")}>
-              Create a tournament
-            </Link>
-            <Link
-              href={`/t/${DEMO_TOURNAMENTS[0].slug}`}
-              className={buttonClass(
-                "ghost",
-                "lg",
-                "border border-slate-500 text-white hover:bg-slate-800 dark:text-white",
-              )}
+      <section className="relative isolate overflow-hidden">
+        <Stadium />
+        {/* Keeps the words clear of the crowd. */}
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-linear-to-b from-canvas from-35% via-canvas/90 via-60% to-transparent lg:bg-linear-to-r lg:from-canvas/95 lg:via-canvas/70 lg:via-45% lg:to-70%"
+        />
+        <div className="relative mx-auto grid max-w-6xl items-end gap-x-8 px-4 pt-12 sm:pt-16 lg:min-h-[41rem] lg:grid-cols-[1.15fr_1fr] lg:pt-20">
+          <div className="lg:self-center lg:pb-24">
+            <h1 className="animate-rise text-[2.6rem] leading-[1.02] font-black sm:text-6xl xl:text-7xl">
+              From first whistle to the podium.
+            </h1>
+            <p
+              className="mt-6 max-w-lg animate-rise text-lg font-medium text-soft"
+              style={{ "--i": 2 } as CSSProperties}
             >
-              See a live page
-            </Link>
+              Podium draws the fixtures, keeps the tables and brackets right, and gives everyone one
+              page to follow live. Any sport, any format, up to {MAX_TEAMS} teams.
+            </p>
+            <div
+              className="mt-8 flex animate-rise flex-wrap gap-3"
+              style={{ "--i": 4 } as CSSProperties}
+            >
+              <Link href="/new" className={buttonClass("gold", "lg")}>
+                Create a tournament
+              </Link>
+              <Link
+                href={`/t/${DEMO_TOURNAMENTS[0].slug}`}
+                className={buttonClass("secondary", "lg")}
+              >
+                See a live page
+              </Link>
+            </div>
+            <p
+              className="mt-4 animate-rise text-sm font-medium text-soft"
+              style={{ "--i": 6 } as CSSProperties}
+            >
+              Free, and nobody needs an account.
+            </p>
           </div>
-          <p className="mt-4 text-sm text-slate-300">Free, and nobody needs an account.</p>
-
-          <div className="mt-14">
-            <h2 className="mb-4 text-xl font-semibold">Try one: every box is a stage</h2>
-            <ShapeExplorer />
+          <div
+            className="relative animate-rise justify-self-center pt-10 pb-6 lg:pb-10"
+            style={{ "--i": 5 } as CSSProperties}
+          >
+            {/* The shadow it throws on the grass. */}
+            <div
+              aria-hidden
+              className="absolute inset-x-4 bottom-3 h-8 rounded-[50%] bg-black/35 blur-lg lg:bottom-6"
+            />
+            <PrimaryLogo className="relative h-60 w-auto sm:h-80 lg:h-[25rem]" />
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:space-y-28 sm:py-24">
+      <div className="mx-auto max-w-6xl space-y-24 px-4 py-16 sm:space-y-32 sm:py-24">
         <MyTournaments />
 
-        <section aria-labelledby="how" className="grid items-center gap-12 lg:grid-cols-2">
+        <section
+          aria-labelledby="how"
+          className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2"
+        >
           <div>
-            <h2 id="how" className="font-display text-3xl font-bold tracking-tight">
+            <h2 id="how" className={h2}>
               From a list of names to a champion
             </h2>
-            <ol className="mt-8 space-y-7">
+            <ol className="mt-10">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="grid grid-cols-[2.5rem_1fr]">
-                  <span className="font-display text-2xl leading-7 font-bold text-accent-600 dark:text-accent-500">
+                <li
+                  key={step.title}
+                  className="reveal relative grid grid-cols-[3.5rem_1fr] pb-9 last:pb-0"
+                >
+                  {i < STEPS.length - 1 && (
+                    <span
+                      aria-hidden
+                      className="absolute top-10 bottom-0 left-5 w-0.5 bg-line-strong"
+                    />
+                  )}
+                  <span className="font-score flex size-10 items-center justify-center rounded-full bg-gold text-lg font-extrabold text-navy">
                     {i + 1}
                   </span>
-                  <div>
-                    <h3 className="text-lg font-semibold">{step.title}</h3>
-                    <p className="mt-1 text-slate-600 dark:text-slate-300">{step.text}</p>
+                  <div className="pt-1.5">
+                    <h3 className="text-lg font-bold">{step.title}</h3>
+                    <p className="mt-1.5 text-soft">{step.text}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
-          <figure>
-            <StandingsTable
-              title="Saturday League"
-              rows={EXAMPLE_ROWS}
-              teamName={(name) => name}
-              places={EXAMPLE_PLACES}
-            />
-            <figcaption className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-              An example table. Gold marks who goes through, here and everywhere else.
-            </figcaption>
-          </figure>
+          <MatchDayDemo />
+        </section>
+      </div>
+
+      <section aria-labelledby="shapes" className="night floodlit relative overflow-hidden text-fg">
+        <CourtLines className="text-line" />
+        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:py-24">
+          <h2 id="shapes" className={h2}>
+            Any shape you can think of
+          </h2>
+          <p className="mt-4 mb-10 max-w-2xl text-soft">
+            Every box is a stage, and the gold lines show who goes through. Pick a shape, move the
+            slider, and Podium works out the rest.
+          </p>
+          <ShapeExplorer />
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl space-y-24 px-4 py-16 sm:space-y-32 sm:py-24">
+        <section aria-labelledby="formats">
+          <h2 id="formats" className={h2}>
+            Six ways to find a winner
+          </h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FORMAT_USES.map(([format, use]) => (
+              <li key={format} className="reveal">
+                <Link
+                  href={`/new?format=${format}`}
+                  className="lift group flex h-full items-start gap-5 rounded-card p-5"
+                >
+                  <span className="rounded-control bg-sunken p-3 text-soft transition-colors group-hover:bg-gold group-hover:text-navy">
+                    <FormatMark format={format} />
+                  </span>
+                  <span>
+                    <span className="text-lg font-bold">{FORMAT_LABELS[format]}</span>
+                    <span className="mt-1 block text-sm text-soft">{use}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
           aria-labelledby="real"
-          className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[2fr_3fr]"
+          className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[2fr_3fr]"
         >
           <div>
-            <h2 id="real" className="font-display text-3xl font-bold tracking-tight">
+            <h2 id="real" className={h2}>
               Run it like the real thing
             </h2>
-            <p className="mt-4 text-slate-600 dark:text-slate-300">
+            <p className="mt-5 text-soft">
               Start with the format of a real league or cup: its stages, points and tie-breaks are
               filled in, with the source of every rule. Then make it yours.
             </p>
-            <Link href="/competitions" className={buttonClass("primary", "lg", "mt-6")}>
+            <Link href="/competitions" className={buttonClass("primary", "lg", "mt-7")}>
               Browse {COMPETITIONS.length} competitions
             </Link>
           </div>
-          <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <ul className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
             {REAL.map((c) => (
-              <li key={c.id}>
-                <Link href={`/competitions/${c.id}`} className="group block py-3.5">
-                  <span className="font-semibold group-hover:underline">{c.name}</span>
-                  <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
-                    {c.summary}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="formats">
-          <h2 id="formats" className="font-display text-3xl font-bold tracking-tight">
-            Six ways to find a winner
-          </h2>
-          <ul className="mt-8 grid border-t border-slate-300 sm:grid-cols-2 sm:gap-x-12 dark:border-slate-700">
-            {FORMAT_USES.map(([format, use]) => (
-              <li key={format} className="border-b border-slate-200 dark:border-slate-800">
+              <li key={c.id} className="border-b border-line last:border-0">
                 <Link
-                  href={`/new?format=${format}`}
-                  className="group grid grid-cols-[4.5rem_1fr] items-center py-5"
+                  href={`/competitions/${c.id}`}
+                  className="group relative block py-4 pr-5 pl-6 transition-colors hover:bg-sunken/60"
                 >
-                  <FormatMark
-                    format={format}
-                    className="text-slate-500 transition-colors group-hover:text-accent-600 dark:text-slate-400 dark:group-hover:text-accent-500"
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-0 left-0 w-1 origin-center scale-y-0 bg-gold transition-transform duration-300 group-hover:scale-y-100"
                   />
-                  <span>
-                    <span className="font-semibold group-hover:underline">
-                      {FORMAT_LABELS[format]}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
-                      {use}
-                    </span>
-                  </span>
+                  <span className="font-bold">{c.name}</span>
+                  <span className="mt-0.5 block text-sm text-soft">{c.summary}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
 
-        <section aria-labelledby="sports" className="grid gap-x-12 gap-y-8 lg:grid-cols-[2fr_3fr]">
+        <section aria-labelledby="sports" className="grid gap-x-16 gap-y-10 lg:grid-cols-[2fr_3fr]">
           <div>
-            <h2 id="sports" className="font-display text-3xl font-bold tracking-tight">
+            <h2 id="sports" className={h2}>
               It knows how your sport keeps score
             </h2>
-            <p className="mt-4 text-slate-600 dark:text-slate-300">
+            <p className="mt-5 text-soft">
               Sets, legs, overtime, shoot-outs, walkovers. Choose one of these {SPORTS.length}{" "}
               sports and its common rules are filled in. Change any of them, or type a sport that is
               not listed.
             </p>
           </div>
-          <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Rules by sport">
+          <div
+            className="overflow-x-auto rounded-card border border-line bg-surface shadow-card"
+            tabIndex={0}
+            role="group"
+            aria-label="Rules by sport"
+          >
             <table className="w-full text-sm">
-              <thead className="text-left text-slate-500 dark:text-slate-400">
-                <tr className="border-b border-slate-300 dark:border-slate-700">
-                  <th scope="col" className="py-2 pr-4 font-medium">
+              <thead className="bg-sunken/60 text-left text-xs text-muted">
+                <tr className="border-b border-line">
+                  <th scope="col" className="px-5 py-3 font-medium">
                     Sport
                   </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
+                  <th scope="col" className="py-3 pr-4 font-medium">
                     Decided by
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="py-3 pr-5 font-medium">
                     Table points
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {SPORTS.map((sport) => (
-                  <tr key={sport.name} className="border-b border-slate-200 dark:border-slate-800">
-                    <th scope="row" className="py-2 pr-4 text-left font-semibold">
+                  <tr
+                    key={sport.name}
+                    className="border-b border-line transition-colors last:border-0 hover:bg-sunken/50"
+                  >
+                    <th scope="row" className="px-5 py-2.5 text-left font-bold">
                       {sport.name}
                     </th>
-                    <td className="py-2 pr-4">{tieText(sport.tie)}</td>
-                    <td className="py-2 tabular-nums">{pointsText(sport)}</td>
+                    <td className="py-2.5 pr-4 text-soft">{tieText(sport.tie)}</td>
+                    <td className="py-2.5 pr-5 text-soft tabular-nums">{pointsText(sport)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -247,23 +269,30 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="demos">
-          <h2 id="demos" className="font-display text-3xl font-bold tracking-tight">
+          <h2 id="demos" className={h2}>
             Demo tournaments
           </h2>
-          <p className="mt-4 max-w-2xl text-slate-600 dark:text-slate-300">
+          <p className="mt-4 max-w-2xl text-soft">
             This is what players and spectators get: one link, no app and no sign-in. Scores appear
             on their screens within moments of being entered.
           </p>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DEMO_TOURNAMENTS.map((demo) => (
-              <li key={demo.slug}>
+              <li key={demo.slug} className="reveal">
                 <Link
                   href={`/t/${demo.slug}`}
-                  className="block h-full rounded-lg border border-slate-300 bg-white p-5 transition-colors hover:border-accent-600 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-accent-500"
+                  className="lift group flex h-full flex-col overflow-hidden rounded-card"
                 >
-                  <span className="font-semibold">{demo.label}</span>
-                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">
-                    {demo.description}
+                  <span className="night floodlit relative block h-28 overflow-hidden">
+                    <CourtLines className="text-line-strong" />
+                    <FormatMark
+                      format={demo.format}
+                      className="absolute bottom-4 left-5 h-14! w-17! text-gold transition-transform duration-500 group-hover:scale-110"
+                    />
+                  </span>
+                  <span className="block p-5">
+                    <span className="text-lg font-bold">{demo.label}</span>
+                    <span className="mt-1 block text-sm text-soft">{demo.description}</span>
                   </span>
                 </Link>
               </li>
@@ -272,16 +301,16 @@ export default function HomePage() {
         </section>
       </div>
 
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <CourtLines className="text-slate-800" />
-        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:py-20">
-          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+      <section className="night floodlit relative overflow-hidden text-fg">
+        <CourtLines className="text-line" />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
+          <h2 className="font-display text-4xl font-black sm:text-5xl">
             Who are you playing on Saturday?
           </h2>
-          <p className="mt-4 max-w-xl text-slate-200">
-            Up to {MAX_TEAMS} teams. You get a private link to manage it and a public one to share.
+          <p className="mt-5 max-w-xl text-lg text-soft">
+            You get a private link to manage your tournament and a public one to share.
           </p>
-          <Link href="/new" className={buttonClass("inverse", "lg", "mt-8")}>
+          <Link href="/new" className={buttonClass("gold", "lg", "mt-9")}>
             Start your tournament
           </Link>
         </div>

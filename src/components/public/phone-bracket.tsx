@@ -61,10 +61,8 @@ export function PhoneBracket({
             type="button"
             aria-pressed={i === at}
             onClick={() => setPicked(i)}
-            className={`min-h-11 shrink-0 snap-center rounded-md border px-3.5 text-sm font-semibold ${
-              i === at
-                ? "border-accent-700 bg-accent-700 text-white"
-                : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900"
+            className={`min-h-11 shrink-0 snap-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.97] ${
+              i === at ? "border-gold bg-gold text-navy" : "border-line-strong bg-surface"
             }`}
           >
             {r.title}
@@ -72,16 +70,21 @@ export function PhoneBracket({
         ))}
       </div>
       <h3 className="sr-only">{round.title}</h3>
-      <ol className="space-y-3">
+      <ol key={at} className="animate-rise space-y-4">
         {round.matches.map((match) => {
           const winner = goesTo(match, "winner");
           const loser = goesTo(match, "loser");
           const label = (m: PublicMatch) => index.get(m.id)?.label;
           return (
             <li key={match.id} className="text-base">
-              <MatchCard view={view} index={index} match={match} />
+              <MatchCard
+                view={view}
+                index={index}
+                match={match}
+                final={!winner && match.position === 1 && at === rounds.length - 1}
+              />
               {(winner || loser) && (
-                <p className="border-l-2 border-gold-500 py-1 pl-3 text-xs text-slate-600 dark:text-slate-300">
+                <p className="ml-4 border-l-2 border-gold py-2 pl-3 text-xs text-soft">
                   {[
                     winner && `Winner to ${label(winner)}`,
                     loser && `${winner ? "loser" : "Loser"} to ${label(loser)}`,
@@ -108,7 +111,7 @@ function Step({ to, word, onClick }: { to?: string; word: string; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="min-h-11 rounded-md px-2 text-sm font-semibold text-accent-700 dark:text-accent-500"
+      className="min-h-11 rounded-control px-2 text-left text-sm font-semibold text-accent"
     >
       {word}: {to}
     </button>

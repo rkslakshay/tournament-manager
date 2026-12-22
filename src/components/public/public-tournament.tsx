@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
@@ -19,7 +19,11 @@ import {
   type MatchInfo,
 } from "@/lib/view-model";
 import { fixturesCsv, standingsCsv } from "@/lib/csv";
+import { progressOf } from "@/lib/dashboard";
+import { Crest } from "@/components/crest";
+import { Progress } from "@/components/progress";
 import { Bracket } from "./bracket";
+import { Champion } from "./champion";
 import { DownloadCsv } from "./download-csv";
 import { FormatTab } from "./format-tab";
 import { FixturesList } from "./fixtures-list";
@@ -66,6 +70,7 @@ export function PublicTournament({
     window.history.replaceState(window.history.state, "", url);
   }
 
+  const played = progressOf(view);
   const tableProps = {
     teamName: (id: string) => name(id),
     withdrawn,
@@ -88,7 +93,9 @@ export function PublicTournament({
               build={() => standingsCsv(view)}
             />
           </div>
-          <div className={`grid gap-6 ${leagueStages.length > 1 ? "xl:grid-cols-2" : ""}`}>
+          <div
+            className={`grid items-start gap-6 ${leagueStages.length > 1 ? "xl:grid-cols-2" : ""}`}
+          >
             {leagueStages.map((stage) => (
               <StandingsTable
                 key={stage.id}
@@ -168,7 +175,7 @@ export function PublicTournament({
               className={stage.matches.length === 1 ? "w-full sm:w-64" : "w-full"}
             >
               {knockoutStages.length > 1 && (
-                <h2 className="mb-3 text-lg font-semibold">
+                <h2 className="font-display mb-4 text-xl font-bold">
                   {stageTitle(stage, specOf(view, stage))}
                 </h2>
               )}
@@ -196,13 +203,17 @@ export function PublicTournament({
         note={<LiveIndicator mode={mode} />}
         actions={<ShareButton slug={view.tournament.slug} />}
       >
-        {view.championTeamId && (
-          <p className="font-display mt-6 border-l-4 border-gold-500 pl-4 text-2xl font-bold text-gold-100">
-            Champion: {name(view.championTeamId)}
-          </p>
+        {played.total > 0 && view.tournament.status === "IN_PROGRESS" && (
+          <div className="mt-6 max-w-sm">
+            <p className="mb-2 text-sm text-soft">
+              {played.done} of {played.total} matches played
+            </p>
+            <Progress done={played.done} of={played.total} />
+          </div>
         )}
+        {view.championTeamId && <Champion view={view} />}
         {view.groupWinners.length > 0 && (
-          <ul className="font-display mt-6 space-y-1 border-l-4 border-gold-500 pl-4 text-xl font-bold text-gold-100">
+          <ul className="font-display mt-6 space-y-1 border-l-4 border-gold pl-4 text-xl font-bold text-gold-bright">
             {view.groupWinners.map(({ stageId, teamId }) => {
               const stage = view.stages.find((s) => s.id === stageId);
               return (
@@ -214,7 +225,7 @@ export function PublicTournament({
           </ul>
         )}
       </TournamentHeader>
-      <div className="mx-auto max-w-6xl px-4 pb-12">
+      <div className="mx-auto max-w-6xl px-4 pb-16">
         <LiveNow view={view} index={index} />
         {team && active !== "fixtures" && (
           <YourTeam view={view} teamId={team.id} onOpen={() => setPicked("fixtures")} />
@@ -267,11 +278,12 @@ function YourTeam({
     <button
       type="button"
       onClick={onOpen}
-      className="mt-6 flex w-full items-center justify-between gap-4 rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-sm hover:border-accent-600 dark:border-slate-700 dark:bg-slate-900"
+      className="lift mt-6 flex w-full items-center justify-between gap-4 rounded-card px-4 py-3.5 text-left text-sm"
     >
-      <span>
-        <span className="block font-semibold">{name(teamId)}</span>
-        <span className="block text-slate-600 dark:text-slate-300">
+      <Crest name={name(teamId)} className="text-lg" />
+      <span className="mr-auto min-w-0">
+        <span className="block truncate font-bold">{name(teamId)}</span>
+        <span className="block text-soft">
           {next === null ? (
             "No more matches for now"
           ) : (
@@ -287,9 +299,7 @@ function YourTeam({
           )}
         </span>
       </span>
-      <span className="shrink-0 font-semibold text-accent-700 dark:text-accent-500">
-        All matches
-      </span>
+      <span className="shrink-0 font-semibold text-accent">All matches</span>
     </button>
   );
 }
@@ -297,27 +307,33 @@ function YourTeam({
 function Upcoming({ view }: { view: PublicView }) {
   return (
     <section aria-labelledby="teams-heading">
-      <h2 id="teams-heading" className="text-lg font-semibold">
+      <h2 id="teams-heading" className="font-display text-xl font-bold">
         Teams
       </h2>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-sm text-muted">
         Fixtures appear once the organizer starts the tournament.
       </p>
       {view.teams.length > 0 && (
-        <ol className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-          {view.teams.map((t) => (
-            <li key={t.id}>
-              <span className="inline-block w-8 tabular-nums text-slate-500 dark:text-slate-400">
-                {t.seed}.
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {view.teams.map((t, i) => (
+            <li
+              key={t.id}
+              className="flex animate-rise items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card"
+              style={{ "--i": Math.min(i, 12) } as CSSProperties}
+            >
+              <Crest name={t.name} className="text-base" />
+              <span className="min-w-0 flex-1 truncate font-semibold">{t.name}</span>
+              <span className="font-score text-sm text-muted">
+                <span className="sr-only">Seed </span>
+                {t.seed}
               </span>
-              {t.name}
             </li>
           ))}
         </ol>
       )}
       {view.teams.length > 1 && (
         <div className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">Format</h2>
+          <h2 className="font-display mb-4 text-xl font-bold">Format</h2>
           <FormatTab view={view} />
         </div>
       )}
@@ -334,7 +350,7 @@ function LiveIndicator({ mode }: { mode: LiveMode }) {
         ? "Refreshing every 10 s"
         : "Connecting…";
   return (
-    <span className="text-sm text-slate-300" data-live-mode={mode}>
+    <span className="text-sm text-soft" data-live-mode={mode}>
       {text}
     </span>
   );
@@ -345,11 +361,15 @@ function LiveNow({ view, index }: { view: PublicView; index: Map<string, MatchIn
   const live = view.stages.flatMap((s) => s.matches).filter((m) => m.status === "LIVE");
   if (live.length === 0) return null;
   return (
-    <section aria-labelledby="live-now" className="mt-6">
-      <h2 id="live-now" className="mb-2 text-sm font-semibold">
+    <section
+      aria-labelledby="live-now"
+      className="mt-6 animate-rise rounded-panel border border-live/30 bg-live-soft/60 p-4 sm:p-5 dark:bg-live-soft/30"
+    >
+      <h2 id="live-now" className="font-display mb-3 flex items-center gap-2.5 text-lg font-bold">
+        <span aria-hidden className="size-2.5 animate-live rounded-full bg-live" />
         Live now
       </h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-3 text-lg sm:grid-cols-2">
         {live.map((match) => (
           <li key={match.id}>
             <MatchCard view={view} index={index} match={match} />

@@ -53,7 +53,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-slate-200 max-sm:sticky max-sm:top-0 max-sm:bg-slate-50 max-sm:z-10 max-sm:-mx-4 max-sm:px-4 dark:border-slate-800 dark:max-sm:bg-slate-950"
+        className="flex gap-1 overflow-x-auto border-b border-line max-sm:sticky max-sm:top-0 max-sm:bg-canvas max-sm:z-10 max-sm:-mx-4 max-sm:px-4"
       >
         {tabs.map((tab, i) => {
           const selected = i === activeIndex;
@@ -75,7 +75,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
                 if ((root.current?.getBoundingClientRect().top ?? 0) < 0)
                   root.current?.scrollIntoView();
               }}
-              className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${selected ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
+              className={`underlined min-h-12 shrink-0 px-4 text-sm font-semibold transition-colors ${selected ? "text-fg" : "text-muted hover:text-fg"}`}
             >
               {tab.label}
             </button>
@@ -90,7 +90,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={i !== activeIndex}
           tabIndex={0}
-          className="pt-4"
+          className="animate-rise pt-5"
         >
           {i === activeIndex && tab.content}
         </div>

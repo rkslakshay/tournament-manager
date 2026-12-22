@@ -11,7 +11,7 @@ export function CourtLines({ className = "" }: { className?: string }) {
       className={`pointer-events-none absolute inset-0 h-full w-full [mask-image:linear-gradient(to_right,transparent_25%,black_70%)] ${className}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.5"
     >
       <path d="M0 40H1200M0 560H1200M600 40V560" />
       <circle cx="600" cy="300" r="90" />

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { HorizontalLogo } from "@/components/logo";
-import { buttonClass } from "@/components/ui/button";
+import { CompactLogo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Self-hosted (SIL Open Font License), so pages never call a font service.
@@ -22,51 +23,55 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
 };
 
+const FOOTER = [
+  [
+    ["/new", "Start a tournament"],
+    ["/dashboard", "Organizer dashboard"],
+  ],
+  [
+    ["/competitions", "Formats of real competitions"],
+    ["https://github.com/rkslakshay/tournament-manager", "Source code"],
+  ],
+] as const;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    // The script sets data-theme before React takes over.
+    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 dark:focus:bg-slate-900"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
-        <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-          <nav
-            className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2"
-            aria-label="Main"
-          >
-            <Link href="/" aria-label="Podium, home">
-              <HorizontalLogo className="h-9 w-auto sm:h-11" />
-            </Link>
-            <div className="flex items-center gap-6">
-              <Link
-                href="/competitions"
-                className="hidden text-sm font-semibold underline-offset-4 hover:underline sm:inline"
-              >
-                Real competitions
-              </Link>
-              <Link href="/new" className={buttonClass()}>
-                Create tournament
-              </Link>
-            </div>
-          </nav>
-        </header>
+        <SiteHeader />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <footer className="border-t border-slate-200 dark:border-slate-800">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-600 dark:text-slate-300">
-            <p>Podium runs tournaments of any shape, for free.</p>
-            <p>
-              <a
-                href="https://github.com/rkslakshay/tournament-manager"
-                className="underline underline-offset-2 hover:text-accent-700 dark:hover:text-accent-500"
-              >
-                Source code
-              </a>
-            </p>
+        <footer className="border-t border-line bg-surface">
+          <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-8 px-4 py-10 text-sm sm:grid-cols-[1fr_auto_auto]">
+            <div className="flex items-center gap-4">
+              <CompactLogo className="size-12" />
+              <p className="max-w-xs text-soft">Podium runs tournaments of any shape, for free.</p>
+            </div>
+            {FOOTER.map((links, i) => (
+              <ul key={i} className="space-y-1">
+                {links.map(([href, label]) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      className="inline-block py-1.5 text-soft underline-offset-4 transition-colors hover:text-fg hover:underline"
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ))}
           </div>
         </footer>
       </body>

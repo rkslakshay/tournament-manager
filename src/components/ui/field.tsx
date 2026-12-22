@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** 16px text on phones: iPhones zoom the page when a smaller field is focused. */
 export const inputClass =
-  "h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 sm:text-sm placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  "h-11 w-full rounded-control border border-field bg-surface px-3 text-base text-fg transition-colors placeholder:text-muted hover:border-soft aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger sm:h-10 sm:text-sm";
 
 interface FieldProps {
   label: string;
@@ -19,18 +19,18 @@ export function Field({ label, hint, error, children }: FieldProps) {
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold">
         {label}
       </label>
       {children(id, describedBy)}
       {hint && (
-        <p id={hintId} className="text-xs text-slate-500 dark:text-slate-400">
+        <p id={hintId} className="text-xs text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+        <p id={errorId} role="alert" className="animate-rise text-sm font-medium text-danger">
           {error}
         </p>
       )}

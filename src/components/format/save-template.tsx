@@ -33,10 +33,7 @@ export function SaveTemplate({ form }: { form: WizardForm }) {
         >
           Save as my template
         </Button>
-        <p
-          role={saved ? "status" : undefined}
-          className="text-sm text-slate-600 dark:text-slate-300"
-        >
+        <p role={saved ? "status" : undefined} className="text-sm text-soft">
           {saved
             ? `Saved "${saved}". You find it under ready-made templates, on this device.`
             : "To use this format again next time."}

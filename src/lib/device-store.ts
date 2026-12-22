@@ -6,6 +6,7 @@ import { configFromForm, formFromConfig, type WizardForm } from "./wizard";
 
 const TEMPLATES = "podium:templates";
 const RECENT = "podium:recent-competitions";
+const DRAFT = "podium:draft";
 const MAX_OWN = 50;
 const MAX_RECENT = 3;
 
@@ -16,6 +17,8 @@ const ownTemplate = z.object({
   teams: z.number().int().min(2).max(128),
   config: tournamentConfigSchema,
 });
+/** An unfinished tournament: the same, but its name may be as long as a tournament's. */
+const draftItem = ownTemplate.extend({ name: z.string().trim().min(1).max(100) });
 export type OwnTemplate = z.infer<typeof ownTemplate>;
 
 /** Entries that can no longer be read are left out instead of breaking the page. */
@@ -71,6 +74,28 @@ export function removeOwnTemplate(id: string): void {
 /** The create form filled from one of the organizer's templates. */
 export function ownTemplateForm({ sport, config, teams }: OwnTemplate): WizardForm {
   return formFromConfig("", sport, config, teams);
+}
+
+/** Keep a tournament that is being set up, once it has a name and its settings make sense. */
+export function saveDraft(form: WizardForm): void {
+  const parsed = draftItem.safeParse({
+    id: "draft",
+    name: form.name,
+    sport: form.sport,
+    teams: form.teams,
+    config: configFromForm(form),
+  });
+  if (parsed.success) write(DRAFT, [parsed.data]);
+}
+
+/** The tournament that was being set up last, or null. */
+export function readDraft(): WizardForm | null {
+  const draft = read(DRAFT, draftItem)[0];
+  return draft ? formFromConfig(draft.name, draft.sport, draft.config, draft.teams) : null;
+}
+
+export function clearDraft(): void {
+  write(DRAFT, []);
 }
 
 /** Ids of the competitions used last, newest first. */

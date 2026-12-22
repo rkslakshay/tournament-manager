@@ -19,19 +19,19 @@ export function OwnTemplates() {
   if (mine.length === 0) return null;
   return (
     <section aria-labelledby="own-templates" className="mb-12">
-      <h2 id="own-templates" className="text-xl font-semibold">
+      <h2 id="own-templates" className="font-display text-xl font-bold">
         Your templates
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Saved on this device only.</p>
-      <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+      <p className="mt-1 text-sm text-soft">Saved on this device only.</p>
+      <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
         {mine.map((t) => (
           <li
             key={t.id}
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4"
           >
             <div>
               <h3 className="font-semibold">{t.name}</h3>
-              <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-sm text-soft">
                 {[t.sport, `${t.teams} teams`].filter(Boolean).join(", ")}
                 {t.config.basedOn && `. Your version of: ${t.config.basedOn.name}`}
               </p>
@@ -72,9 +72,7 @@ export function OwnTemplateWizard({ id }: { id: string }) {
     return (
       <div>
         <p className="font-semibold">This template is not on this device.</p>
-        <p className="mt-1 text-slate-600 dark:text-slate-300">
-          Templates stay in the browser they were saved in.
-        </p>
+        <p className="mt-1 text-soft">Templates stay in the browser they were saved in.</p>
         <Link href="/new?start=template" className={buttonClass("secondary", "md", "mt-4")}>
           See all templates
         </Link>

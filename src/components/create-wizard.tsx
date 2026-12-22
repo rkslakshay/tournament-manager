@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token";
+import { Icon } from "@/components/icon";
+import { CompactLogo } from "@/components/logo";
+import { TournamentPreview } from "@/components/tournament-preview";
 import { CopyButton } from "@/components/copy-button";
 import { NumberField } from "@/components/format/fields";
 import { BasedOn } from "@/components/format/based-on";
@@ -17,7 +20,7 @@ import { useCompetitions } from "@/components/use-competitions";
 import { checkDesign } from "@/engine/design";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { asDesign } from "@/lib/design-edit";
-import { rememberCompetition } from "@/lib/device-store";
+import { clearDraft, readDraft, rememberCompetition, saveDraft } from "@/lib/device-store";
 import { SPORTS } from "@/lib/sports";
 import { MAX_TEAMS, MIN_TEAMS, TIEBREAKER_LABELS } from "@/lib/tournament-config";
 import {
@@ -40,6 +43,19 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ slug: string; url: string } | null>(null);
 
+  /** Which way the steps slide. */
+  const [back, setBack] = useState(false);
+  /** A tournament somebody began on this device and did not finish. */
+  const [draft, setDraft] = useState<WizardForm | null>(null);
+  useEffect(() => setDraft(readDraft()), []);
+  const untouched = useRef(form);
+  useEffect(() => {
+    // An older draft stays until this one has a name of its own.
+    if (form === untouched.current || created || !form.name.trim()) return;
+    setDraft(null);
+    saveDraft(form);
+  }, [form, created]);
+
   const update = (fields: Partial<WizardForm>) => {
     setForm((f) => ({ ...f, ...fields }));
     setErrors({});
@@ -55,10 +71,17 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
   useEffect(() => {
     if (!competitions || !basedOn || !custom) return;
     const fitted = competitions.refitCompetition(basedOn.competition, custom, teams);
-    if (fitted) setForm((f) => ({ ...f, custom: fitted }));
+    if (fitted)
+      setForm((f) => {
+        const next = { ...f, custom: fitted };
+        // Fitting is not something the organizer did.
+        if (f === untouched.current) untouched.current = next;
+        return next;
+      });
   }, [competitions, basedOn, custom, teams]);
 
   function go(to: number) {
+    setBack(to < step);
     setStep(to);
     window.scrollTo({ top: 0 });
   }
@@ -84,6 +107,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
       );
       // So closing this page before opening the admin link does not lose the tournament.
       saveAdminToken(slug, adminToken);
+      clearDraft();
       setCreated({ slug, url: adminUrl(window.location.origin, slug, adminToken) });
     } catch (error) {
       setSubmitError(
@@ -98,14 +122,39 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
 
   return (
     <form onSubmit={next} noValidate aria-labelledby="wizard-step">
-      <ol className="mb-8 flex max-w-xl gap-2 text-sm" aria-label="Progress">
+      <ol className="mb-10 flex max-w-2xl" aria-label="Progress">
         {STEPS.map((label, i) => (
           <li
             key={label}
             aria-current={i === step ? "step" : undefined}
-            className={`flex-1 border-t-4 pt-2 ${i <= step ? "border-accent-600 font-semibold dark:border-accent-500" : "border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400"}`}
+            className="relative flex-1 last:flex-none"
           >
-            {i + 1}. {label}
+            {i < STEPS.length - 1 && (
+              <span aria-hidden className="absolute top-5 right-2 left-12 h-0.5 bg-line-strong">
+                <span
+                  className={`block h-full origin-left bg-gold transition-transform duration-500 ${i < step ? "" : "scale-x-0"}`}
+                />
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={i >= step}
+              onClick={() => go(i)}
+              className="group flex min-h-10 flex-col items-start gap-2 rounded-control text-left text-sm"
+            >
+              <span
+                className={`font-score flex size-10 items-center justify-center rounded-full border-2 text-base font-extrabold transition-colors duration-300 ${
+                  i < step
+                    ? "border-gold bg-gold text-navy group-hover:bg-gold-bright"
+                    : i === step
+                      ? "border-gold bg-surface text-fg"
+                      : "border-line-strong bg-surface text-muted"
+                }`}
+              >
+                {i < step ? <Icon name="check" className="size-5 animate-pop" /> : i + 1}
+              </span>
+              <span className={i === step ? "font-bold" : "text-muted"}>{label}</span>
+            </button>
           </li>
         ))}
       </ol>
@@ -113,58 +162,89 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
         Step {step + 1}: {STEPS[step]}
       </h2>
 
-      {form.basedOn && (
-        <div className={`mb-8 ${step === 0 ? "max-w-xl" : ""}`}>
-          <BasedOn key={step} form={form} open={step === 2} />
+      {draft && step === 0 && (
+        <div className="mb-8 flex max-w-xl animate-rise flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm shadow-card">
+          <p className="min-w-0">
+            You did not finish <strong className="break-words">{draft.name}</strong>.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearDraft();
+                setDraft(null);
+              }}
+            >
+              Discard
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setForm(draft)}>
+              Continue with it
+            </Button>
+          </div>
         </div>
       )}
-      {step === 0 && <Basics form={form} errors={errors} update={update} setForm={setForm} />}
-      {step === 1 && (
-        <>
-          <FormatEditor
-            form={form}
-            errors={errors}
-            onChange={update}
-            chosen={initial.format === "CUSTOM" && initial.custom !== null}
-          />
-          <div className="mt-6 max-w-xl">
-            <Field
-              label="When an edited result changes who played later"
-              hint="Those later matches were played by the wrong teams."
-            >
-              {(id, describedBy) => (
-                <Select
-                  id={id}
-                  aria-describedby={describedBy}
-                  value={form.editPolicy}
-                  onChange={(e) =>
-                    update({ editPolicy: e.target.value as WizardForm["editPolicy"] })
-                  }
+      <div className="-mx-4 overflow-x-clip px-4">
+        <div key={step} className={back ? "animate-back" : "animate-forward"}>
+          {form.basedOn && (
+            <div className={`mb-8 ${step === 0 ? "max-w-xl" : ""}`}>
+              <BasedOn key={step} form={form} open={step === 2} />
+            </div>
+          )}
+          {step === 0 && (
+            <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
+              <Basics form={form} errors={errors} update={update} setForm={setForm} />
+              <TournamentPreview form={form} />
+            </div>
+          )}
+          {step === 1 && (
+            <>
+              <FormatEditor
+                form={form}
+                errors={errors}
+                onChange={update}
+                chosen={initial.format === "CUSTOM" && initial.custom !== null}
+              />
+              <div className="mt-6 max-w-xl">
+                <Field
+                  label="When an edited result changes who played later"
+                  hint="Those later matches were played by the wrong teams."
                 >
-                  <option value="RESET_DOWNSTREAM">Ask me, then reset those results</option>
-                  <option value="BLOCK_EDIT">Block the edit</option>
-                </Select>
-              )}
-            </Field>
-          </div>
-        </>
-      )}
-      {step === 2 && <Review form={form} />}
+                  {(id, describedBy) => (
+                    <Select
+                      id={id}
+                      aria-describedby={describedBy}
+                      value={form.editPolicy}
+                      onChange={(e) =>
+                        update({ editPolicy: e.target.value as WizardForm["editPolicy"] })
+                      }
+                    >
+                      <option value="RESET_DOWNSTREAM">Ask me, then reset those results</option>
+                      <option value="BLOCK_EDIT">Block the edit</option>
+                    </Select>
+                  )}
+                </Field>
+              </div>
+            </>
+          )}
+          {step === 2 && <Review form={form} />}
+        </div>
+      </div>
 
       {submitError && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-4 text-sm font-medium text-danger">
           {submitError}
         </p>
       )}
       <div
-        className={`mt-8 flex gap-3 border-t border-slate-200 pt-5 dark:border-slate-800 ${step === 0 ? "max-w-xl" : ""}`}
+        className={`mt-10 flex gap-3 border-t border-line pt-6 max-sm:*:flex-1 ${step === 0 ? "max-w-xl" : ""}`}
       >
         {step < STEPS.length - 1 ? (
           <Button type="submit" size="lg">
             Next
           </Button>
         ) : (
-          <Button onClick={submit} disabled={submitting} size="lg">
+          <Button variant="gold" onClick={submit} disabled={submitting} size="lg">
             {submitting ? "Creating…" : "Create tournament"}
           </Button>
         )}
@@ -190,7 +270,7 @@ function Basics({
   setForm: (change: (form: WizardForm) => WizardForm) => void;
 }) {
   return (
-    <div className="max-w-xl space-y-5">
+    <Card className="space-y-6">
       <Field label="Tournament name" error={errors.name}>
         {(id, describedBy) => (
           <TextInput
@@ -241,7 +321,7 @@ function Basics({
         max={MAX_TEAMS}
         onChange={(teams) => update({ teams })}
       />
-    </div>
+    </Card>
   );
 }
 
@@ -270,16 +350,16 @@ function Review({ form }: { form: WizardForm }) {
   ];
   return (
     <div className="space-y-8">
-      <dl className="max-w-2xl divide-y divide-slate-200 text-sm dark:divide-slate-800">
+      <dl className="max-w-3xl divide-y divide-line overflow-hidden rounded-card border border-line bg-surface text-sm shadow-card">
         {rows.map(([term, value]) => (
-          <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 py-2.5">
-            <dt className="text-slate-500 dark:text-slate-400">{term}</dt>
-            <dd className="font-medium">{value}</dd>
+          <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 px-5 py-3">
+            <dt className="text-muted">{term}</dt>
+            <dd className="font-semibold break-words">{value}</dd>
           </div>
         ))}
       </dl>
       <section aria-labelledby="review-shape">
-        <h3 id="review-shape" className="mb-3 text-lg font-semibold">
+        <h3 id="review-shape" className="font-display mb-4 text-xl font-bold">
           How it runs with {form.teams} teams
         </h3>
         <StageFlow design={design} teams={form.teams} />
@@ -311,9 +391,12 @@ function stepProblems(
 
 function Created({ slug, url }: { slug: string; url: string }) {
   return (
-    <Card className="max-w-2xl space-y-4 sm:p-6" role="status">
-      <h2 className="text-2xl font-bold">Tournament created</h2>
-      <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+    <Card className="max-w-2xl animate-pop space-y-5 sm:p-8" role="status">
+      <div className="flex items-center gap-4">
+        <CompactLogo className="size-14" />
+        <h2 className="font-display text-2xl font-extrabold sm:text-3xl">Tournament created</h2>
+      </div>
+      <div className="rounded-card border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
         <strong>Save this link, it is the only way to manage your tournament.</strong> Anyone with
         it can edit results.
       </div>
@@ -331,11 +414,11 @@ function Created({ slug, url }: { slug: string; url: string }) {
         <Link
           // Without the code when this browser has it already: links end up in the history.
           href={managedSlugs().includes(slug) ? `/t/${slug}/admin` : url.slice(url.indexOf("/t/"))}
-          className={buttonClass()}
+          className={buttonClass("gold", "lg")}
         >
           Open admin page
         </Link>
-        <Link href={`/t/${slug}`} className={buttonClass("secondary")}>
+        <Link href={`/t/${slug}`} className={buttonClass("secondary", "lg")}>
           View public page
         </Link>
       </div>

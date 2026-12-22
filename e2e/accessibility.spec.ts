@@ -8,6 +8,8 @@ const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 async function violations(page: Page): Promise<string[]> {
   await page.addScriptTag({ path: axePath });
   return page.evaluate(async () => {
+    // A button scrolled halfway under the sticky header is measured as half a button.
+    window.scrollTo(0, 0);
     // Colours are wrong halfway through a hover or focus transition.
     await Promise.all(
       document
@@ -70,6 +72,11 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await page.goto("/");
     await check("home");
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Your first tournament starts here" }),
+    ).toBeVisible();
+    await check("dashboard: empty");
     await page.goto("/new");
     await check("create: four ways");
     await page.goto("/new?start=template");

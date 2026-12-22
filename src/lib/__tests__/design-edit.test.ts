@@ -125,8 +125,8 @@ describe("stageFlow", () => {
     const design = designFromTemplate("page-playoffs", 8);
     const facts = (extraMeetings: number) => {
       const [league, ...rest] = design.stages;
-      return stageFlow({ ...design, stages: [{ ...league!, extraMeetings }, ...rest] }, 8)
-        .nodes[0]?.facts[1];
+      return stageFlow({ ...design, stages: [{ ...league!, extraMeetings }, ...rest] }, 8).nodes[0]
+        ?.facts[1];
     };
     expect(facts(1)).toBe("1 opponent once more");
     expect(facts(3)).toBe("3 opponents once more");

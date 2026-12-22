@@ -179,3 +179,13 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 13.1 Compare free hosting on the providers' own pages; choose
 - [x] 13.2 Rehearse Vercel and Neon locally: packaged files, pooler, Node 24
 - [ ] 13.3 Deploy, after the owner's approval ([DEPLOYMENT.md](DEPLOYMENT.md))
+
+## Phase 14: Premium redesign
+
+- [x] 14.1 Audit of routes, components, theme, motion, phones and accessibility
+- [x] 14.2 Navy and gold design system; light and dark with a choice that stays
+- [x] 14.3 Shared components, header with a phone menu, landing page
+- [x] 14.4 Organizer dashboard; creation with preview and draft; admin page
+- [x] 14.5 Public pages: tables, fixtures, brackets with zoom, champion's podium
+- [x] 14.6 Motion, phones from 320 px, accessibility, tests, pictures
+- [ ] 14.7 Try it with a real screen reader and on real phones

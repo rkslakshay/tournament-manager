@@ -31,6 +31,18 @@ Loading them again resets the demos and replaces their admin links.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
 
+## Phase 14: premium redesign (2026-12-23)
+
+Pictures with the same name now show the new design. The rules are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+| Screen       | What to look at                                                     | Picture                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing page | The stadium by day and at night; enter a result and the table moves | [light](screenshots/home.png), [dark](screenshots/home-dark.png), [whole page](screenshots/home-full.png), [phone](screenshots/home-mobile.png) |
+| Dashboard    | New: progress, live matches, what waits for the organizer           | [light](screenshots/dashboard.png), [dark](screenshots/dashboard-dark.png), [phone](screenshots/dashboard-mobile.png)                           |
+| Creating     | Steps, format cards                                                 | [format](screenshots/create.png), [designer](screenshots/designer.png)                                                                          |
+| Admin        | Compact result rows with crests, one main action                    | [desktop](screenshots/admin.png), [phone](screenshots/admin-mobile.png)                                                                         |
+| Public pages | Tables, bracket with zoom and gold lines                            | [table](screenshots/standings.png), [bracket](screenshots/bracket.png), [dark](screenshots/dark-mode.png), [phone](screenshots/mobile.png)      |
+
 ## Phase 11: accuracy and first trial (2026-12-21)
 
 All pictures below were taken again on the Phase 11 code. Pictures of Phase 10 with the same name are replaced.

@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-23: Phase 14, a new look for every page
+
+- **Design system** in navy and gold: named colours, radii, shadows and movements in `globals.css`, explained in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). It starts with what the audit found.
+- **Light and dark** follow the system until somebody chooses. The choice is kept, and no page flashes in the wrong one.
+- **New:** an organizer dashboard (`/dashboard`), a menu on phones, bracket zoom, team crests, a podium for the champion, a steps bar before the start, and a draft of an unfinished tournament, kept on the device.
+- **Changed:** every page and the shared components. No route, API, database or engine change; no feature removed; no new dependency.
+- **Fixed on the way:** the admin page said "You are managing this tournament" to people without the link.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). Local branch `redesign/premium-ui`. Not pushed, not deployed.
+
 ## 2026-12-22: Phase 13, preparing a free deployment
 
 - **Plan:** Vercel Hobby and Neon Free stay the choice, after comparing eight providers on their own pages. Steps: [DEPLOYMENT.md](DEPLOYMENT.md).

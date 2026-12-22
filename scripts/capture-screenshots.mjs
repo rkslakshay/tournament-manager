@@ -91,7 +91,8 @@ async function shoot(
   await page.goto(url, { waitUntil: "networkidle" });
   if (tab) await page.getByRole("tab", { name: tab }).click();
   if (act) await act(page);
-  await page.waitForTimeout(300);
+  // Long enough for the entrance animations to end.
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
   await context.close();
   console.log(`  ${OUT}/${name}.png`);
@@ -104,8 +105,8 @@ async function shootLogo(browser, base) {
   await page.getByRole("banner").screenshot({ path: `${OUT}/logo-navbar.png` });
   await page.setContent(
     `<body style="margin:0;display:flex;width:max-content;height:max-content;font:14px sans-serif">${[
-      "#f6f7f5",
-      "#0b1526",
+      "#f5f7fa",
+      "#0b1220",
     ]
       .map(
         (color, i) =>
@@ -212,7 +213,32 @@ try {
       await page.getByRole("button", { name: "Next", exact: true }).click();
     },
   });
-  await shoot(browser, "home-full", `${base}/`);
+  const reveal = async (page) => {
+    // Sections appear as they are scrolled to, which a full-page picture never does.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  };
+  await shoot(browser, "home-full", `${base}/`, { act: reveal });
+  await shoot(browser, "home-dark", `${base}/`, { colorScheme: "dark", fullPage: false });
+  const manageAll = async (page) => {
+    for (const url of Object.values(server.adminUrls)) {
+      await page.goto(url);
+      await page.getByText("You are managing this tournament").waitFor();
+    }
+    await page.goto(`${base}/dashboard`);
+    await page.getByRole("heading", { name: "Tournaments", exact: true }).waitFor();
+    await page.waitForTimeout(900);
+  };
+  await shoot(browser, "dashboard", `${base}/dashboard`, { act: manageAll, fullPage: false });
+  await shoot(browser, "dashboard-dark", `${base}/dashboard`, {
+    act: manageAll,
+    colorScheme: "dark",
+    fullPage: false,
+  });
+  await shoot(browser, "dashboard-mobile", `${base}/dashboard`, {
+    act: manageAll,
+    device: phone,
+    fullPage: false,
+  });
 
   // The official logo, and starting from a real competition.
   await shootLogo(browser, base);

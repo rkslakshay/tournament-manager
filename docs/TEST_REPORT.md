@@ -3,6 +3,30 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 14: premium redesign (2026-12-23)
+
+Windows 11, on the code of branch `redesign/premium-ui`.
+
+| Check                      | Result                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| Lint and types             | Clean                                                                                 |
+| Unit tests with coverage   | 691 passed in 71 files; 98.53% of lines                                               |
+| Server tests on PostgreSQL | 222 passed in 31 files (`npm run test:pg`)                                            |
+| Production build           | Passed                                                                                |
+| Browser tests              | 68 passed, 2 skipped on purpose; desktop and phone                                    |
+| axe-core, WCAG 2 A and AA  | No problem on the pages of `accessibility.spec.ts`, light and dark, desktop and phone |
+| Pictures of every page     | 320, 375, 768 and 1280 px: nothing wider than the screen, no error on a page          |
+| Databases and logo files   | `dev.db`, `e2e.db` and 17 logo files have the same SHA-256 as before the work         |
+
+- The browser tests ran in six groups at the same time, each with its own new database, on one build.
+- New tests: the theme and its memory, the dashboard, continuing a draft, bracket zoom, and unit tests for the
+  dashboard, the podium, crests and drafts.
+- The accessibility check now scrolls to the top first. A button halfway under the sticky header was measured
+  as half a button.
+- At 320 and 768 px only one theme was photographed.
+
+**Not tested:** a real screen reader, real phones, Safari and Firefox.
+
 ## Phase 13: preparing a free deployment (2026-12-22)
 
 | Check                                                   | Where                               | Result                                                                                     |

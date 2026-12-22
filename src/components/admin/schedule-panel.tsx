@@ -50,8 +50,8 @@ export function SchedulePanel({
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Schedule</h2>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <h2 className="font-display text-lg font-bold">Schedule</h2>
+      <p className="mt-1 text-sm text-muted">
         Assign open matches to venues and time slots. Teams get the rest you ask for, and later
         rounds wait for the matches that feed them.
       </p>
@@ -65,7 +65,7 @@ export function SchedulePanel({
             rows={4}
             value={venues}
             onChange={(e) => setVenues(e.target.value)}
-            className={`${inputClass} h-auto py-2`}
+            className={`${inputClass} h-auto! py-2`}
           />
         </div>
         <Field label="First match starts">
@@ -106,10 +106,7 @@ export function SchedulePanel({
           </Field>
         </div>
         {error && (
-          <p
-            role="alert"
-            className="text-sm font-medium text-red-600 sm:col-span-2 lg:col-span-1 dark:text-red-400"
-          >
+          <p role="alert" className="text-sm font-medium text-danger sm:col-span-2 lg:col-span-1">
             {error}
           </p>
         )}

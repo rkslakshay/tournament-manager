@@ -71,13 +71,13 @@ export function TeamNames({
   return (
     <Card>
       <details open={open}>
-        <summary className="cursor-pointer py-2 text-lg font-semibold">
+        <summary className="font-display cursor-pointer py-1.5 text-lg font-bold">
           {started ? "Teams: names, points, withdrawals" : "Edit team names"}
         </summary>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Fix a spelling mistake at any time. Results and fixtures stay the same.
         </p>
-        <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
+        <ul className="mt-3 divide-y divide-line">
           {teams.map((team) =>
             started ? (
               <TeamRow
@@ -138,7 +138,7 @@ export function TeamNames({
                   name="void-results"
                   checked={voidResults === value}
                   onChange={() => setVoidResults(value)}
-                  className="size-4 shrink-0 accent-accent-600"
+                  className="size-4 shrink-0 accent-accent"
                 />
                 {value
                   ? "None of them count, as if it had never taken part"
@@ -175,7 +175,7 @@ export function TeamNames({
             type="checkbox"
             checked={reopen}
             onChange={(e) => setReopen(e.target.checked)}
-            className="size-4 shrink-0 accent-accent-600"
+            className="size-4 shrink-0 accent-accent"
           />
           Also play the matches it lost by walkover while it was away
         </label>
@@ -243,7 +243,7 @@ function TeamRow({
         <summary className="cursor-pointer py-2.5">
           <span className="font-medium">{team.name}</span>
           {(team.withdrawn || total !== 0) && (
-            <span className="ml-2 text-sm text-slate-500 dark:text-slate-400">
+            <span className="ml-2 text-sm text-muted">
               {[
                 team.withdrawn && (team.voided ? "withdrawn, results left out" : "withdrawn"),
                 total !== 0 && `${signed(total)} points`,

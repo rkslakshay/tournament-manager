@@ -22,12 +22,10 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
 
   if (!draft) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-4 sm:p-5">
+      <Card className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold">Format</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {formatSummary(current)}
-          </p>
+          <h2 className="font-display text-lg font-bold">Format</h2>
+          <p className="mt-1 text-sm text-soft">{formatSummary(current)}</p>
           {view.tournament.basis && (
             <div className="mt-2">
               <BasisText basis={view.tournament.basis} />
@@ -59,7 +57,7 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
   return (
     <section
       aria-label="Change format"
-      className="space-y-6 rounded-lg border border-accent-600 p-4 sm:p-6"
+      className="space-y-6 rounded-card border border-gold p-4 sm:p-6"
     >
       <BasedOn form={draft} />
       <FormatEditor
@@ -68,7 +66,7 @@ export function FormatPanel({ view, actions }: { view: PublicView; actions: Admi
         onChange={(fields) => setDraft({ ...draft, ...fields })}
       />
       <SaveTemplate form={draft} />
-      <div className="flex gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+      <div className="flex gap-3 border-t border-line pt-5">
         <Button disabled={!valid || actions.busy} onClick={save}>
           Save format
         </Button>

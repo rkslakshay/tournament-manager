@@ -25,8 +25,8 @@ export function DeviceAccess({ slug, token, actions, onForget, onReplace }: Prop
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Admin access on this device</h2>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <h2 className="font-display text-lg font-bold">Admin access on this device</h2>
+      <p className="mt-1 text-sm text-muted">
         Anyone who uses this browser can manage this tournament. On a shared computer, save the
         admin link somewhere private, then remove it here. If the link has reached the wrong person,
         replace it.

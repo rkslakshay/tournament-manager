@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type DragEvent, type FormEvent } from "react";
+import { Crest } from "@/components/crest";
+import { Icon } from "@/components/icon";
+import { useMoves } from "@/components/use-moves";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/field";
@@ -19,6 +22,7 @@ interface Props {
 export function TeamManager({ teams, actions }: Props) {
   const [text, setText] = useState("");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const list = useMoves<HTMLOListElement>(teams.map((t) => t.id).join());
   const names = parseTeams(text);
   /** Top seeds that a shuffle leaves alone. */
   const [keep, setKeep] = useState(0);
@@ -63,17 +67,17 @@ export function TeamManager({ teams, actions }: Props) {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Card>
         <form onSubmit={add} className="space-y-3">
-          <label htmlFor="team-names" className="block font-semibold">
+          <label htmlFor="team-names" className="font-display block text-lg font-bold">
             Add teams
           </label>
-          <p id="team-names-hint" className="text-sm text-slate-500 dark:text-slate-400">
+          <p id="team-names-hint" className="text-sm text-muted">
             Paste a list, one team per line. Add them strongest first: the order becomes the
             seeding.
           </p>
-          <details className="text-sm text-slate-600 dark:text-slate-300">
+          <details className="text-sm text-soft">
             <summary className="cursor-pointer py-2.5 font-medium">Add regions or ratings</summary>
             <p className="pb-1">
               Write them after the name, like this: Red Lions | North | 1500. A region can keep
@@ -86,11 +90,11 @@ export function TeamManager({ teams, actions }: Props) {
             rows={8}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className={`${inputClass} h-auto py-2`}
+            className={`${inputClass} h-auto! py-2`}
             placeholder={"Red Lions\nBlue Sharks\nGreen Eagles"}
           />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-slate-500 dark:text-slate-400">
+            <span className="text-sm text-muted">
               {names.length > 0 ? `${names.length} to add` : `${teams.length} / ${MAX_TEAMS} teams`}
             </span>
             <Button type="submit" disabled={names.length === 0 || actions.busy}>
@@ -101,8 +105,8 @@ export function TeamManager({ teams, actions }: Props) {
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Teams and seeding</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="font-display text-lg font-bold">Teams and seeding</h2>
+        <p className="mt-1 text-sm text-muted">
           Seed 1 is the strongest. Drag, or use the arrow buttons, to reorder.
         </p>
         {teams.length > 2 && (
@@ -115,7 +119,7 @@ export function TeamManager({ teams, actions }: Props) {
               <select
                 value={keep}
                 onChange={(e) => setKeep(Number(e.target.value))}
-                className="h-10 rounded-md border border-slate-300 bg-white px-1.5 text-base sm:h-8 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="h-10 rounded-control border border-field bg-surface px-1.5 text-base sm:h-8 sm:text-sm"
               >
                 <option value={0}>nobody in place</option>
                 {[1, 2, 4, 8, 16, 32]
@@ -135,31 +139,30 @@ export function TeamManager({ teams, actions }: Props) {
           </div>
         )}
         {teams.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">No teams yet.</p>
+          <p className="mt-4 rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-sm text-soft">
+            No teams yet. The first one you add is seed 1.
+          </p>
         ) : (
-          <ol
-            className="mt-3 divide-y divide-slate-200 dark:divide-slate-800"
-            aria-label="Teams by seed"
-          >
+          <ol ref={list} className="mt-3 divide-y divide-line" aria-label="Teams by seed">
             {teams.map((team, i) => (
               <li
                 key={team.id}
+                data-move={team.id}
                 draggable
                 onDragStart={() => setDragIndex(i)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => onDrop(e, i)}
-                className={`flex items-center gap-2 py-2 ${dragIndex === i ? "opacity-50" : ""}`}
+                className={`flex items-center gap-1.5 rounded-control py-1.5 transition-opacity sm:gap-2 ${dragIndex === i ? "opacity-50" : ""}`}
               >
-                <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
+                <span aria-hidden className="cursor-grab select-none px-1 text-muted">
                   ⋮⋮
                 </span>
-                <span className="w-8 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
-                  {team.seed}
-                </span>
+                <span className="font-score w-6 text-right text-sm text-muted">{team.seed}</span>
+                <Crest name={team.name} className="mx-1 text-xs" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{team.name}</span>
+                  <span className="block truncate font-semibold">{team.name}</span>
                   {(team.region || team.rating !== null) && (
-                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                    <span className="block truncate text-xs text-muted">
                       {[team.region, team.rating].filter((x) => x !== null).join(", ")}
                     </span>
                   )}
@@ -167,24 +170,27 @@ export function TeamManager({ teams, actions }: Props) {
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="min-w-10 px-0! sm:min-w-8"
                   aria-label={`Move ${team.name} up`}
                   disabled={i === 0 || actions.busy}
                   onClick={() => reorder(i, i - 1)}
                 >
-                  ↑
+                  <Icon name="up" className="size-4" />
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="min-w-10 px-0! sm:min-w-8"
                   aria-label={`Move ${team.name} down`}
                   disabled={i === teams.length - 1 || actions.busy}
                   onClick={() => reorder(i, i + 1)}
                 >
-                  ↓
+                  <Icon name="down" className="size-4" />
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="min-w-10 px-0! sm:min-w-8"
                   aria-label={`Remove ${team.name}`}
                   disabled={actions.busy}
                   onClick={() =>
@@ -194,7 +200,7 @@ export function TeamManager({ teams, actions }: Props) {
                     )
                   }
                 >
-                  ✕
+                  <Icon name="close" className="size-4" />
                 </Button>
               </li>
             ))}

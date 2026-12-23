@@ -9,7 +9,7 @@ import { CompactLogo } from "@/components/logo";
 import { Progress } from "@/components/progress";
 import { MatchCard } from "@/components/public/match-card";
 import { StatusBadge } from "@/components/status-badge";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { useManagedViews } from "@/components/use-managed-views";
 import { overviewOf, type Overview } from "@/lib/dashboard";
@@ -23,7 +23,7 @@ const FILTERS = [
   { id: "finished", label: "Finished" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
-const LATEST = 4;
+const LATEST = 3;
 
 const adminHref = (o: Overview) => `/t/${o.view.tournament.slug}/admin`;
 
@@ -54,7 +54,7 @@ export function Dashboard() {
           </Link>
         </div>
       </div>
-      {managed && managed.failed > 0 && (
+      {managed && managed.failed > 0 && managed.views.length > 0 && (
         <p
           role="alert"
           className="mt-6 rounded-card border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-ink"
@@ -63,7 +63,15 @@ export function Dashboard() {
           loaded. Check your connection and reload the page.
         </p>
       )}
-      {all === null ? <Skeletons /> : all.length === 0 ? <Empty /> : <Overviews all={all} />}
+      {all === null ? (
+        <Skeletons />
+      ) : all.length > 0 ? (
+        <Overviews all={all} />
+      ) : managed?.failed ? (
+        <Failed />
+      ) : (
+        <Empty />
+      )}
     </div>
   );
 }
@@ -105,6 +113,17 @@ function Overviews({ all }: { all: Overview[] }) {
           </div>
         ))}
       </dl>
+
+      {live.length > 0 && (
+        <div className="mt-10">
+          <MatchShelf
+            id="live"
+            title="Live now"
+            items={live}
+            className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 max-sm:*:w-64 max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 sm:pb-0 lg:grid-cols-3"
+          />
+        </div>
+      )}
 
       <div className="mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="all">
@@ -161,8 +180,9 @@ function Overviews({ all }: { all: Overview[] }) {
               </ul>
             </section>
           )}
-          {live.length > 0 && <MatchShelf id="live" title="Live now" items={live} />}
-          {latest.length > 0 && <MatchShelf id="latest" title="Latest results" items={latest} />}
+          {latest.length > 0 && (
+            <MatchShelf id="latest" title="Latest results" items={latest} className="space-y-4" />
+          )}
         </div>
       </div>
     </>
@@ -237,17 +257,19 @@ function MatchShelf({
   id,
   title,
   items,
+  className,
 }: {
   id: string;
   title: string;
   items: Array<{ o: Overview; match: PublicMatch }>;
+  className: string;
 }) {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="font-display mb-4 text-xl font-bold">
         {title}
       </h2>
-      <ul className="space-y-4">
+      <ul className={className}>
         {items.map(({ o, match }) => (
           <li key={match.id}>
             <p className="mb-1.5 truncate text-sm font-semibold text-soft">
@@ -257,6 +279,29 @@ function MatchShelf({
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Not one could be loaded. They are not gone, so this must not look like an empty dashboard. */
+function Failed() {
+  return (
+    <section
+      role="alert"
+      className="mt-8 rounded-panel border border-line bg-surface px-6 py-14 text-center shadow-card"
+    >
+      <span className="inline-block rounded-full bg-warn-soft p-4 text-warn-ink">
+        <Icon name="alert" />
+      </span>
+      <h2 className="font-display mt-5 text-2xl font-extrabold">
+        Your tournaments could not be loaded
+      </h2>
+      <p className="mx-auto mt-3 max-w-lg text-soft">
+        Your admin links are still saved on this device. Check your connection, then try again.
+      </p>
+      <Button size="lg" className="mt-7" onClick={() => window.location.reload()}>
+        Try again
+      </Button>
     </section>
   );
 }

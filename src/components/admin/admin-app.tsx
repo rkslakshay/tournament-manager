@@ -8,7 +8,9 @@ import { SetupSteps } from "./setup-steps";
 import { CompactLogo, Loading } from "@/components/logo";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
+import { useSlide } from "@/components/use-slide";
 import { useLiveView } from "@/components/use-live-view";
+import { play, T } from "@/lib/motion";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 import { DeviceAccess } from "./device-access";
@@ -48,6 +50,17 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const { view, setView } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: Tone } | null>(null);
+  const toast = useRef<HTMLDivElement>(null);
+  /** The message leaves the way it came, unless a newer one has taken its place. */
+  const dismiss = useCallback(async () => {
+    const leaving = toast.current;
+    if (leaving)
+      await play(leaving, [{}, { opacity: 0, transform: "translateY(16px) scale(0.96)" }], {
+        duration: T.base,
+        fill: "forwards",
+      })?.finished.catch(() => undefined);
+    if (toast.current === leaving) setMessage(null);
+  }, []);
 
   const notify = useCallback(
     (text: string, tone: Tone = "success") => setMessage({ text, tone }),
@@ -56,9 +69,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
 
   useEffect(() => {
     if (message?.tone !== "success") return;
-    const timer = setTimeout(() => setMessage(null), 5_000);
+    const timer = setTimeout(() => void dismiss(), 5_000);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [message, dismiss]);
 
   const api = useCallback(
     async <T,>(path: string, options: ApiOptions = {}) => {
@@ -194,7 +207,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   ).filter((s) => s !== false);
   const [main, ...rest] = sections;
   const current = sections.some((s) => s.id === section) ? section : main?.id;
-  const only = (id: string) => (id === current ? "" : "max-lg:hidden");
+  // Shown again, a section comes in again: hiding it has ended its animation.
+  const only = (id: string) => (id === current ? "max-lg:animate-rise" : "max-lg:hidden");
+  const bar = useSlide<HTMLElement>(current ?? "");
 
   function show(id: string) {
     setSection(id);
@@ -231,12 +246,16 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           {message && (
             <div
               key={message.text}
-              className={`pointer-events-auto flex animate-pop items-start gap-3 rounded-card border bg-surface py-3 pr-2 pl-4 text-sm text-fg shadow-lift ${message.tone === "error" ? "border-danger-line" : "border-gold"}`}
+              ref={toast}
+              className={`pointer-events-auto flex animate-toast items-start gap-3 rounded-card border bg-surface py-3 pr-2 pl-4 text-sm text-fg shadow-lift ${message.tone === "error" ? "border-danger-line" : "border-gold"}`}
             >
               <span
                 className={`mt-0.5 rounded-full p-1 ${message.tone === "error" ? "bg-danger-solid text-white" : "bg-gold text-navy"}`}
               >
-                <Icon name={message.tone === "error" ? "alert" : "check"} className="size-3.5" />
+                <Icon
+                  name={message.tone === "error" ? "alert" : "check"}
+                  className="size-3.5 animate-turn"
+                />
               </span>
               <p
                 role={message.tone === "error" ? "alert" : "status"}
@@ -247,7 +266,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               <button
                 type="button"
                 aria-label="Dismiss message"
-                onClick={() => setMessage(null)}
+                onClick={() => void dismiss()}
                 className="-my-1.5 flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-sunken hover:text-fg"
               >
                 <Icon name="close" className="size-4" />
@@ -259,6 +278,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         {main && (
           // Small screens show one section at a time instead of one long page.
           <nav
+            ref={bar}
             aria-label="Sections"
             className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas/95 px-4 backdrop-blur lg:hidden"
           >

@@ -100,7 +100,10 @@ export function ResultRow({
 
   if (homeTeamId === null || awayTeamId === null || isAutoDecided(match)) {
     return (
-      <li className="flex items-center justify-between gap-3 py-2.5 text-sm text-muted">
+      <li
+        data-move={match.id}
+        className="flex items-center justify-between gap-3 py-2.5 text-sm text-muted"
+      >
         <span className="truncate">
           {homeName} vs {awayName}
         </span>
@@ -182,6 +185,7 @@ export function ResultRow({
       type="submit"
       variant={done ? "secondary" : "primary"}
       disabled={saving}
+      busy={saving}
       className={inline ? "max-sm:col-span-2 sm:order-2" : "max-sm:w-full"}
     >
       {saving ? "Saving…" : done ? "Update" : "Save"}
@@ -189,6 +193,7 @@ export function ResultRow({
   );
   return (
     <li
+      data-move={match.id}
       className={`rounded-control border px-3 py-2.5 transition-colors sm:px-4 ${match.status === "LIVE" ? "border-live/50 bg-live-soft/50" : "border-line focus-within:border-gold hover:border-line-strong"}`}
     >
       <form

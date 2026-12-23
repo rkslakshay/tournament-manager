@@ -19,12 +19,12 @@ export function SetupSteps({ teams }: { teams: number }) {
         <li
           key={i}
           aria-current={i === now ? "step" : undefined}
-          className={`flex items-center gap-3 border-line px-5 py-4 not-last:border-r ${i === now ? "bg-gold-soft font-bold" : done ? "" : "text-muted"}`}
+          className={`flex items-center gap-3 border-line px-5 py-4 transition-colors duration-500 not-last:border-r ${i === now ? "bg-gold-soft font-bold" : done ? "" : "text-muted"}`}
         >
           <span
             className={`font-score flex size-7 shrink-0 items-center justify-center rounded-full font-extrabold ${done || i === now ? "bg-gold text-navy" : "bg-sunken text-muted"}`}
           >
-            {done ? <Icon name="check" className="size-4" /> : i + 1}
+            {done ? <Icon name="check" className="size-4 animate-pop" /> : i + 1}
           </span>
           {text}
         </li>

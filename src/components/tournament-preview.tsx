@@ -1,4 +1,5 @@
 import { FormatMark } from "@/components/format/format-mark";
+import { CountUp } from "@/components/motion";
 import { asDesign } from "@/lib/design-edit";
 import { stageFlow } from "@/lib/stage-flow";
 import { FORMAT_LABELS, MAX_TEAMS, MIN_TEAMS } from "@/lib/tournament-config";
@@ -17,7 +18,7 @@ export function TournamentPreview({ form }: { form: WizardForm }) {
       ]
     : [];
   return (
-    <aside aria-label="Preview" className="max-lg:hidden">
+    <aside aria-label="Preview" className="animate-rise max-lg:hidden">
       <div className="night floodlit overflow-hidden rounded-panel text-fg shadow-lift">
         <div className="p-7">
           <FormatMark format={format} className="h-14! w-17! text-gold" />
@@ -34,8 +35,8 @@ export function TournamentPreview({ form }: { form: WizardForm }) {
           {facts.map(([term, value]) => (
             <div key={term} className="flex flex-1 flex-col-reverse justify-end px-5 py-3.5">
               <dt className="text-xs text-muted">{term}</dt>
-              <dd key={value} className="font-score animate-pop text-2xl font-extrabold">
-                {value}
+              <dd className="font-score text-2xl font-extrabold">
+                <CountUp value={value} />
               </dd>
             </div>
           ))}

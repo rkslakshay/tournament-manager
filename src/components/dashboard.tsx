@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { FormatMark } from "@/components/format/format-mark";
 import { Icon, type IconName } from "@/components/icon";
+import { CountUp } from "@/components/motion";
 import { KickOffTime } from "@/components/kick-off-time";
 import { CompactLogo } from "@/components/logo";
 import { Progress } from "@/components/progress";
@@ -90,10 +91,16 @@ function Overviews({ all }: { all: Overview[] }) {
       <dl className="mt-8 grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface shadow-card lg:grid-cols-4">
         {(
           [
-            ["Running", count("running"), "whistle"],
-            ["Upcoming", count("upcoming"), "clock"],
-            ["Teams", sum((o) => o.view.teams.length), "list"],
-            ["Matches played", `${sum((o) => o.done)} of ${sum((o) => o.total)}`, "trophy"],
+            ["Running", <CountUp key="r" value={count("running")} />, "whistle"],
+            ["Upcoming", <CountUp key="u" value={count("upcoming")} />, "clock"],
+            ["Teams", <CountUp key="t" value={sum((o) => o.view.teams.length)} />, "list"],
+            [
+              "Matches played",
+              <Fragment key="m">
+                <CountUp value={sum((o) => o.done)} /> of {sum((o) => o.total)}
+              </Fragment>,
+              "trophy",
+            ],
           ] as Array<[string, ReactNode, IconName]>
         ).map(([term, value, icon], i) => (
           <div
@@ -120,7 +127,7 @@ function Overviews({ all }: { all: Overview[] }) {
             id="live"
             title="Live now"
             items={live}
-            className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 max-sm:*:w-64 max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 sm:pb-0 lg:grid-cols-3"
+            className="stagger -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 max-sm:*:w-64 max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 sm:pb-0 lg:grid-cols-3"
           />
         </div>
       )}
@@ -139,7 +146,7 @@ function Overviews({ all }: { all: Overview[] }) {
             />
           </div>
           {shown.length === 0 && (
-            <p className="rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-soft">
+            <p className="animate-rise rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-soft">
               No tournaments here right now.
             </p>
           )}
@@ -162,7 +169,7 @@ function Overviews({ all }: { all: Overview[] }) {
               <h2 id="tasks" className="font-display mb-4 text-xl font-bold">
                 Waiting for you
               </h2>
-              <ul className="space-y-2">
+              <ul className="stagger space-y-2">
                 {tasks.map((o) => (
                   <li key={o.view.tournament.slug}>
                     <Link
@@ -181,7 +188,12 @@ function Overviews({ all }: { all: Overview[] }) {
             </section>
           )}
           {latest.length > 0 && (
-            <MatchShelf id="latest" title="Latest results" items={latest} className="space-y-4" />
+            <MatchShelf
+              id="latest"
+              title="Latest results"
+              items={latest}
+              className="stagger space-y-4"
+            />
           )}
         </div>
       </div>

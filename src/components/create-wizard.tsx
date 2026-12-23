@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token";
 import { Icon } from "@/components/icon";
-import { CompactLogo } from "@/components/logo";
 import { TournamentPreview } from "@/components/tournament-preview";
 import { CopyButton } from "@/components/copy-button";
 import { NumberField } from "@/components/format/fields";
@@ -132,7 +131,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
             {i < STEPS.length - 1 && (
               <span aria-hidden className="absolute top-5 right-2 left-12 h-0.5 bg-line-strong">
                 <span
-                  className={`block h-full origin-left bg-gold transition-transform duration-500 ${i < step ? "" : "scale-x-0"}`}
+                  className={`block h-full origin-left bg-gold transition-transform duration-700 ease-in-out ${i < step ? "" : "scale-x-0"}`}
                 />
               </span>
             )}
@@ -143,11 +142,11 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
               className="group flex min-h-10 flex-col items-start gap-2 rounded-control text-left text-sm"
             >
               <span
-                className={`font-score flex size-10 items-center justify-center rounded-full border-2 text-base font-extrabold transition-colors duration-300 ${
+                className={`font-score flex size-10 items-center justify-center rounded-full border-2 text-base font-extrabold transition duration-500 ${
                   i < step
                     ? "border-gold bg-gold text-navy group-hover:bg-gold-bright"
                     : i === step
-                      ? "border-gold bg-surface text-fg"
+                      ? "scale-110 border-gold bg-surface text-fg ring-4 ring-gold/25"
                       : "border-line-strong bg-surface text-muted"
                 }`}
               >
@@ -232,7 +231,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
       </div>
 
       {submitError && (
-        <p role="alert" className="mt-4 text-sm font-medium text-danger">
+        <p role="alert" className="mt-4 animate-nudge text-sm font-medium text-danger">
           {submitError}
         </p>
       )}
@@ -244,7 +243,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
             Next
           </Button>
         ) : (
-          <Button variant="gold" onClick={submit} disabled={submitting} size="lg">
+          <Button variant="gold" onClick={submit} disabled={submitting} busy={submitting} size="lg">
             {submitting ? "Creating…" : "Create tournament"}
           </Button>
         )}
@@ -355,7 +354,7 @@ function Review({ form }: { form: WizardForm }) {
   ];
   return (
     <div className="space-y-8">
-      <dl className="max-w-3xl divide-y divide-line overflow-hidden rounded-card border border-line bg-surface text-sm shadow-card">
+      <dl className="stagger max-w-3xl divide-y divide-line overflow-hidden rounded-card border border-line bg-surface text-sm shadow-card">
         {rows.map(([term, value]) => (
           <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 px-5 py-3">
             <dt className="text-muted">{term}</dt>
@@ -398,7 +397,26 @@ function Created({ slug, url }: { slug: string; url: string }) {
   return (
     <Card className="max-w-2xl animate-pop space-y-5 sm:p-8" role="status">
       <div className="flex items-center gap-4">
-        <CompactLogo className="size-14" />
+        {/* A ring that closes, then the tick. */}
+        <svg aria-hidden viewBox="0 0 56 56" className="size-14 shrink-0 fill-none stroke-gold">
+          <circle
+            cx={28}
+            cy={28}
+            r={25}
+            pathLength={1}
+            strokeWidth={4}
+            className="origin-center -rotate-90 animate-draw"
+          />
+          <path
+            d="M17 29l8 8 15-17"
+            pathLength={1}
+            strokeWidth={5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="animate-draw"
+            style={{ "--i": 9 } as CSSProperties}
+          />
+        </svg>
         <h2 className="font-display text-2xl font-extrabold sm:text-3xl">Tournament created</h2>
       </div>
       <div className="rounded-card border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">

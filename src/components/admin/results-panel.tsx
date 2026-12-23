@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/ui/chips";
+import { useMoves } from "@/components/use-moves";
 import { Progress } from "@/components/progress";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
@@ -247,7 +248,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                       {round.matches.length} {round.matches.length === 1 ? "match" : "matches"}
                     </span>
                   </summary>
-                  <ul className="space-y-2">
+                  <MatchRows key={`${filter} ${teamId}`} ids={round.matches.map((m) => m.id)}>
                     {round.matches.map((match) => (
                       <ResultRow
                         key={`${match.id}-${match.version}-${match.status}`}
@@ -262,7 +263,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                         onClear={() => setClearing(match)}
                       />
                     ))}
-                  </ul>
+                  </MatchRows>
                 </details>
               </section>
             ))}
@@ -342,5 +343,15 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
         )}
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** When a match that was entered leaves the list, the others close the gap. */
+function MatchRows({ ids, children }: { ids: string[]; children: ReactNode }) {
+  const list = useMoves<HTMLUListElement>(ids.join());
+  return (
+    <ul ref={list} className="animate-rise space-y-2">
+      {children}
+    </ul>
   );
 }

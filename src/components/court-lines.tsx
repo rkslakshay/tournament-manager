@@ -8,7 +8,7 @@ export function CourtLines({ className = "" }: { className?: string }) {
       aria-hidden
       viewBox="0 0 1200 600"
       preserveAspectRatio="xMaxYMid slice"
-      className={`pointer-events-none absolute inset-0 h-full w-full max-sm:opacity-50 [&_*]:[vector-effect:non-scaling-stroke] [mask-image:linear-gradient(to_right,transparent_25%,black_70%)] ${className}`}
+      className={`court pointer-events-none absolute inset-0 h-full w-full max-sm:opacity-50 [&_*]:[vector-effect:non-scaling-stroke] [mask-image:linear-gradient(to_right,transparent_25%,black_70%)] ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"

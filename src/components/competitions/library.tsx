@@ -146,7 +146,7 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
             <section
               key={sport}
               aria-label={sport}
-              className="mt-8 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-x-4"
+              className="reveal mt-8 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-x-4"
             >
               <h3 className="font-display py-3 text-lg font-bold">{sport}</h3>
               <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -191,7 +191,7 @@ function Shelf({
   return (
     <section aria-label={title}>
       <h2 className="font-display text-xl font-bold">{title}</h2>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="stagger mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {competitions.map((c) => (
           <li key={c.id}>
             <Link

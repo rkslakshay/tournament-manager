@@ -78,7 +78,7 @@ export function MatchDayDemo() {
           </>
         ) : (
           <>
-            <p className="font-semibold">The last round turned the table around.</p>
+            <p className="animate-pop font-semibold">The last round turned the table around.</p>
             <Button variant="secondary" onClick={() => setCount(PLAYED)}>
               Play it again
             </Button>

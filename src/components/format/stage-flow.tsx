@@ -59,7 +59,7 @@ export function StageFlow({ design, teams, selected = null, wrong, onSelect }: P
           })}
         </svg>
         {flow.nodes.map((node) => {
-          const box = `absolute block overflow-hidden rounded-card border bg-surface text-left text-fg shadow-card transition-[border-color,box-shadow] ${
+          const box = `absolute block animate-pop overflow-hidden rounded-card border bg-surface text-left text-fg shadow-card transition-[border-color,box-shadow,left,top,height] duration-500 ${
             selected === node.id
               ? "border-gold ring-2 ring-gold"
               : wrong?.has(node.id)
@@ -71,7 +71,8 @@ export function StageFlow({ design, teams, selected = null, wrong, onSelect }: P
             top: node.y + 1,
             width: FLOW.node,
             height: node.height,
-          };
+            "--i": Math.round((node.x / (FLOW.node + FLOW.gap)) * 5),
+          } as CSSProperties;
           const content = (
             <>
               <span className="block px-3 pt-2.5" style={{ height: FLOW.head }}>

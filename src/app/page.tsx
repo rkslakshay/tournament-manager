@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { CourtLines } from "@/components/court-lines";
 import { FormatMark } from "@/components/format/format-mark";
 import { PrimaryLogo } from "@/components/logo";
@@ -48,6 +48,8 @@ function pointsText({ points, allowDraws }: SportProfile): string {
   return `win ${points.win}${draw}, loss ${points.loss}${narrow}`;
 }
 
+const HEADLINE = "From first whistle to the podium.".split(" ");
+
 const h2 = "font-display text-3xl font-extrabold sm:text-4xl";
 
 export default function HomePage() {
@@ -62,19 +64,26 @@ export default function HomePage() {
         />
         <div className="relative mx-auto grid max-w-6xl items-end gap-x-8 px-4 pt-12 sm:pt-16 lg:min-h-[41rem] lg:grid-cols-[1.15fr_1fr] lg:pt-20">
           <div className="lg:self-center lg:pb-24">
-            <h1 className="animate-rise text-[2.6rem] leading-[1.02] font-black sm:text-6xl xl:text-7xl">
-              From first whistle to the podium.
+            <h1 className="text-[2.6rem] leading-[1.02] font-black sm:text-6xl xl:text-7xl">
+              {HEADLINE.map((word, i) => (
+                <Fragment key={word}>
+                  {i > 0 && " "}
+                  <span className="word" style={{ "--i": i * 1.4 } as CSSProperties}>
+                    <span>{word}</span>
+                  </span>
+                </Fragment>
+              ))}
             </h1>
             <p
               className="mt-6 max-w-lg animate-rise text-lg font-medium text-soft"
-              style={{ "--i": 2 } as CSSProperties}
+              style={{ "--i": 7 } as CSSProperties}
             >
               Podium draws the fixtures, keeps the tables and brackets right, and gives everyone one
               page to follow live. Any sport, any format, up to {MAX_TEAMS} teams.
             </p>
             <div
               className="mt-8 flex animate-rise flex-wrap gap-3"
-              style={{ "--i": 4 } as CSSProperties}
+              style={{ "--i": 9 } as CSSProperties}
             >
               <Link href="/new" className={buttonClass("gold", "lg")}>
                 Create a tournament
@@ -88,14 +97,14 @@ export default function HomePage() {
             </div>
             <p
               className="mt-4 animate-rise text-sm font-medium text-soft"
-              style={{ "--i": 6 } as CSSProperties}
+              style={{ "--i": 11 } as CSSProperties}
             >
               Free, and nobody needs an account.
             </p>
           </div>
           <div
-            className="relative animate-rise justify-self-center pt-10 pb-6 lg:pb-10"
-            style={{ "--i": 5 } as CSSProperties}
+            className="relative animate-trophy justify-self-center pt-10 pb-6 lg:pb-10"
+            style={{ "--i": 6 } as CSSProperties}
           >
             {/* The shadow it throws on the grass. */}
             <div
@@ -114,7 +123,7 @@ export default function HomePage() {
           aria-labelledby="how"
           className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2"
         >
-          <div>
+          <div className="reveal">
             <h2 id="how" className={h2}>
               From a list of names to a champion
             </h2>
@@ -141,27 +150,31 @@ export default function HomePage() {
               ))}
             </ol>
           </div>
-          <MatchDayDemo />
+          <div className="reveal">
+            <MatchDayDemo />
+          </div>
         </section>
       </div>
 
       <section aria-labelledby="shapes" className="night floodlit relative overflow-hidden text-fg">
         <CourtLines className="text-line" />
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:py-24">
-          <h2 id="shapes" className={h2}>
-            Any shape you can think of
-          </h2>
-          <p className="mt-4 mb-10 max-w-2xl text-soft">
-            Every box is a stage, and the gold lines show who goes through. Pick a shape, move the
-            slider, and Podium works out the rest.
-          </p>
+          <div className="reveal">
+            <h2 id="shapes" className={h2}>
+              Any shape you can think of
+            </h2>
+            <p className="mt-4 mb-10 max-w-2xl text-soft">
+              Every box is a stage, and the gold lines show who goes through. Pick a shape, move the
+              slider, and Podium works out the rest.
+            </p>
+          </div>
           <ShapeExplorer />
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl space-y-24 px-4 py-16 sm:space-y-32 sm:py-24">
         <section aria-labelledby="formats">
-          <h2 id="formats" className={h2}>
+          <h2 id="formats" className={`reveal ${h2}`}>
             Six ways to find a winner
           </h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -188,7 +201,7 @@ export default function HomePage() {
           aria-labelledby="real"
           className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[2fr_3fr]"
         >
-          <div>
+          <div className="reveal">
             <h2 id="real" className={h2}>
               Run it like the real thing
             </h2>
@@ -202,7 +215,7 @@ export default function HomePage() {
           </div>
           <ul className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
             {REAL.map((c) => (
-              <li key={c.id} className="border-b border-line last:border-0">
+              <li key={c.id} className="reveal border-b border-line last:border-0">
                 <Link
                   href={`/competitions/${c.id}`}
                   className="group relative block py-4 pr-5 pl-6 transition-colors hover:bg-sunken/60"
@@ -220,7 +233,7 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="sports" className="grid gap-x-16 gap-y-10 lg:grid-cols-[2fr_3fr]">
-          <div>
+          <div className="reveal">
             <h2 id="sports" className={h2}>
               It knows how your sport keeps score
             </h2>
@@ -231,7 +244,7 @@ export default function HomePage() {
             </p>
           </div>
           <div
-            className="overflow-x-auto rounded-card border border-line bg-surface shadow-card"
+            className="reveal overflow-x-auto rounded-card border border-line bg-surface shadow-card"
             tabIndex={0}
             role="group"
             aria-label="Rules by sport"
@@ -269,13 +282,15 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="demos">
-          <h2 id="demos" className={h2}>
-            Demo tournaments
-          </h2>
-          <p className="mt-4 max-w-2xl text-soft">
-            This is what players and spectators get: one link, no app and no sign-in. Scores appear
-            on their screens within moments of being entered.
-          </p>
+          <div className="reveal">
+            <h2 id="demos" className={h2}>
+              Demo tournaments
+            </h2>
+            <p className="mt-4 max-w-2xl text-soft">
+              This is what players and spectators get: one link, no app and no sign-in. Scores
+              appear on their screens within moments of being entered.
+            </p>
+          </div>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DEMO_TOURNAMENTS.map((demo) => (
               <li key={demo.slug} className="reveal">
@@ -304,15 +319,17 @@ export default function HomePage() {
       <section className="night floodlit relative overflow-hidden text-fg">
         <CourtLines className="text-line" />
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
-          <h2 className="font-display text-4xl font-black sm:text-5xl">
-            Who are you playing on Saturday?
-          </h2>
-          <p className="mt-5 max-w-xl text-lg text-soft">
-            You get a private link to manage your tournament and a public one to share.
-          </p>
-          <Link href="/new" className={buttonClass("gold", "lg", "mt-9")}>
-            Start your tournament
-          </Link>
+          <div className="reveal">
+            <h2 className="font-display text-4xl font-black sm:text-5xl">
+              Who are you playing on Saturday?
+            </h2>
+            <p className="mt-5 max-w-xl text-lg text-soft">
+              You get a private link to manage your tournament and a public one to share.
+            </p>
+            <Link href="/new" className={buttonClass("gold", "lg", "mt-9")}>
+              Start your tournament
+            </Link>
+          </div>
         </div>
       </section>
     </>

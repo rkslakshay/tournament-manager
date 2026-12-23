@@ -1,3 +1,16 @@
+import type { CSSProperties } from "react";
+
+/** Where cameras go off in the stands. */
+const FLASHES = [
+  [905, 380],
+  [1322, 330],
+  [640, 470],
+  [1108, 440],
+  [388, 362],
+  [1238, 452],
+  [796, 360],
+] as const;
+
 /**
  * The ground the home page opens on: stands, floodlights and a pitch. Drawn, so it is sharp at any
  * size and weighs next to nothing. By day in light mode, by night in dark mode.
@@ -45,7 +58,7 @@ export function Stadium({ className = "" }: { className?: string }) {
 
       {/* Masts stand behind the roof. */}
       {[212, 1228].map((x) => (
-        <g key={x}>
+        <g key={x} className="far" style={{ "--by": "110px" } as CSSProperties}>
           <path d={`M${x} 118V330`} stroke="var(--steel)" strokeWidth="7" />
           <rect x={x - 52} y="66" width="104" height="60" rx="5" fill="var(--steel)" />
           {[0, 1, 2].flatMap((row) =>
@@ -63,13 +76,24 @@ export function Stadium({ className = "" }: { className?: string }) {
       ))}
 
       {/* Upper tier, lower tier, and the roof over both. */}
-      <path d="M0 246Q720 356 1440 246V372Q720 462 0 372Z" fill="var(--stand)" />
-      <path d="M0 246Q720 356 1440 246V372Q720 462 0 372Z" fill="url(#st-crowd)" />
-      <path d="M0 388Q720 478 1440 388V520Q720 500 0 520Z" fill="var(--stand-low)" />
-      <path d="M0 388Q720 478 1440 388V520Q720 500 0 520Z" fill="url(#st-crowd)" />
-      <path d="M0 372Q720 462 1440 372V389Q720 479 0 389Z" fill="var(--rail)" />
-      <path d="M0 206Q720 332 1440 206V246Q720 356 0 246Z" fill="var(--roof)" />
-      <path d="M0 246Q720 356 1440 246" fill="none" stroke="#d4af62" strokeWidth="2.5" />
+      <g className="far" style={{ "--by": "60px" } as CSSProperties}>
+        <path d="M0 246Q720 356 1440 246V372Q720 462 0 372Z" fill="var(--stand)" />
+        <path d="M0 246Q720 356 1440 246V372Q720 462 0 372Z" fill="url(#st-crowd)" />
+        <path d="M0 388Q720 478 1440 388V520Q720 500 0 520Z" fill="var(--stand-low)" />
+        <path d="M0 388Q720 478 1440 388V520Q720 500 0 520Z" fill="url(#st-crowd)" />
+        <path d="M0 372Q720 462 1440 372V389Q720 479 0 389Z" fill="var(--rail)" />
+        <path d="M0 206Q720 332 1440 206V246Q720 356 0 246Z" fill="var(--roof)" />
+        <path d="M0 246Q720 356 1440 246" fill="none" stroke="#d4af62" strokeWidth="2.5" />
+        {FLASHES.map(([x, y], i) => (
+          <path
+            key={x}
+            d={`M${x} ${y - 13}l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z`}
+            fill="#fff"
+            className="stadium-flash"
+            style={{ "--i": i } as CSSProperties}
+          />
+        ))}
+      </g>
 
       <g clipPath="url(#st-pitch)">
         <rect y="460" width="1440" height="260" fill="var(--pitch)" />
@@ -82,9 +106,17 @@ export function Stadium({ className = "" }: { className?: string }) {
           />
         ))}
         <g fill="none" stroke="var(--chalk)" strokeWidth="3.5">
-          <path d="M-20 536Q720 494 1460 536" />
-          <path d="M720 515V720" />
-          <ellipse cx="720" cy="640" rx="250" ry="62" />
+          <path pathLength={1} className="animate-draw" d="M-20 536Q720 494 1460 536" />
+          <path pathLength={1} className="animate-draw" d="M720 515V720" />
+          <ellipse
+            pathLength={1}
+            className="animate-draw"
+            style={{ "--i": 8 } as CSSProperties}
+            cx="720"
+            cy="640"
+            rx="250"
+            ry="62"
+          />
           <path d="M1130 526L1290 720M1318 531L1500 640" />
           <path d="M310 526L150 720M122 531L-60 640" />
         </g>
@@ -92,7 +124,7 @@ export function Stadium({ className = "" }: { className?: string }) {
 
       <g className="stadium-lights">
         {[212, 1228].map((x) => (
-          <g key={x}>
+          <g key={x} style={{ transformOrigin: `${x}px 96px` }}>
             <path
               d={
                 x < 720 ? "M160 96L264 96L1080 720L300 720Z" : "M1176 96L1280 96L1140 720L360 720Z"

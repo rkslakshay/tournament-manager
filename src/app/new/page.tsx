@@ -144,7 +144,7 @@ function Templates() {
         <p className="mt-1 text-sm text-soft">
           They work for any sport and fit themselves to your number of teams.
         </p>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DESIGN_TEMPLATES.map((t) => (
             <li key={t.id}>
               <Link

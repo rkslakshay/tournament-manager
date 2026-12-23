@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   /** The one thing to do next on a page. Never more than one in view. */
-  gold: "bg-gold text-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_8px_18px_-10px_rgb(212_175_98/0.9)] hover:bg-gold-bright",
+  gold: "bg-gold text-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_8px_16px_-10px_rgb(140_104_30/0.6)] hover:bg-gold-bright",
   primary: "bg-solid text-on-solid hover:bg-solid-hover",
   secondary:
     "border border-line-strong bg-surface text-fg hover:border-fg/60 hover:bg-sunken dark:hover:border-gold",

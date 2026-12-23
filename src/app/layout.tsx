@@ -53,8 +53,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <footer className="border-t border-line bg-surface">
-          <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-8 px-4 py-10 text-sm sm:grid-cols-[1fr_auto_auto]">
-            <div className="flex items-center gap-4">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-10 text-sm sm:grid-cols-[1fr_auto_auto] sm:gap-x-12">
+            <div className="flex items-center gap-4 max-sm:col-span-2">
               <CompactLogo className="size-12" />
               <p className="max-w-xs text-soft">Podium runs tournaments of any shape, for free.</p>
             </div>

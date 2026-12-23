@@ -26,7 +26,7 @@ export function Chips<T extends string>({
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className="min-h-10 shrink-0 rounded-control px-3.5 text-sm font-semibold text-soft transition hover:text-fg active:scale-[0.97] aria-pressed:bg-surface aria-pressed:text-fg aria-pressed:shadow-card sm:min-h-8 dark:aria-pressed:bg-gold dark:aria-pressed:text-navy"
+          className="min-h-10 shrink-0 rounded-control px-3.5 text-sm font-semibold text-soft transition hover:text-fg active:scale-[0.97] aria-pressed:bg-surface aria-pressed:text-fg aria-pressed:shadow-card sm:min-h-8 dark:aria-pressed:bg-line-strong"
         >
           {o.label}
         </button>

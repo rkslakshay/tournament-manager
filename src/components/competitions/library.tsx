@@ -93,7 +93,7 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
             </div>
           )}
         </Field>
-        <details className="sm:hidden">
+        <details className="mb-0 sm:hidden">
           <summary className="cursor-pointer py-3 text-sm font-semibold">
             Filters{chosen > 0 && ` (${chosen} on)`}
           </summary>

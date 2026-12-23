@@ -60,16 +60,21 @@ export function MatchDayDemo() {
       <div className="mb-3 flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
         {next ? (
           <>
-            <p key={count} className="flex animate-pop flex-wrap items-center gap-2 font-semibold">
-              <Crest name={next[0]} className="text-sm" />
+            <p
+              key={count}
+              className="flex animate-pop flex-wrap items-center gap-2 font-semibold max-sm:w-full max-sm:justify-center max-sm:text-sm"
+            >
+              <Crest name={next[0]} className="text-sm max-sm:hidden" />
               {next[0]}
               <span className="font-score rounded-control bg-sunken px-2.5 py-1 text-lg font-extrabold">
                 {next[1]}–{next[2]}
               </span>
-              <Crest name={next[3]} className="text-sm" />
+              <Crest name={next[3]} className="text-sm max-sm:hidden" />
               {next[3]}
             </p>
-            <Button onClick={() => setCount(count + 1)}>Save the result</Button>
+            <Button className="max-sm:w-full" onClick={() => setCount(count + 1)}>
+              Save the result
+            </Button>
           </>
         ) : (
           <>

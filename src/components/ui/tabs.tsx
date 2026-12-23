@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSlide } from "@/components/use-slide";
 
 export interface TabItem {
   id: string;
@@ -24,6 +25,14 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
     0,
     tabs.findIndex((t) => t.id === active),
   );
+  const bar = useSlide<HTMLDivElement>(activeIndex);
+  /** The panel comes from the side its tab is on. */
+  const [shown, setShown] = useState({ index: activeIndex, enter: "animate-rise" });
+  if (shown.index !== activeIndex)
+    setShown({
+      index: activeIndex,
+      enter: activeIndex > shown.index ? "animate-forward" : "animate-back",
+    });
 
   function onKeyDown(event: KeyboardEvent) {
     const last = tabs.length - 1;
@@ -50,6 +59,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
   return (
     <div ref={root} className="scroll-mt-2">
       <div
+        ref={bar}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -90,9 +100,10 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={i !== activeIndex}
           tabIndex={0}
-          className="animate-rise pt-5"
+          // Clipped, so that sliding in never makes the page wider.
+          className="-mx-4 overflow-x-clip px-4 pt-5"
         >
-          {i === activeIndex && tab.content}
+          {i === activeIndex && <div className={shown.enter}>{tab.content}</div>}
         </div>
       ))}
     </div>

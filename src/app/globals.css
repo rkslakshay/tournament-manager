@@ -124,19 +124,52 @@
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --default-transition-duration: 160ms;
-  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+  --default-transition-duration: var(--t-quick);
+  --default-transition-timing-function: var(--ease-out);
 
-  /* Motion. `--i` staggers items of a list: style={{ "--i": 3 }}. */
-  --animate-fade: fade 320ms var(--ease-out) backwards;
-  --animate-rise: rise 460ms var(--ease-out) calc(var(--i, 0) * 45ms) backwards;
-  --animate-pop: pop 380ms var(--ease-out) backwards;
-  --animate-forward: forward 340ms var(--ease-out) backwards;
-  --animate-back: back 340ms var(--ease-out) backwards;
-  --animate-draw: draw 900ms var(--ease-out) calc(var(--i, 0) * 60ms) backwards;
-  --animate-grow: grow 800ms var(--ease-out) calc(var(--i, 0) * 110ms) backwards;
+  /* Motion. `--i` staggers items of a list: style={{ "--i": 3 }}, or `.stagger` on the list. */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --animate-fade: fade var(--t-base) var(--ease-out) backwards;
+  --animate-page: page var(--t-move) var(--ease-out) backwards;
+  --animate-rise: rise 600ms var(--ease-out) calc(var(--i, 0) * var(--t-step)) backwards;
+  --animate-word: word 900ms var(--ease-out) calc(var(--i, 0) * var(--t-step)) backwards;
+  --animate-pop: pop var(--t-move) var(--ease-spring) calc(var(--i, 0) * var(--t-step)) backwards;
+  --animate-forward: forward var(--t-move) var(--ease-out) backwards;
+  --animate-back: back var(--t-move) var(--ease-out) backwards;
+  --animate-draw: draw 900ms var(--ease-in-out) calc(var(--i, 0) * var(--t-step)) backwards;
+  --animate-fill: fill 1100ms var(--ease-out) calc(200ms + var(--i, 0) * var(--t-step)) backwards;
+  --animate-grow: grow var(--t-show) var(--ease-out) calc(var(--i, 0) * var(--t-step)) backwards;
+  --animate-toast: toast var(--t-move) var(--ease-spring) backwards;
+  --animate-nudge: nudge 420ms ease-out;
+  --animate-turn: turn 620ms var(--ease-spring) backwards;
+  --animate-comet: comet 950ms var(--ease-in-out);
+  --animate-trophy: trophy 900ms var(--ease-spring) calc(var(--i, 0) * var(--t-step)) backwards;
   --animate-live: live 1.8s ease-out infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+/*
+ * What headings are set in until the wide Archivo has arrived: Arial, stretched to the same width,
+ * so that lines break at the same words and nothing below them moves.
+ */
+@font-face {
+  font-family: "Heading Fallback";
+  font-weight: 100 850;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 107.6%;
+  ascent-override: 81.6%;
+  descent-override: 19.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Heading Fallback";
+  font-weight: 851 900;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 111.5%;
+  ascent-override: 78.7%;
+  descent-override: 18.8%;
+  line-gap-override: 0%;
 }
 
 @keyframes fade {
@@ -147,30 +180,37 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(26px);
   }
 }
-@keyframes settle {
+@keyframes page {
   from {
-    transform: translateY(20px);
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* Up from behind an edge, as `.word` cuts it off. */
+@keyframes word {
+  from {
+    transform: translateY(115%);
   }
 }
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.84);
   }
 }
 @keyframes forward {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(64px);
   }
 }
 @keyframes back {
   from {
     opacity: 0;
-    transform: translateX(-28px);
+    transform: translateX(-64px);
   }
 }
 /* For lines with pathLength={1}. */
@@ -182,6 +222,84 @@
   to {
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+/* No, not like that. */
+@keyframes nudge {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
+/* A light that runs along a bracket line; see `offsetPath`. */
+@keyframes comet {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes trophy {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.6) rotate(-8deg);
+  }
+}
+@keyframes shine {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+@keyframes flash {
+  0%,
+  5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  2% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sway {
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateY(var(--by));
   }
 }
 @keyframes grow {
@@ -238,6 +356,14 @@
 @layer base {
   :root {
     interpolate-size: allow-keywords;
+    /* How long things take. Quick is for hover and press, base for what opens, move for what
+       travels, show for the few moments worth watching. The same as `T` in lib/motion.ts. */
+    --t-quick: 160ms;
+    --t-base: 280ms;
+    --t-move: 460ms;
+    --t-show: 760ms;
+    /* Between one item of a list and the next. */
+    --t-step: 65ms;
   }
   html {
     scroll-padding-top: 5rem;
@@ -248,6 +374,8 @@
   /* Archivo is a variable font: wide for names and headlines, narrow for scores. */
   h1,
   .font-display {
+    /* The name next/font gives the file in layout.tsx. */
+    font-family: archivo, "Heading Fallback", var(--font-archivo), sans-serif;
     font-stretch: 118%;
     letter-spacing: -0.02em;
   }
@@ -288,7 +416,7 @@
     border: solid var(--gold-ink);
     border-width: 0 2px 2px 0;
     transform: rotate(-45deg);
-    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 200ms var(--ease-out);
   }
   details[open] > summary::before {
     transform: translateY(-0.12em) rotate(45deg);
@@ -300,8 +428,8 @@
       /* Room for the focus rings of the fields inside. */
       overflow-clip-margin: 8px;
       transition:
-        height 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        content-visibility 260ms allow-discrete;
+        height var(--t-base) var(--ease-out),
+        content-visibility var(--t-base) allow-discrete;
     }
     details[open]::details-content {
       height: auto;
@@ -310,12 +438,12 @@
 
   dialog {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
+    transform: translateY(36px) scale(0.94);
     transition:
       opacity 200ms,
-      transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      overlay 260ms allow-discrete,
-      display 260ms allow-discrete;
+      transform 340ms var(--ease-out),
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
   }
   dialog[open] {
     opacity: 1;
@@ -324,9 +452,9 @@
   dialog::backdrop {
     background: rgb(6 11 21 / 0);
     transition:
-      background 260ms,
-      overlay 260ms allow-discrete,
-      display 260ms allow-discrete;
+      background 340ms,
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
   }
   dialog[open]::backdrop {
     background: rgb(6 11 21 / 0.62);
@@ -334,7 +462,7 @@
   @starting-style {
     dialog[open] {
       opacity: 0;
-      transform: translateY(18px) scale(0.98);
+      transform: translateY(36px) scale(0.94);
     }
     dialog[open]::backdrop {
       background: rgb(6 11 21 / 0);
@@ -343,12 +471,13 @@
 
   [popover] {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-20px) scale(0.96);
+    transform-origin: 100% 0;
     transition:
-      opacity 160ms,
-      transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      overlay 200ms allow-discrete,
-      display 200ms allow-discrete;
+      opacity var(--t-base),
+      transform var(--t-base) var(--ease-out),
+      overlay var(--t-base) allow-discrete,
+      display var(--t-base) allow-discrete;
   }
   [popover]:popover-open {
     opacity: 1;
@@ -357,7 +486,7 @@
   @starting-style {
     [popover]:popover-open {
       opacity: 0;
-      transform: translateY(-8px);
+      transform: translateY(-20px) scale(0.96);
     }
   }
 }
@@ -375,7 +504,7 @@
     border-radius: 3px 3px 0 0;
     background: var(--color-gold);
     transform: scaleX(0);
-    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 260ms var(--ease-out);
   }
   .underlined:hover::after {
     transform: scaleX(0.35);
@@ -384,21 +513,146 @@
     transform: none;
   }
 
+  /* The plate under the chosen one of a few. It lies under the words of all of them. */
+  .pills {
+    isolation: isolate;
+  }
+  .pill {
+    position: relative;
+  }
+  .pill[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  [data-theme="dark"] .pill[aria-pressed="true"]::before {
+    background: var(--line-strong);
+  }
+
+  /* The winner's name catches the light once; the trophy stands in it. */
+  .champion-name {
+    background: linear-gradient(
+        100deg,
+        var(--color-gold-bright) 42%,
+        #fff 50%,
+        var(--color-gold-bright) 58%
+      )
+      130% 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: shine 1.6s var(--ease-in-out) 1.6s backwards;
+  }
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: -45% -60%;
+    background: radial-gradient(closest-side, rgb(232 200 117 / 0.42), transparent);
+    animation: fade 1.2s var(--ease-out) 1.6s backwards;
+  }
+
+  /* The items of a list come in one after another; from the ninth on together. */
+  .stagger > * {
+    --i: 8;
+    animation: var(--animate-rise);
+  }
+  .stagger > :nth-child(1) {
+    --i: 0;
+  }
+  .stagger > :nth-child(2) {
+    --i: 1;
+  }
+  .stagger > :nth-child(3) {
+    --i: 2;
+  }
+  .stagger > :nth-child(4) {
+    --i: 3;
+  }
+  .stagger > :nth-child(5) {
+    --i: 4;
+  }
+  .stagger > :nth-child(6) {
+    --i: 5;
+  }
+  .stagger > :nth-child(7) {
+    --i: 6;
+  }
+  .stagger > :nth-child(8) {
+    --i: 7;
+  }
+
+  /* Cuts a word off at its line, with room for the tail of a "p". */
+  .word {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: bottom;
+    padding-bottom: 0.18em;
+    margin-bottom: -0.18em;
+  }
+  .word > span {
+    display: inline-block;
+    animation: var(--animate-word);
+  }
+
+  /* Light runs over a gold button that is pointed at. */
+  .sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.6) 50%,
+      transparent 65%
+    );
+    transform: translateX(-110%);
+  }
+  .sheen:is(:hover, :focus-visible)::after {
+    transform: translateX(110%);
+    transition: transform var(--t-show) var(--ease-out);
+  }
+
+  /* Which way a team went in its table, for a few seconds after a result. */
+  [data-moved] > td:first-child::after {
+    position: absolute;
+    top: 50%;
+    right: -0.1rem;
+    translate: 0 -50%;
+    font-size: 0.6rem;
+    animation: var(--animate-pop);
+  }
+  [data-moved="up"] > td:first-child::after {
+    content: "\25B2" / "";
+    color: var(--gold-ink);
+  }
+  [data-moved="down"] > td:first-child::after {
+    content: "\25BC" / "";
+    color: var(--muted);
+  }
+
   /* A card that is a link: it lifts, and its edge catches the light. */
   .lift {
     @apply border border-line bg-surface shadow-card;
     transition:
-      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 220ms,
-      border-color 220ms;
+      transform var(--t-base) var(--ease-out),
+      box-shadow var(--t-base),
+      border-color var(--t-base);
   }
   .lift:hover {
-    transform: translateY(-3px);
+    transform: translateY(-5px);
     border-color: var(--color-gold);
     box-shadow: var(--shadow-lift);
   }
   .lift:active {
-    transform: translateY(-1px);
+    transform: scale(0.985);
+    transition-duration: 90ms;
   }
 
   /* A team's pennant. The letters are drawn by CSS, so they are not part of the page's text. */
@@ -472,6 +726,12 @@
       display: block;
       animation: lights-on 1.5s linear 250ms backwards;
     }
+    @media (min-width: 64rem) {
+      .stadium-lights g {
+        /* From the lamps, a few times, then still. */
+        animation: sway 6s ease-in-out 1.6s 4 alternate;
+      }
+    }
   }
 
   .skeleton {
@@ -481,28 +741,47 @@
     animation: var(--animate-shimmer);
   }
 
+  /* Cameras in the stands. */
+  .stadium-flash {
+    opacity: 0;
+  }
   /*
-   * Moves into place as it is scrolled to, and is never invisible: print and pictures of a whole
-   * page do not scroll. Without support, or motion, it is simply there.
+   * Only where the stadium has room: every frame of it is painted anew, which halved the frame rate
+   * of slow phones, and there it hides behind the words anyway.
    */
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: settle linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
+  @media (min-width: 64rem) {
+    .stadium-flash {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: flash 4.2s linear calc(1.2s + var(--i) * 0.61s) 4;
     }
-    .reveal-draw path {
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 45%;
+    /* Scrolling moves what is far away less than what is near. Only where browsers can. */
+    @supports (animation-timeline: scroll()) {
+      .far {
+        animation: drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 44rem;
+      }
+      .court {
+        --by: -5rem;
+        animation: drift linear both;
+        animation-timeline: view();
+      }
     }
   }
 }
 
-/* Switching the theme crossfades the page. */
+/* The other theme opens like a circle from its button; see toggleTheme. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 380ms;
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* All at once, or every colour would fade a second time inside the circle. */
+[data-switching] *,
+[data-switching] *::before,
+[data-switching] *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

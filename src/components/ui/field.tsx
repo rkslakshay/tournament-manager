@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** 16px text on phones: iPhones zoom the page when a smaller field is focused. */
 export const inputClass =
-  "h-11 w-full rounded-control border border-field bg-surface px-3 text-base text-fg transition-colors placeholder:text-muted hover:border-soft aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger sm:h-10 sm:text-sm";
+  "h-11 w-full rounded-control border border-field bg-surface px-3 text-base text-fg transition-colors placeholder:text-muted hover:border-soft aria-invalid:animate-nudge aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger sm:h-10 sm:text-sm";
 
 interface FieldProps {
   label: string;

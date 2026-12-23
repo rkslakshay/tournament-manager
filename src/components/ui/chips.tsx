@@ -1,3 +1,5 @@
+import { useSlide } from "@/components/use-slide";
+
 interface Props<T extends string> {
   label: string;
   options: ReadonlyArray<{ id: T; label: string }>;
@@ -14,11 +16,13 @@ export function Chips<T extends string>({
   onChange,
   className = "",
 }: Props<T>) {
+  const box = useSlide<HTMLDivElement>(value, "::before");
   return (
     <div
+      ref={box}
       role="group"
       aria-label={label}
-      className={`flex w-fit max-w-full gap-1 overflow-x-auto rounded-[0.7rem] bg-sunken p-1 ${className}`}
+      className={`pills relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-[0.7rem] bg-sunken p-1 ${className}`}
     >
       {options.map((o) => (
         <button
@@ -26,7 +30,7 @@ export function Chips<T extends string>({
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className="min-h-10 shrink-0 rounded-control px-3.5 text-sm font-semibold text-soft transition hover:text-fg active:scale-[0.97] aria-pressed:bg-surface aria-pressed:text-fg aria-pressed:shadow-card sm:min-h-8 dark:aria-pressed:bg-line-strong"
+          className="pill min-h-10 shrink-0 rounded-control px-3.5 text-sm font-semibold text-soft transition-colors hover:text-fg aria-pressed:text-fg sm:min-h-8"
         >
           {o.label}
         </button>

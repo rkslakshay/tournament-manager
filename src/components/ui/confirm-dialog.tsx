@@ -30,6 +30,9 @@ export function ConfirmDialog({
 }: Props) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  // While it closes it still shows what it asked, although that question is settled.
+  const asked = useRef({ title, children });
+  if (open) asked.current = { title, children };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -50,9 +53,9 @@ export function ConfirmDialog({
     >
       <div className="space-y-3 p-5 sm:p-6">
         <h2 id={titleId} className="font-display text-xl font-bold">
-          {title}
+          {asked.current.title}
         </h2>
-        <div className="text-sm text-soft">{children}</div>
+        <div className="text-sm text-soft">{asked.current.children}</div>
         <div className="flex justify-end gap-2 pt-3 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onCancel} autoFocus={tone === "danger"}>
             Cancel

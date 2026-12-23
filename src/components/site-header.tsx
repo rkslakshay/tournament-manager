@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "@/components/icon";
 import { HorizontalLogo } from "@/components/logo";
 import { buttonClass } from "@/components/ui/button";
+import { useSlide } from "@/components/use-slide";
 import { restoreTheme, toggleTheme } from "@/lib/theme";
 
 const LINKS = [
@@ -20,6 +21,7 @@ const iconButton =
 export function SiteHeader() {
   const path = usePathname();
   const menu = useRef<HTMLDivElement>(null);
+  const links = useSlide<HTMLDivElement>(path);
   useEffect(restoreTheme, [path]);
   const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
   return (
@@ -32,7 +34,7 @@ export function SiteHeader() {
         <Link href="/" aria-label="Podium, home" className="shrink-0 py-2">
           <HorizontalLogo className="h-9 w-auto sm:h-11" />
         </Link>
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div ref={links} className="flex items-center gap-1 sm:gap-2">
           {LINKS.map(([href, label]) => (
             <Link
               key={href}
@@ -45,13 +47,13 @@ export function SiteHeader() {
           ))}
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(event) => toggleTheme(event.currentTarget)}
             aria-label="Switch between light and dark"
             title="Switch between light and dark"
             className={iconButton}
           >
-            <Icon name="moon" className="size-5 dark:hidden" />
-            <Icon name="sun" className="hidden size-5 dark:block" />
+            <Icon name="moon" className="size-5 animate-turn dark:hidden" />
+            <Icon name="sun" className="hidden size-5 animate-turn dark:block" />
           </button>
           <Link
             href="/new"
@@ -77,7 +79,7 @@ export function SiteHeader() {
           onClick={() => menu.current?.hidePopover()}
           className="fixed inset-x-3 top-16 bottom-auto m-0 w-auto rounded-panel border border-line bg-surface p-3 text-fg shadow-lift backdrop:bg-black/40"
         >
-          <ul className="space-y-1">
+          <ul className="stagger space-y-1">
             {LINKS.map(([href, label]) => (
               <li key={href}>
                 <Link

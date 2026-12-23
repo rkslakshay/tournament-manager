@@ -3,6 +3,23 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 14: last fixes for phones (2026-12-23)
+
+Windows 11, local production build.
+
+| Check                                     | Result                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                                                                       |
+| Unit tests                                | 696 passed in 72 files                                                                                      |
+| Browser tests                             | 111 passed, 3 skipped on purpose                                                                            |
+| Server tests, PostgreSQL                  | 222 passed in 31 files                                                                                      |
+| New browser tests on the version before   | 14 of 15 failed, as they should; the 15th checks a table at 768 px, which was already right for these names |
+| Accessibility                             | 13 pages, 4 widths, 2 themes: no violation of WCAG A or AA that axe-core can find                           |
+| Reduced motion, layout shift              | No animation while adding teams and saving results; nothing shifts while saving                             |
+| Sideways overflow, script errors          | None in 52 page states, 4 widths, 2 themes                                                                  |
+
+**Not tested:** real phones, Safari on a Mac or iPhone, a real screen reader.
+
 ## Phase 14: motion upgrade (2026-12-23)
 
 Windows 11, local production build.

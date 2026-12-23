@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-23: Phase 14, last fixes for phones
+
+- **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.
+- **Messages** lay over the next match to fill in. They now lie on the bar of sections, which no match can be under, and presses go through a "saved" message. The same words twice are a new message; before, the second one could vanish early.
+- **Names** are no longer cut or in the way: whole in the seeding list (the buttons go under the name where there is no room), wrapped in tables so that the points stay in view, and split between words on the podium. Below 361 px a table with draws leaves out P, which is W, D and L together.
+- **A name that is too long** is named with its length and the limit. The limit itself did not change.
+- **Accessibility:** a hidden word widened the dashboard at 320 px; its totals are a proper list of terms; its live matches can be scrolled with the arrow keys; the size button of a bracket is called what it shows.
+- **Tests:** `e2e/small-screens.spec.ts`, two unit tests, and a dashboard with tournaments in the accessibility check. Results: [TEST_REPORT.md](TEST_REPORT.md). No route, database or engine change. Not pushed, not deployed.
+
 ## 2026-12-23: Unit tests on a busy computer
 
 - In the check before the push, one unit test (a whole T20 World Cup through the database) failed once with the computer busy. It passed alone and in the next full run. Three full runs at the same time showed the reason: "Test timed out in 5000ms", the default limit of the test runner.

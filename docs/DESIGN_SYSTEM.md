@@ -99,6 +99,9 @@ Rules:
 Everything works from 320 px. Controls are at least 40 px high and text in fields 16 px, so iPhones do
 not zoom in. Brackets show one round at a time; the admin page one section at a time.
 
+Messages lie on the bar of sections, never over a match. A team name wraps; it is cut only where the
+whole name stands elsewhere on the page.
+
 ## Adding something
 
 1. Use `Button`, `Card`, `Field`, `Chips`, `Tabs`, `ConfirmDialog`, `Progress` and `Crest` first.

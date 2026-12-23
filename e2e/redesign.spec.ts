@@ -120,3 +120,17 @@ test("a dashboard that cannot load does not say it is empty", async ({ page, req
   await expect(failed).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Tournaments", exact: true })).toBeVisible();
 });
+
+test("Share copies the public address, never the admin one", async ({ page, request, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Red Lions",
+    "Blue Sharks",
+  ]);
+  await page.goto(adminUrl);
+  await page.getByRole("button", { name: "Copy public link" }).click();
+  await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    `${new URL(page.url()).origin}/t/${slug}`,
+  );
+});

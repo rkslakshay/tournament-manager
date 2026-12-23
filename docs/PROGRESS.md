@@ -1,5 +1,10 @@
 # Progress Log
 
+## 2026-12-23: Unit tests on a busy computer
+
+- In the check before the push, one unit test (a whole T20 World Cup through the database) failed once with the computer busy. It passed alone and in the next full run. Three full runs at the same time showed the reason: "Test timed out in 5000ms", the default limit of the test runner.
+- The limit is now 30 seconds for every unit test. No test or expectation changed, and no app code.
+
 ## 2026-12-23: Phase 14, motion audit and upgrade
 
 - **Audit** in the running app, by counting what really starts: most pages had one 320 ms fade. The competitions, template and organizer pages had almost nothing else, filters only changed colour, and scrolling the home page moved things by 20 px. Rows of a table, bracket lines, wizard steps, dialogs and the podium did move, but briefly or without showing where something went.

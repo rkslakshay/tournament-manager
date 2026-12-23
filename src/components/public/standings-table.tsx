@@ -85,6 +85,8 @@ export function StandingsTable({
 }: Props) {
   const body = useMoves<HTMLTableSectionElement>(rows.map((r) => r.teamId).join());
   const withBuchholz = rows.some((r) => r.buchholz !== undefined);
+  // Where a table has a column more, small phones leave out P: it is W, D and L together.
+  const crowded = withBuchholz || runRate;
   const columns = [
     ...COLUMNS.filter(
       (c) => (draws || c.key !== "drawn") && (!runRate || c.key !== "goalDifference"),
@@ -116,8 +118,9 @@ export function StandingsTable({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    "w-8 px-1 py-2 text-right font-medium sm:w-10 sm:px-2",
+                    "w-8 px-1 py-2 text-right font-medium whitespace-nowrap sm:w-10 sm:px-2",
                     c.wide && "hidden sm:table-cell",
+                    crowded && c.key === "played" && "max-[360px]:hidden",
                   )}
                 >
                   <abbr title={c.long} className="no-underline">
@@ -126,7 +129,7 @@ export function StandingsTable({
                 </th>
               ))}
               {withBuchholz && (
-                <th scope="col" className="w-12 px-2 py-2 text-right font-medium">
+                <th scope="col" className="px-1 py-2 text-right font-medium sm:w-12 sm:px-2">
                   <abbr title="Buchholz: sum of opponents' points" className="no-underline">
                     BH
                   </abbr>
@@ -184,13 +187,16 @@ export function StandingsTable({
                       className={cn(
                         "px-1 py-3 text-right text-soft tabular-nums sm:px-2",
                         c.wide && "hidden sm:table-cell",
+                        crowded && c.key === "played" && "max-[360px]:hidden",
                       )}
                     >
                       {cell(row, c.key)}
                     </td>
                   ))}
                   {withBuchholz && (
-                    <td className="px-2 py-3 text-right text-soft tabular-nums">{row.buchholz}</td>
+                    <td className="px-1 py-3 text-right text-soft tabular-nums sm:px-2">
+                      {row.buchholz}
+                    </td>
                   )}
                   <td className="font-score py-3 pr-4 pl-2 text-right text-lg leading-none font-extrabold sm:pr-5">
                     {String(row.points).replace("-", "−")}

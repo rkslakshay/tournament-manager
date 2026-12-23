@@ -70,7 +70,7 @@ export function TeamPanel({
           <h3 className="mb-3 font-bold">
             {next.status === "LIVE" ? "Playing now" : "Next match"}
           </h3>
-          <div className="text-lg sm:max-w-md">
+          <div className="grid gap-3 text-lg sm:grid-cols-2 lg:grid-cols-3">
             <MatchCard view={view} index={index} match={next} />
           </div>
         </div>

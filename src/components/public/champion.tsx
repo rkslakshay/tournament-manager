@@ -19,7 +19,8 @@ export function Champion({ view }: { view: PublicView }) {
       <Confetti />
       <div className="relative lg:pb-6">
         <p className="font-display animate-rise text-3xl leading-tight font-extrabold break-words text-gold-bright sm:text-5xl">
-          Champion: {name(view.championTeamId)}
+          Champion: {/* A name that fits on one line stays on one line. */}
+          <span className="inline-block max-w-full">{name(view.championTeamId)}</span>
         </p>
         <p className="mt-3 animate-rise text-soft" style={{ "--i": 3 } as CSSProperties}>
           Every match is played. The full story is below.

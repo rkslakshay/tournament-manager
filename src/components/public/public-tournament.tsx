@@ -363,13 +363,16 @@ function LiveNow({ view, index }: { view: PublicView; index: Map<string, MatchIn
   return (
     <section
       aria-labelledby="live-now"
-      className="mt-6 animate-rise rounded-panel border border-live/30 bg-live-soft/60 p-4 sm:p-5 dark:bg-live-soft/30"
+      className="mt-6 animate-rise gap-6 rounded-panel border border-live/30 bg-live-soft/60 p-4 sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:p-5 dark:bg-live-soft/30"
     >
-      <h2 id="live-now" className="font-display mb-3 flex items-center gap-2.5 text-lg font-bold">
+      <h2
+        id="live-now"
+        className="font-display mb-3 flex items-center gap-2.5 text-lg font-bold sm:mb-0"
+      >
         <span aria-hidden className="size-2.5 animate-live rounded-full bg-live" />
         Live now
       </h2>
-      <ul className="grid gap-3 text-lg sm:grid-cols-2">
+      <ul className="grid gap-3 text-lg sm:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
         {live.map((match) => (
           <li key={match.id}>
             <MatchCard view={view} index={index} match={match} />

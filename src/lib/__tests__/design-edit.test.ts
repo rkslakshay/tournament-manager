@@ -250,6 +250,14 @@ describe("stageStory", () => {
     ]);
   });
 
+  it("does not send the loser on and out at the same time", () => {
+    const made = designFromTemplate("page-playoffs", 8);
+    const design = { ...made, stages: made.stages.filter((s) => s.name !== "Final") };
+    expect(stageStory(design, 8)[1]!.text).toBe(
+      "2 teams play one match. The loser goes on to Qualifier 2. The winner does not go on.",
+    );
+  });
+
   it("has a sentence for every stage of every template", () => {
     for (const t of DESIGN_TEMPLATES) {
       const story = stageStory(designFromTemplate(t.id, 16), 16);

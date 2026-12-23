@@ -244,7 +244,9 @@ function nextText(
     ...(ends
       ? [
           isMatch
-            ? "The loser is out."
+            ? exits.some((e) => e.to === null && e.first === 1)
+              ? "The winner does not go on."
+              : "The loser is out."
             : exits[0]?.to === null
               ? "The rest finish here."
               : "The rest are out.",

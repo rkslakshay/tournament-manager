@@ -86,3 +86,37 @@ test("a bracket can be made smaller and larger", async ({ page, request }, info)
   await size.getByRole("button", { name: "Full size" }).click();
   await expect.poll(width).toBe(before);
 });
+
+test("a double elimination has one size control for all its brackets", async ({
+  page,
+  request,
+}, info) => {
+  test.skip(phone(info.project.name), "phones show one round at a time");
+  const { slug } = await startedTournament(
+    request,
+    { format: "DOUBLE_ELIM" },
+    Array.from({ length: 8 }, (_, i) => `Team ${i + 1}`),
+  );
+  await page.goto(`/t/${slug}`);
+  await page.getByRole("tab", { name: "Bracket" }).click();
+  await expect(page.getByRole("heading", { name: "Losers bracket" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Bracket size" })).toHaveCount(1);
+});
+
+test("a dashboard that cannot load does not say it is empty", async ({ page, request }) => {
+  const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Red Lions",
+    "Blue Sharks",
+  ]);
+  await page.goto(adminUrl);
+  await expect(page.getByText("You are managing this tournament")).toBeVisible();
+  await page.route(`**/api/t/${slug}`, (route) => route.abort());
+  await page.goto("/dashboard");
+  const failed = page.getByRole("heading", { name: "Your tournaments could not be loaded" });
+  await expect(failed).toBeVisible();
+  await expect(page.getByText("Your first tournament starts here")).toHaveCount(0);
+  await page.unroute(`**/api/t/${slug}`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(failed).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Tournaments", exact: true })).toBeVisible();
+});

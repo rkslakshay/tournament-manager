@@ -109,6 +109,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("create: review");
     await page.goto(adminUrl);
     await check("admin");
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Tournaments", exact: true })).toBeVisible();
+    await check("dashboard");
+    await page.goto(adminUrl);
     await openTeam(page, "Ants");
     await check("admin: a team");
     await openSection(page, "Results");

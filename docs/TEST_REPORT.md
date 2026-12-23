@@ -3,6 +3,26 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 14: motion upgrade (2026-12-23)
+
+Windows 11, local production build.
+
+| Check                        | Result                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, formatting, types      | Clean                                                                                                                                                                                                                                         |
+| Unit tests                   | 694 passed in 72 files                                                                                                                                                                                                                        |
+| Browser tests                | 81 passed, 3 skipped on purpose. 77 in the full run; the other 4 (two new tests, on desktop and phone) failed there, one for a real fault in the theme button, and passed after the fix, together with the redesign, live and match-day tests |
+| Server tests, PostgreSQL     | 222 passed in 31 files                                                                                                                                                                                                                        |
+| Recordings                   | 9 scenes filmed and looked at frame by frame in the parts that move                                                                                                                                                                           |
+| Reduced motion               | No animation running on 5 pages                                                                                                                                                                                                               |
+| Sideways overflow            | None while things move: 8 pages, both themes, 320, 375, 768 and 1280 px                                                                                                                                                                       |
+| Layout shift                 | 0.01 or less, except two cup pages at 768 px (0.014 and 0.042) where the title just fits its line                                                                                                                                             |
+| Phone slowed down four times | Scrolling the home page: 16.7 ms a frame, 95% under 17 ms                                                                                                                                                                                     |
+| Theme switch, same phone     | 16.7 ms a frame, one pause of 133 ms at the start                                                                                                                                                                                             |
+| Firefox and WebKit           | Home, theme, tabs and a bracket opened without an error; looked at in still pictures only                                                                                                                                                     |
+
+**Not tested:** real phones, Safari on a Mac or iPhone, a real screen reader.
+
 ## Phase 14: independent visual review (2026-12-23)
 
 Windows 11, on the final code of the review.

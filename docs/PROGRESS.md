@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-23: Phase 14, motion audit and upgrade
+
+- **Audit** in the running app, by counting what really starts: most pages had one 320 ms fade. The competitions, template and organizer pages had almost nothing else, filters only changed colour, and scrolling the home page moved things by 20 px. Rows of a table, bracket lines, wizard steps, dialogs and the podium did move, but briefly or without showing where something went.
+- **System:** four durations, one step for lists, three curves, a few shared helpers ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)). No new dependency.
+- **New:** the hero builds up word by word and its stadium has depth; sections come in when reached; totals count up; the mark of a tab, filter or page glides; tabs and rounds come from their side; teams travel along the bracket line; tables show who climbed; the theme opens from its button; messages leave as they came; saving shows a turning ring; the podium is built before the confetti.
+- **Found on the recordings and fixed:** table rows jumped from a wrong place, a dialog lost its words while closing, a heading slid over its own text, two quick presses of the theme button counted as one.
+- **Also fixed:** the headline changed its line breaks when its font arrived (older than this work); the moving stadium halved the frame rate of a slowed-down phone, so it stands still there.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No route, API, database or engine change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, independent visual review
 
 - **Photographed** every page and state, before and after, in both themes at 320, 375, 768 and 1280 px. Each was looked at in at least one theme and width; a script checked all of them for errors and sideways scrolling.

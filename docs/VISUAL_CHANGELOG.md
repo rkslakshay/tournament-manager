@@ -18,6 +18,21 @@ npm run db:seed
 
 Loading them again resets the demos and replaces their admin links.
 
+### See the movement
+
+Pictures cannot show it. With "reduce motion" off in the settings of the computer:
+
+| What               | How                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| Landing page       | Reload http://localhost:3000, then scroll down slowly                                                   |
+| Dashboard          | Open an admin link once, press **Dashboard**, then **Running** and **All**                              |
+| Creating           | **Create tournament**, **Start from scratch**, press **Next** with nothing filled in; fill in; **Next** |
+| Standings          | Public page of `demo-league` next to its admin page; save a result that changes the order               |
+| Bracket            | The same with `demo-cup`: the light runs from the match to the next one                                 |
+| Champion           | Save the last result of a cup while its public page is open                                             |
+| Theme              | The moon or sun at the top                                                                              |
+| Phone menu, rounds | A window narrower than 640 px: the menu button; on a bracket, the names of the rounds                   |
+
 ### Five-minute walkthrough
 
 1. Open the admin link printed for `demo-league`. Only the 8 matches still to play are listed, with

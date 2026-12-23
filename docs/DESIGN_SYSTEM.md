@@ -55,17 +55,44 @@ Everything below lives in [globals.css](../src/app/globals.css). Components neve
 
 ## Movement
 
-| Class                             | Used for                                                   |
-| --------------------------------- | ---------------------------------------------------------- |
-| `animate-rise`, `--i` to stagger  | Lists and the first screen of a page                       |
-| `animate-forward`, `animate-back` | Steps of the wizard                                        |
-| `animate-pop`                     | A message, a score, a finished step                        |
-| `animate-draw`, `animate-grow`    | Bracket and stage lines; progress and the podium           |
-| `animate-live`                    | The dot of a live match, the only movement that never ends |
-| `.reveal`                         | Parts of the landing page, when scrolled to                |
-| `useMoves`                        | Rows that slide to their new place in a table or team list |
+Movement shows what changed or where something came from. It never makes anybody wait: every control
+works from its first frame, and nothing loops except the dot of a live match and what is still loading.
 
-With "reduce motion" all of it is off, including the change of theme. Nothing waits for an animation.
+Durations are in `globals.css` (`--t-*`) and, for code, in `src/lib/motion.ts` (`T`, `EASE`, `play`):
+
+| Name       | Time   | For                                             |
+| ---------- | ------ | ----------------------------------------------- |
+| `quick`    | 160 ms | Hover and press                                 |
+| `base`     | 280 ms | What opens and closes: menus, folds, cards      |
+| `move`     | 460 ms | What travels: steps, tabs, messages             |
+| `show`     | 760 ms | The few moments worth watching                  |
+| `--t-step` | 65 ms  | Between one item of a list and the next (`--i`) |
+
+Things arrive on `--ease-out`, travel on `--ease-in-out`, and only small or festive things use
+`--ease-spring`.
+
+| Use                                            | For                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------- |
+| `.stagger` on a list, or `animate-rise`        | Lists and the first screen of a page                              |
+| `.reveal`                                      | What is scrolled to. Until then it is simply there, also in print |
+| `animate-forward`, `animate-back`              | Steps, tabs and rounds, from the side they are on                 |
+| `useSlide` with `.underlined` or `.pill`       | The mark of a chosen tab, page or filter glides to the next one   |
+| `useMoves`                                     | Rows slide to a new place; `ranked` adds gold and arrows          |
+| `<Roll>`, `<CountUp>`, `<Arrive>`              | A score that changes, a total, a team that reaches a match        |
+| `animate-draw`, `animate-comet`                | Bracket and stage lines, and the light that runs along them       |
+| `animate-fill`, `animate-grow`                 | Progress bars, the steps of the podium                            |
+| `animate-pop`, `animate-toast`, `animate-turn` | Small confirmations, messages, icons that change                  |
+| `animate-nudge`                                | A field or message that says no                                   |
+| `<Button busy>`                                | Something is being saved                                          |
+
+Rules:
+
+- Animate `transform` and `opacity`. Anything else is laid out or painted again on every frame.
+- The stadium moves on wide screens only. On a slow phone it cost half the frames.
+- With "reduce motion" all of it is off, in CSS by one rule and in code by `play`. The arrows that say
+  which way a team moved stay, because they are information.
+- Film a new animation and look at its frames. Rows that jumped and a dialog that emptied while it
+  closed were found that way, not by tests.
 
 ## Phones
 

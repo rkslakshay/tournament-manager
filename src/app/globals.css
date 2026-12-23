@@ -232,7 +232,7 @@
 @keyframes toast {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.94);
+    transform: translateY(-24px) scale(0.94);
   }
 }
 /* No, not like that. */

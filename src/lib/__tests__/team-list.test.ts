@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { moveItem, parseTeamList, parseTeams } from "@/lib/team-list";
+import { moveItem, nameProblem, parseTeamList, parseTeams } from "@/lib/team-list";
 
 describe("parseTeamList", () => {
   it("splits on lines, commas and tabs and drops blanks", () => {
@@ -43,5 +43,20 @@ describe("parseTeams", () => {
       { name: "Dogs" },
       { name: "Eels" },
     ]);
+  });
+});
+
+describe("nameProblem", () => {
+  it("accepts names up to the limit", () => {
+    expect(nameProblem([{ name: "Ants" }, { name: "x".repeat(60) }])).toBeNull();
+  });
+
+  it("names the first that is too long, how many more there are, and the limit", () => {
+    const long = { name: "y".repeat(61) };
+    expect(nameProblem([{ name: "Ants" }, long])).toBe(
+      `“${"y".repeat(24)}…” has 61 characters. A team name can have at most 60. Shorten it and add the teams again.`,
+    );
+    expect(nameProblem([long, long])).toContain("61 characters, and 1 more is too long.");
+    expect(nameProblem([long, long, long])).toContain("and 2 more are too long.");
   });
 });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { MatchDetails } from "@/engine/types";
-import { MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
+import { MAX_TEAM_NAME, MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
 
 /** Request bodies for every write endpoint. Shared by API routes and client forms. */
 
@@ -10,7 +10,11 @@ export const createTournamentBody = z.object({
   config: tournamentConfigSchema,
 });
 
-export const teamName = z.string().trim().min(1, "Team name is required").max(60);
+export const teamName = z
+  .string()
+  .trim()
+  .min(1, "Team name is required")
+  .max(MAX_TEAM_NAME, `A team name can have at most ${MAX_TEAM_NAME} characters`);
 
 export const formatBody = z.object({ config: tournamentConfigSchema });
 

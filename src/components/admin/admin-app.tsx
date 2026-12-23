@@ -49,13 +49,13 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   // Live too, so two organizers see each other's changes.
   const { view, setView } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; tone: Tone } | null>(null);
+  const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
   /** The message leaves the way it came, unless a newer one has taken its place. */
   const dismiss = useCallback(async () => {
     const leaving = toast.current;
     if (leaving)
-      await play(leaving, [{}, { opacity: 0, transform: "translateY(16px) scale(0.96)" }], {
+      await play(leaving, [{}, { opacity: 0, transform: "translateY(-16px) scale(0.96)" }], {
         duration: T.base,
         fill: "forwards",
       })?.finished.catch(() => undefined);
@@ -63,13 +63,15 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   }, []);
 
   const notify = useCallback(
-    (text: string, tone: Tone = "success") => setMessage({ text, tone }),
+    // Numbered, so that the same words again are a new message, seen and read out again.
+    (text: string, tone: Tone = "success") =>
+      setMessage((before) => ({ text, tone, id: (before?.id ?? 0) + 1 })),
     [],
   );
 
   useEffect(() => {
     if (message?.tone !== "success") return;
-    const timer = setTimeout(() => void dismiss(), 5_000);
+    const timer = setTimeout(() => void dismiss(), 4_000);
     return () => clearTimeout(timer);
   }, [message, dismiss]);
 
@@ -238,16 +240,19 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         }
       />
       <div ref={page} className="mx-auto max-w-6xl px-4 pb-20">
-        {/* Over the page, so that a message never pushes the next match away. */}
+        {/*
+          Over the page, so that a message never pushes the next match away. Where a page has the bar of
+          sections, it lies on that bar: at the bottom it would cover the match to fill in next.
+        */}
         <div
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:w-96 lg:top-20 lg:right-6 lg:bottom-auto"
+          className="pointer-events-none fixed inset-x-2 top-1 z-40 lg:top-20 lg:right-4 lg:left-auto lg:w-84"
         >
           {message && (
             <div
-              key={message.text}
+              key={message.id}
               ref={toast}
-              className={`pointer-events-auto flex animate-toast items-start gap-3 rounded-card border bg-surface py-3 pr-2 pl-4 text-sm text-fg shadow-lift ${message.tone === "error" ? "border-danger-line" : "border-gold"}`}
+              className={`ml-auto flex w-fit max-w-md animate-toast items-start gap-3 rounded-card border bg-surface py-1.5 pr-1 pl-3 text-sm text-fg shadow-lift lg:w-full lg:py-3 lg:pr-2 lg:pl-4 ${message.tone === "error" ? "border-danger-line" : "border-gold"} ${message.tone === "success" ? "" : "pointer-events-auto"}`}
             >
               <span
                 className={`mt-0.5 rounded-full p-1 ${message.tone === "error" ? "bg-danger-solid text-white" : "bg-gold text-navy"}`}
@@ -267,7 +272,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
                 type="button"
                 aria-label="Dismiss message"
                 onClick={() => void dismiss()}
-                className="-my-1.5 flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-sunken hover:text-fg"
+                className="pointer-events-auto -my-1.5 flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-sunken hover:text-fg"
               >
                 <Icon name="close" className="size-4" />
               </button>

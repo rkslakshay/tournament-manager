@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api-client";
 import { effectLines } from "@/lib/change-text";
 import type { Effects } from "@/lib/changes";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
+import { MAX_TEAM_NAME } from "@/lib/tournament-config";
 import { indexMatches, specOf, stageTitle, teamNamer } from "@/lib/view-model";
 import type { AdminActions } from "./admin-app";
 import { ResetDialog, resetWarning, type ResetWarning } from "./reset-dialog";
@@ -413,7 +414,7 @@ function NameForm({ team, actions }: { team: PublicTeam; actions: AdminActions }
         aria-label={`New name for ${team.name}`}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        maxLength={60}
+        maxLength={MAX_TEAM_NAME}
         required
       />
       <Button type="submit" variant="secondary" disabled={actions.busy || !changed}>

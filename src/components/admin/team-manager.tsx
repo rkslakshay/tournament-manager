@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/field";
 import type { PublicTeam } from "@/lib/public-view";
 import { shuffle } from "@/engine/random";
-import { moveItem, parseTeams } from "@/lib/team-list";
+import { moveItem, nameProblem, parseTeams } from "@/lib/team-list";
 import { MAX_TEAMS } from "@/lib/tournament-config";
 import type { AdminActions } from "./admin-app";
 
@@ -31,6 +31,8 @@ export function TeamManager({ teams, actions }: Props) {
   async function add(event: FormEvent) {
     event.preventDefault();
     if (names.length === 0) return;
+    const problem = nameProblem(names);
+    if (problem) return actions.notify(problem, "error");
     const ok = await actions.run(
       () => actions.api("teams", { method: "POST", body: { names } }),
       `${names.length} team(s) added`,
@@ -152,56 +154,61 @@ export function TeamManager({ teams, actions }: Props) {
                 onDragStart={() => setDragIndex(i)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => onDrop(e, i)}
-                className={`flex items-center gap-1.5 rounded-control py-1.5 transition-opacity sm:gap-2 ${dragIndex === i ? "opacity-50" : ""}`}
+                className={`flex flex-wrap items-center rounded-control py-1.5 transition-opacity ${dragIndex === i ? "opacity-50" : ""}`}
               >
-                <span aria-hidden className="cursor-grab select-none px-1 text-muted">
-                  ⋮⋮
+                {/* The buttons take a line of their own where the name would have no room next to them. */}
+                <span className="flex min-w-0 flex-1 basis-52 items-center gap-1.5 sm:gap-2">
+                  <span aria-hidden className="cursor-grab select-none px-1 text-muted">
+                    ⋮⋮
+                  </span>
+                  <span className="font-score w-6 text-right text-sm text-muted">{team.seed}</span>
+                  <Crest name={team.name} className="mx-1 text-xs" />
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    <span className="block leading-snug font-semibold">{team.name}</span>
+                    {(team.region || team.rating !== null) && (
+                      <span className="block text-xs text-muted">
+                        {[team.region, team.rating].filter((x) => x !== null).join(", ")}
+                      </span>
+                    )}
+                  </span>
                 </span>
-                <span className="font-score w-6 text-right text-sm text-muted">{team.seed}</span>
-                <Crest name={team.name} className="mx-1 text-xs" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{team.name}</span>
-                  {(team.region || team.rating !== null) && (
-                    <span className="block truncate text-xs text-muted">
-                      {[team.region, team.rating].filter((x) => x !== null).join(", ")}
-                    </span>
-                  )}
+                <span className="ml-auto flex gap-1.5 pl-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-w-10 px-0! sm:min-w-8"
+                    aria-label={`Move ${team.name} up`}
+                    disabled={i === 0 || actions.busy}
+                    onClick={() => reorder(i, i - 1)}
+                  >
+                    <Icon name="up" className="size-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-w-10 px-0! sm:min-w-8"
+                    aria-label={`Move ${team.name} down`}
+                    disabled={i === teams.length - 1 || actions.busy}
+                    onClick={() => reorder(i, i + 1)}
+                  >
+                    <Icon name="down" className="size-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-w-10 px-0! sm:min-w-8"
+                    aria-label={`Remove ${team.name}`}
+                    disabled={actions.busy}
+                    onClick={() =>
+                      actions.run(
+                        () => actions.api(`teams/${team.id}`, { method: "DELETE" }),
+                        `${team.name} removed`,
+                      )
+                    }
+                  >
+                    <Icon name="close" className="size-4" />
+                  </Button>
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="min-w-10 px-0! sm:min-w-8"
-                  aria-label={`Move ${team.name} up`}
-                  disabled={i === 0 || actions.busy}
-                  onClick={() => reorder(i, i - 1)}
-                >
-                  <Icon name="up" className="size-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="min-w-10 px-0! sm:min-w-8"
-                  aria-label={`Move ${team.name} down`}
-                  disabled={i === teams.length - 1 || actions.busy}
-                  onClick={() => reorder(i, i + 1)}
-                >
-                  <Icon name="down" className="size-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="min-w-10 px-0! sm:min-w-8"
-                  aria-label={`Remove ${team.name}`}
-                  disabled={actions.busy}
-                  onClick={() =>
-                    actions.run(
-                      () => actions.api(`teams/${team.id}`, { method: "DELETE" }),
-                      `${team.name} removed`,
-                    )
-                  }
-                >
-                  <Icon name="close" className="size-4" />
-                </Button>
               </li>
             ))}
           </ol>

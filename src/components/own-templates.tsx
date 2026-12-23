@@ -23,20 +23,20 @@ export function OwnTemplates() {
         Your templates
       </h2>
       <p className="mt-1 text-sm text-soft">Saved on this device only.</p>
-      <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {mine.map((t) => (
           <li
             key={t.id}
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4"
+            className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card"
           >
             <div>
-              <h3 className="font-semibold">{t.name}</h3>
+              <h3 className="text-lg leading-snug font-bold break-words">{t.name}</h3>
               <p className="mt-0.5 text-sm text-soft">
                 {[t.sport, `${t.teams} teams`].filter(Boolean).join(", ")}
                 {t.config.basedOn && `. Your version of: ${t.config.basedOn.name}`}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="mt-auto flex flex-row-reverse justify-end gap-2">
               <Button
                 variant="ghost"
                 aria-label={`Delete ${t.name}`}

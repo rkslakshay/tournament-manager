@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FormatMark } from "@/components/format/format-mark";
+import { FlowSketch } from "@/components/format/stage-flow";
 import { CreateWizard } from "@/components/create-wizard";
 import { OwnTemplates, OwnTemplateWizard } from "@/components/own-templates";
-import { buttonClass } from "@/components/ui/button";
 import { competitionById, competitionForm, COMPETITIONS } from "@/lib/competitions";
 import { addStage } from "@/lib/design-edit";
 import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
@@ -130,6 +130,9 @@ function Starts() {
   );
 }
 
+/** Enough for every template to show all of its stages. */
+const SKETCH_TEAMS = 16;
+
 function Templates() {
   return (
     <div className="mt-8">
@@ -141,25 +144,27 @@ function Templates() {
         <p className="mt-1 text-sm text-soft">
           They work for any sport and fit themselves to your number of teams.
         </p>
-        <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DESIGN_TEMPLATES.map((t) => (
-            <li
-              key={t.id}
-              className="grid items-center gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
-            >
-              <div>
-                <h3 className="font-semibold">{t.name}</h3>
-                <p className="mt-0.5 max-w-prose text-sm text-soft">{t.description}</p>
-                <p className="mt-1 text-sm text-muted">
-                  {t.minTeams} teams or more. Similar to: {t.like}.
-                </p>
-              </div>
+            <li key={t.id}>
               <Link
                 href={`/new?template=${t.id}`}
                 aria-label={`Use ${t.name}`}
-                className={buttonClass("secondary")}
+                className="lift flex h-full flex-col overflow-hidden rounded-card"
               >
-                Use this
+                <span className="block h-32 border-b border-line bg-sunken/60 px-5 py-4">
+                  <FlowSketch
+                    design={designFromTemplate(t.id, SKETCH_TEAMS)}
+                    teams={SKETCH_TEAMS}
+                  />
+                </span>
+                <span className="flex flex-1 flex-col p-5">
+                  <span className="text-lg leading-snug font-bold">{t.name}</span>
+                  <span className="mt-1.5 text-sm text-soft">{t.description}</span>
+                  <span className="mt-auto pt-4 text-sm text-muted">
+                    {t.minTeams} teams or more. Similar to: {t.like}.
+                  </span>
+                </span>
               </Link>
             </li>
           ))}

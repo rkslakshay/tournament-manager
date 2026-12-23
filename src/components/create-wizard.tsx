@@ -343,7 +343,12 @@ function Review({ form }: { form: WizardForm }) {
       : []),
     ...(usesLeagueRules(form.format) && form.format !== "SWISS"
       ? ([
-          ["Table order", form.tiebreakers.map((t) => TIEBREAKER_LABELS[t]).join(", then ")],
+          [
+            "Table order",
+            form.tiebreakers
+              .map((t, i) => (i === 0 ? TIEBREAKER_LABELS[t] : TIEBREAKER_LABELS[t].toLowerCase()))
+              .join(", then "),
+          ],
         ] as Array<[string, string]>)
       : []),
     ["Forfeits", `Counted as ${walkoverScore.winner}–${walkoverScore.loser}, or the whole series`],

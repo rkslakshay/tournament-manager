@@ -36,6 +36,8 @@ Everything below lives in [globals.css](../src/app/globals.css). Components neve
 - Tailwind's own colours are switched off. `text-slate-500` does nothing.
 - `.night` gives any part of a light page the dark look: tournament headers and bands.
 - Gold is never the text colour on a light page; `gold-ink` is.
+- Light on navy (`.floodlit`) is cool white, never gold: gold over navy turns to olive. In the dark theme the band
+  is bluer than the page.
 - Colour never says something alone. A gold edge has a line of text under the table, a live match the
   word "Live".
 

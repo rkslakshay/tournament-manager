@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-23: Phase 14, independent visual review
+
+- **Looked at** every page and state as pictures, before and after, in both themes at 320, 375, 768 and 1280 px.
+- **Fixed, worst first:** a dashboard that could not load said "Your first tournament starts here"; the points of a Swiss table were outside the screen at 320 px; a stage could say its loser goes on and is out; a team name fell off the example match on phones; the Share button pushed the page down as it loaded; two parts of the landing page were blank in print and in pictures of the whole page.
+- **Improved:** templates show a picture of their stages; live matches have their own row on the dashboard; a double elimination has one size control; floodlights are white, because gold over navy looked olive; dark bands stand out from a dark page; one arrow for everything that folds; less gold on filters and buttons.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No route, API, database or engine change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, a new look for every page
 
 - **Design system** in navy and gold: named colours, radii, shadows and movements in `globals.css`, explained in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). It starts with what the audit found.

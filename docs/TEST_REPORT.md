@@ -3,6 +3,25 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 14: independent visual review (2026-12-23)
+
+Windows 11, on the final code of the review.
+
+| Check                     | Result                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| Lint, formatting, types   | Clean                                                                                         |
+| Unit tests with coverage  | 692 passed in 71 files; 98.53% of lines                                                       |
+| Server tests, PostgreSQL  | 222 passed in 31 files                                                                        |
+| Browser tests             | 73 passed, 3 skipped on purpose (brackets differ between phone and desktop)                   |
+| Pictures                  | 53 pages and states, light and dark, at 320, 375, 768 and 1280 px; none wider than its screen |
+| Layout shift, public page | 0.094 before, 0.001 after (375 px, local production build); 0.009 or less on six others       |
+| Error page                | Seen with an unreachable database, 375 px light and 1280 px dark                              |
+
+New tests: a dashboard that cannot load, one size control for a double elimination, the address that Share copies,
+and the sentence about a loser who goes on.
+
+**Not tested:** a real screen reader, real phones, Safari and Firefox.
+
 ## Phase 14: premium redesign (2026-12-23)
 
 Windows 11, on the code of branch `redesign/premium-ui`.

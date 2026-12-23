@@ -188,4 +188,5 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 14.4 Organizer dashboard; creation with preview and draft; admin page
 - [x] 14.5 Public pages: tables, fixtures, brackets with zoom, champion's podium
 - [x] 14.6 Motion, phones from 320 px, accessibility, tests, pictures
+- [x] 14.8 Independent visual review of every page, fixes and new pictures
 - [ ] 14.7 Try it with a real screen reader and on real phones

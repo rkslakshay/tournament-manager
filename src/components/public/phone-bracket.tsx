@@ -31,6 +31,9 @@ export function PhoneBracket({
   const [picked, setPicked] = useState<number | null>(null);
   const at = Math.min(picked ?? (over ? rounds.length - 1 : current), rounds.length - 1);
   const round = rounds[at];
+  /** Rounds come from the side they are on. */
+  const [shown, setShown] = useState({ at, enter: "animate-rise" });
+  if (shown.at !== at) setShown({ at, enter: at > shown.at ? "animate-forward" : "animate-back" });
   const chips = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Not scrollIntoView, which would move the page as well.
@@ -48,7 +51,7 @@ export function PhoneBracket({
     );
 
   return (
-    <div>
+    <div className="-mx-4 overflow-x-clip px-4">
       <div
         ref={chips}
         role="group"
@@ -70,7 +73,7 @@ export function PhoneBracket({
         ))}
       </div>
       <h3 className="sr-only">{round.title}</h3>
-      <ol key={at} className="animate-rise space-y-4">
+      <ol key={at} className={`${shown.enter} space-y-4`}>
         {round.matches.map((match) => {
           const winner = goesTo(match, "winner");
           const loser = goesTo(match, "loser");

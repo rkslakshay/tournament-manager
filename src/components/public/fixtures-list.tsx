@@ -48,7 +48,7 @@ export function FixturesList({ view, index }: { view: PublicView; index: Map<str
               {stageTitle(stage, specOf(view, stage))}
             </h2>
           )}
-          <div className="space-y-7">
+          <div key={show} className="stagger space-y-7">
             {rounds.map((round) => (
               <div key={round.key}>
                 <RoundHeading level={multiStage ? 3 : 2}>{round.title}</RoundHeading>

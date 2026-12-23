@@ -22,11 +22,11 @@ export function TournamentHeader({ view, note, actions, children }: Props) {
       <div className="relative mx-auto max-w-6xl px-4 py-6 sm:py-12">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div className="flex min-w-0 items-start gap-5">
-            <span className="hidden shrink-0 rounded-panel border border-gold/40 bg-surface p-4 text-gold sm:block">
+            <span className="hidden shrink-0 animate-pop rounded-panel border border-gold/40 bg-surface p-4 text-gold sm:block">
               <FormatMark format={format} className="h-12 w-15" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-3xl leading-tight font-extrabold break-words sm:text-5xl sm:leading-[1.08]">
+              <h1 className="animate-rise text-3xl leading-tight font-extrabold break-words sm:text-5xl sm:leading-[1.08]">
                 {name}
               </h1>
               <p className="mt-2 text-sm text-soft sm:text-base">
@@ -42,7 +42,10 @@ export function TournamentHeader({ view, note, actions, children }: Props) {
         </div>
         {children}
       </div>
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-gold" />
+      <div
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-0.5 origin-left animate-fill bg-gold"
+      />
     </header>
   );
 }

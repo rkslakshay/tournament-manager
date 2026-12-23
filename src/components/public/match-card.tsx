@@ -1,5 +1,6 @@
 import { Crest } from "@/components/crest";
 import { KickOffTime } from "@/components/kick-off-time";
+import { Arrive, Roll } from "@/components/motion";
 import { LiveMark } from "@/components/live-mark";
 import { formatOvers } from "@/engine/net-run-rate";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
@@ -38,7 +39,7 @@ export function MatchCard({
 
   return (
     <div
-      className={`rounded-card border bg-surface shadow-card transition-[border-color,box-shadow] ${live ? "border-live ring-1 ring-live" : final || lit ? "border-gold ring-1 ring-gold" : "border-line"} ${compact ? "h-full px-3 py-2" : "px-4 py-3"}`}
+      className={`rounded-card border bg-surface shadow-card transition-[border-color,box-shadow] duration-500 ${live ? "border-live ring-1 ring-live" : final || lit ? "border-gold ring-1 ring-gold" : "border-line"} ${compact ? "h-full px-3 py-2" : "px-4 py-3"}`}
     >
       <div
         className={`flex items-center justify-between gap-2 text-xs text-muted ${compact ? "mb-1" : "mb-2"}`}
@@ -73,7 +74,7 @@ export function MatchCard({
             data-team={side.teamId ?? undefined}
             className={`flex items-center justify-between gap-2 ${compact ? "h-7 text-sm" : "min-h-8"} ${finished && match.winnerTeamId && !won ? "text-muted" : ""}`}
           >
-            <span className="flex min-w-0 items-center gap-2">
+            <Arrive id={side.teamId} className="flex min-w-0 items-center gap-2">
               {side.teamId ? (
                 <Crest name={side.name} className={compact ? "text-[0.65rem]" : "text-xs"} />
               ) : (
@@ -88,7 +89,7 @@ export function MatchCard({
                 {side.name}
                 {won && <span className="sr-only"> (winner)</span>}
               </span>
-            </span>
+            </Arrive>
             <span
               className={`font-score shrink-0 ${compact ? "text-base" : "text-lg"} ${won ? "font-extrabold" : "font-semibold"}`}
             >
@@ -101,7 +102,7 @@ export function MatchCard({
               {!compact && side.bonus ? (
                 <span className="mr-2 text-xs font-normal text-muted">+{side.bonus} bonus</span>
               ) : null}
-              {played ? (side.score ?? "") : ""}
+              <Roll value={played ? (side.score ?? "") : ""} />
             </span>
           </div>
         );

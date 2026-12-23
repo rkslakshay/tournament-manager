@@ -1,6 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Crest } from "@/components/crest";
+import { Roll } from "@/components/motion";
 import { useMoves } from "@/components/use-moves";
 import type { PublicStandingRow } from "@/lib/public-view";
 import type { FlowRow } from "@/lib/stage-flow";
@@ -83,7 +85,7 @@ export function StandingsTable({
   notes = [],
   onTeam,
 }: Props) {
-  const body = useMoves<HTMLTableSectionElement>(rows.map((r) => r.teamId).join());
+  const body = useMoves<HTMLTableSectionElement>(rows.map((r) => r.teamId).join(), true);
   const withBuchholz = rows.some((r) => r.buchholz !== undefined);
   // Where a table has a column more, small phones leave out P: it is W, D and L together.
   const crowded = withBuchholz || runRate;
@@ -143,13 +145,14 @@ export function StandingsTable({
             </tr>
           </thead>
           <tbody ref={body}>
-            {rows.map((row) => {
+            {rows.map((row, i) => {
               const place = places.find((p) => p.first <= row.rank && row.rank <= p.last);
               return (
                 <tr
                   key={row.teamId}
                   data-move={row.teamId}
-                  className="border-b border-line transition-colors last:border-0 hover:bg-sunken/50"
+                  style={{ "--i": Math.min(i, 12) } as CSSProperties}
+                  className="relative animate-rise border-b border-line transition-colors last:border-0 hover:bg-sunken/50"
                 >
                   <td className="font-score relative py-3 pr-1 pl-4 text-base sm:pl-5">
                     {place && (
@@ -199,7 +202,7 @@ export function StandingsTable({
                     </td>
                   )}
                   <td className="font-score py-3 pr-4 pl-2 text-right text-lg leading-none font-extrabold sm:pr-5">
-                    {String(row.points).replace("-", "−")}
+                    <Roll value={String(row.points).replace("-", "−")} />
                   </td>
                 </tr>
               );

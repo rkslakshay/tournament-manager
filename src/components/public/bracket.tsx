@@ -134,6 +134,8 @@ function BracketSection({
   const x = (column: number) => column * (CARD_WIDTH + COLUMN_GAP);
   const cy = (y: number) => HEADER + y * ROW_HEIGHT;
   const rounds = [...new Set(layout.nodes.map((n) => n.column))];
+  /** Decided before the page was opened. What comes later is shown the moment it happens. */
+  const [known] = useState(() => new Set(matches.filter((m) => m.winnerTeamId).map((m) => m.id)));
 
   return (
     <div
@@ -156,13 +158,20 @@ function BracketSection({
               <g key={`${from}-${to}`} fill="none" strokeLinejoin="round">
                 <path d={path} className="stroke-line-strong" strokeWidth={2} />
                 {/* Drawn over the plain line the moment somebody goes through. */}
+                {winner && !known.has(from) && (
+                  <circle
+                    r={6}
+                    className="animate-comet fill-gold-bright opacity-0"
+                    style={{ offsetPath: `path("${path}")` }}
+                  />
+                )}
                 {winner && (
                   <path
                     d={path}
                     pathLength={1}
                     className="animate-draw stroke-gold transition-[stroke-width]"
                     strokeWidth={winner === team ? 4 : 2}
-                    style={{ "--i": a.column * 4 } as CSSProperties}
+                    style={{ "--i": known.has(from) ? a.column * 5 + 4 : 0 } as CSSProperties}
                   />
                 )}
               </g>
@@ -175,8 +184,8 @@ function BracketSection({
           return (
             <div
               key={`h-${column}`}
-              className="absolute top-0 truncate rounded-control bg-sunken px-3 py-1.5 text-center text-sm font-bold"
-              style={{ left: x(column), width: CARD_WIDTH }}
+              className="absolute top-0 animate-rise truncate rounded-control bg-sunken px-3 py-1.5 text-center text-sm font-bold"
+              style={{ left: x(column), width: CARD_WIDTH, "--i": column * 5 } as CSSProperties}
             >
               {title}
             </div>
@@ -185,13 +194,16 @@ function BracketSection({
         {layout.nodes.map((node) => (
           <div
             key={node.id}
-            className="absolute"
-            style={{
-              left: x(node.column),
-              top: cy(node.y) - CARD_HEIGHT / 2,
-              width: CARD_WIDTH,
-              height: CARD_HEIGHT,
-            }}
+            className="absolute animate-pop"
+            style={
+              {
+                left: x(node.column),
+                top: cy(node.y) - CARD_HEIGHT / 2,
+                width: CARD_WIDTH,
+                height: CARD_HEIGHT,
+                "--i": node.column * 5,
+              } as CSSProperties
+            }
           >
             <MatchCard
               view={view}

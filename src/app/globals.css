@@ -150,6 +150,11 @@
     transform: translateY(14px);
   }
 }
+@keyframes settle {
+  from {
+    transform: translateY(20px);
+  }
+}
 @keyframes pop {
   from {
     opacity: 0;
@@ -476,10 +481,13 @@
     animation: var(--animate-shimmer);
   }
 
-  /* Comes in as it is scrolled to. Without support, or motion, it is simply there. */
+  /*
+   * Moves into place as it is scrolled to, and is never invisible: print and pictures of a whole
+   * page do not scroll. Without support, or motion, it is simply there.
+   */
   @supports (animation-timeline: view()) {
     .reveal {
-      animation: rise linear both;
+      animation: settle linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
     }

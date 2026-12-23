@@ -84,7 +84,8 @@ export function MatchCard({
                 />
               )}
               <span
-                className={`truncate ${won ? "font-bold" : ""} ${side.teamId ? "" : "text-muted"}`}
+                // Holds the hidden word below: clipped with the name, it cannot widen the page.
+                className={`relative truncate ${won ? "font-bold" : ""} ${side.teamId ? "" : "text-muted"}`}
               >
                 {side.name}
                 {won && <span className="sr-only"> (winner)</span>}

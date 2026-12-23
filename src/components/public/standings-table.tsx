@@ -87,8 +87,8 @@ export function StandingsTable({
 }: Props) {
   const body = useMoves<HTMLTableSectionElement>(rows.map((r) => r.teamId).join(), true);
   const withBuchholz = rows.some((r) => r.buchholz !== undefined);
-  // Where a table has a column more, small phones leave out P: it is W, D and L together.
-  const crowded = withBuchholz || runRate;
+  // The smallest phones leave out P, to keep a name and the points in view: it is W, D and L together.
+  const crowded = draws || withBuchholz || runRate;
   const columns = [
     ...COLUMNS.filter(
       (c) => (draws || c.key !== "drawn") && (!runRate || c.key !== "goalDifference"),
@@ -107,12 +107,12 @@ export function StandingsTable({
           </caption>
           <thead className="text-xs text-muted">
             <tr className="border-y border-line bg-sunken/60">
-              <th scope="col" className="w-10 py-2 pr-1 pl-4 text-left font-medium sm:w-12">
+              <th scope="col" className="w-9 py-2 pr-1 pl-4 text-left font-medium sm:w-12">
                 <abbr title="Position" className="no-underline">
                   #
                 </abbr>
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="py-2 pr-0.5 pl-1 text-left font-medium sm:px-2">
                 Team
               </th>
               {columns.map((c) => (
@@ -120,7 +120,7 @@ export function StandingsTable({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    "w-8 px-1 py-2 text-right font-medium whitespace-nowrap sm:w-10 sm:px-2",
+                    "w-6 px-0.5 py-2 text-right font-medium whitespace-nowrap sm:w-10 sm:px-2",
                     c.wide && "hidden sm:table-cell",
                     crowded && c.key === "played" && "max-[360px]:hidden",
                   )}
@@ -137,7 +137,10 @@ export function StandingsTable({
                   </abbr>
                 </th>
               )}
-              <th scope="col" className="w-14 py-2 pr-4 pl-2 text-right font-medium sm:pr-5">
+              <th
+                scope="col"
+                className="w-11 py-2 pr-4 pl-1 text-right font-medium sm:w-14 sm:pr-5 sm:pl-2"
+              >
                 <abbr title="Points" className="no-underline">
                   Pts
                 </abbr>
@@ -163,7 +166,10 @@ export function StandingsTable({
                     )}
                     <span className={place ? "font-bold" : "text-muted"}>{row.rank}</span>
                   </td>
-                  <th scope="row" className="px-2 py-3 text-left font-semibold whitespace-nowrap">
+                  <th
+                    scope="row"
+                    className="py-3 pr-0.5 pl-1 text-left leading-snug font-semibold wrap-anywhere sm:px-2"
+                  >
                     <Crest
                       name={teamName(row.teamId)}
                       className="mr-2.5 align-middle text-xs max-[420px]:hidden"
@@ -172,7 +178,7 @@ export function StandingsTable({
                       <button
                         type="button"
                         onClick={() => onTeam(row.teamId)}
-                        className="-my-2.5 inline-flex min-h-10 items-center text-left underline-offset-4 hover:text-accent hover:underline"
+                        className="-my-2.5 inline-flex min-h-10 items-center py-2.5 text-left underline-offset-4 hover:text-accent hover:underline"
                       >
                         {teamName(row.teamId)}
                       </button>
@@ -188,7 +194,7 @@ export function StandingsTable({
                     <td
                       key={c.key}
                       className={cn(
-                        "px-1 py-3 text-right text-soft tabular-nums sm:px-2",
+                        "px-0.5 py-3 text-right whitespace-nowrap text-soft tabular-nums sm:px-2",
                         c.wide && "hidden sm:table-cell",
                         crowded && c.key === "played" && "max-[360px]:hidden",
                       )}
@@ -201,7 +207,7 @@ export function StandingsTable({
                       {row.buchholz}
                     </td>
                   )}
-                  <td className="font-score py-3 pr-4 pl-2 text-right text-lg leading-none font-extrabold sm:pr-5">
+                  <td className="font-score py-3 pr-4 pl-1 text-right text-lg leading-none font-extrabold sm:pr-5 sm:pl-2">
                     <Roll value={String(row.points).replace("-", "−")} />
                   </td>
                 </tr>

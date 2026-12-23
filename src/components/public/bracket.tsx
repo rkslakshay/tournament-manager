@@ -67,7 +67,10 @@ export function Bracket({ view, index, stage }: Props) {
         >
           Fit
         </SizeButton>
-        <SizeButton label="Full size" onClick={() => resize(1)}>
+        <SizeButton
+          label={`${Math.round(zoom * 100)}%, back to full size`}
+          onClick={() => resize(1)}
+        >
           <span className="font-score">{Math.round(zoom * 100)}%</span>
         </SizeButton>
         <SizeButton label="Zoom in" onClick={() => resize(zoom + 0.15)}>

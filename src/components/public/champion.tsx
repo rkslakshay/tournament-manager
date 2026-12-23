@@ -26,11 +26,11 @@ export function Champion({ view }: { view: PublicView }) {
           Every match is played. The full story is below.
         </p>
       </div>
-      <ol className="relative flex w-full max-w-md items-end justify-center gap-1.5 lg:w-[26rem]">
+      <ol className="relative flex w-full max-w-md items-end justify-center gap-1 sm:gap-1.5 lg:w-[26rem]">
         {podium.map((id, i) => (
           <li key={id} className={`flex min-w-0 flex-1 flex-col ${STEPS[i]?.split(" ")[0]}`}>
             <span
-              className="flex animate-rise flex-col items-center gap-2 px-1 pb-3 text-center"
+              className="flex animate-rise flex-col items-center gap-2 pb-3 text-center sm:px-1"
               style={{ "--i": 6 + (podium.length - 1 - i) * 6 } as CSSProperties}
             >
               {i === 0 && (
@@ -47,7 +47,7 @@ export function Champion({ view }: { view: PublicView }) {
                 </span>
               )}
               <Crest name={name(id)} className={i === 0 ? "text-2xl" : "text-lg"} />
-              <span className="line-clamp-2 w-full text-sm leading-tight font-bold break-words">
+              <span className="line-clamp-3 w-full text-xs leading-tight font-bold break-words hyphens-auto min-[375px]:text-sm">
                 {name(id)}
               </span>
             </span>

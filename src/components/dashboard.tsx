@@ -12,6 +12,7 @@ import { MatchCard } from "@/components/public/match-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
+import { usePhone } from "@/components/use-phone";
 import { useManagedViews } from "@/components/use-managed-views";
 import { overviewOf, type Overview } from "@/lib/dashboard";
 import type { PublicMatch } from "@/lib/public-view";
@@ -78,6 +79,7 @@ export function Dashboard() {
 }
 
 function Overviews({ all }: { all: Overview[] }) {
+  const phone = usePhone();
   const [filter, setFilter] = useState<Filter>("all");
   const count = (f: Filter) => all.filter((o) => f === "all" || o.phase === f).length;
   const shown = all.filter((o) => filter === "all" || o.phase === filter);
@@ -105,18 +107,18 @@ function Overviews({ all }: { all: Overview[] }) {
         ).map(([term, value, icon], i) => (
           <div
             key={term}
-            className="flex animate-rise items-center gap-4 border-line p-4 max-lg:odd:border-r max-lg:nth-[-n+2]:border-b sm:p-5 lg:not-last:border-r"
+            className="relative flex animate-rise flex-col-reverse justify-end border-line p-4 max-lg:odd:border-r max-lg:nth-[-n+2]:border-b sm:py-5 sm:pr-5 sm:pl-20 lg:not-last:border-r"
             style={{ "--i": i } as CSSProperties}
           >
-            <span className="rounded-control bg-gold-soft p-2.5 text-gold-ink max-sm:hidden">
-              <Icon name={icon} />
-            </span>
-            <div className="flex flex-col-reverse">
-              <dt className="text-sm text-muted">{term}</dt>
-              <dd className="font-score text-2xl leading-tight font-extrabold sm:text-3xl">
-                {value}
-              </dd>
-            </div>
+            <dt className="text-sm text-muted">
+              <span className="absolute top-1/2 left-5 -translate-y-1/2 rounded-control bg-gold-soft p-2.5 text-gold-ink max-sm:hidden">
+                <Icon name={icon} />
+              </span>
+              {term}
+            </dt>
+            <dd className="font-score text-2xl leading-tight font-extrabold sm:text-3xl">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -127,6 +129,7 @@ function Overviews({ all }: { all: Overview[] }) {
             id="live"
             title="Live now"
             items={live}
+            scrolls={phone && live.length > 1}
             className="stagger -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 max-sm:*:w-64 max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 sm:pb-0 lg:grid-cols-3"
           />
         </div>
@@ -269,11 +272,14 @@ function MatchShelf({
   id,
   title,
   items,
+  scrolls = false,
   className,
 }: {
   id: string;
   title: string;
   items: Array<{ o: Overview; match: PublicMatch }>;
+  /** Wider than the screen: the arrow keys must be able to move it. */
+  scrolls?: boolean;
   className: string;
 }) {
   return (
@@ -281,7 +287,11 @@ function MatchShelf({
       <h2 id={id} className="font-display mb-4 text-xl font-bold">
         {title}
       </h2>
-      <ul className={className}>
+      <ul
+        tabIndex={scrolls ? 0 : undefined}
+        aria-label={scrolls ? `${title}, scroll sideways for more` : undefined}
+        className={`focus-visible:-outline-offset-2 ${className}`}
+      >
         {items.map(({ o, match }) => (
           <li key={match.id}>
             <p className="mb-1.5 truncate text-sm font-semibold text-soft">

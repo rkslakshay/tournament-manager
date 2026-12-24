@@ -72,6 +72,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await page.goto("/");
     await check("home");
+    await page.goto("/privacy");
+    await check("privacy");
     await page.goto("/dashboard");
     await expect(
       page.getByRole("heading", { name: "Your first tournament starts here" }),

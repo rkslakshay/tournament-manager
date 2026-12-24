@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
+    // Shared by link, not listed: names of players may be in there. A robots.txt that forbids these
+    // pages would hide this very header from search engines.
+    ...["/t/:path*", "/api/:path*"].map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+    })),
     // Another site must not put these in an invisible frame and borrow the organizer's clicks.
     // Public pages may be shown inside a club's own website.
     ...["/new", "/t/:slug/admin"].map((source) => ({

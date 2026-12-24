@@ -30,6 +30,7 @@ const FOOTER = [
   ],
   [
     ["/competitions", "Formats of real competitions"],
+    ["/privacy", "Privacy and contact"],
     ["https://github.com/rkslakshay/tournament-manager", "Source code"],
   ],
 ] as const;

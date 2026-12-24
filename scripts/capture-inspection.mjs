@@ -4,25 +4,35 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
-import { openPanel, openSection, startDemoServer } from "./demo-server.mjs";
+import { openPanel, openSection, photograph, startDemoServer } from "./demo-server.mjs";
 
 const OUT = "docs/inspection";
+// Without motion: a picture must show the finished page, not a moment of an entrance.
+const LOOK = { colorScheme: "light", reducedMotion: "reduce" };
 const DEVICES = {
-  desktop: { viewport: { width: 1280, height: 860 } },
-  mobile: { ...devices["Pixel 7"], deviceScaleFactor: 2 },
+  desktop: { ...LOOK, viewport: { width: 1280, height: 860 } },
+  mobile: { ...LOOK, ...devices["Pixel 7"], deviceScaleFactor: 2 },
 };
 const TEAMS = ["Red Lions", "Blue Sharks", "Green Eagles", "Golden Baers"];
 
 async function journey(browser, base, brokenBase, device) {
-  const context = await browser.newContext({ ...DEVICES[device], colorScheme: "light" });
+  const context = await browser.newContext(DEVICES[device]);
   const page = await context.newPage();
   const button = (name) => page.getByRole("button", { name, exact: typeof name === "string" });
-  const shot = async (name, { fullPage = false } = {}) => {
-    await page.waitForTimeout(350);
-    await page.screenshot({ path: `${OUT}/${device}/${name}.png`, fullPage });
+  const take = async (from, name, { fullPage = false } = {}) => {
+    // From further down, the sticky header would be drawn in the middle of a whole page.
+    if (fullPage) await from.evaluate(() => window.scrollTo(0, 0));
+    await from.waitForTimeout(350);
+    await photograph(from, `${OUT}/${device}/${name}.png`, { fullPage });
     console.log(`  ${device}/${name}.png`);
   };
+  const shot = (name, options) => take(page, name, options);
   const top = () => page.evaluate(() => window.scrollTo(0, 0));
+  /** Send the last message away, so that it does not lie over what the next picture is about. */
+  const quiet = async () => {
+    await button("Dismiss message").click();
+    await button("Dismiss message").waitFor({ state: "detached" });
+  };
   const enter = async (home, away, homeScore, awayScore) => {
     const form = page.getByRole("form", {
       name: new RegExp(`${home} vs ${away}|${away} vs ${home}`),
@@ -49,6 +59,8 @@ async function journey(browser, base, brokenBase, device) {
   await shot("04-create-review");
   await button("Create tournament").click();
   const link = page.getByLabel("Admin link");
+  await link.waitFor();
+  await top();
   const adminUrl = await link.inputValue();
   // Never photograph a real token, not even a throwaway one.
   await link.evaluate((el) => {
@@ -66,7 +78,7 @@ async function journey(browser, base, brokenBase, device) {
   await shot("07-teams-and-preview", { fullPage: true });
   const viewer = await context.newPage();
   await viewer.goto(`${base}/t/${slug}`, { waitUntil: "networkidle" });
-  await viewer.screenshot({ path: `${OUT}/${device}/08-overview-before-start.png` });
+  await take(viewer, "08-overview-before-start");
   await openSection(page, "Start");
   await button("Start tournament").click();
   await shot("09-confirm-start");
@@ -77,7 +89,7 @@ async function journey(browser, base, brokenBase, device) {
   await button("Auto-schedule").click();
   await page.getByRole("status").filter({ hasText: "Schedule updated" }).waitFor();
   await top();
-  await button("Dismiss message").click();
+  await quiet();
   await openSection(page, "Results");
   await shot("10-admin-dashboard");
 
@@ -90,6 +102,7 @@ async function journey(browser, base, brokenBase, device) {
   await save(await enter("Red Lions", "Green Eagles", 3, 0));
   await button("Mark live").first().click();
   await page.getByRole("status").filter({ hasText: "Match is live" }).waitFor();
+  await quiet();
 
   // Fixing mistakes
   await button(/^Finished/).click();
@@ -101,6 +114,7 @@ async function journey(browser, base, brokenBase, device) {
   await shot("14-result-cleared");
   await button(/^To play/).click();
   await save(await enter("Red Lions", "Golden Baers", 2, 1));
+  await quiet();
   const panel = await openPanel(page, "Teams", "Teams: names, points, withdrawals");
   await panel.locator("li summary").filter({ hasText: "Golden Baers" }).click();
   await page.getByLabel("New name for Golden Baers").fill("Golden Bears");
@@ -112,16 +126,17 @@ async function journey(browser, base, brokenBase, device) {
     .getByRole("button", { name: "Rename" })
     .click();
   await page.getByRole("status").filter({ hasText: "Renamed" }).waitFor();
+  await quiet();
   await panel.locator("li summary").filter({ hasText: "Green Eagles" }).click();
   await button("Withdraw Green Eagles…").click();
   await shot("24-withdraw-team");
   await button("Cancel").click();
-  await openPanel(page, "History", "History of changes");
+  const history = await openPanel(page, "History", "History of changes");
   await page
     .getByText(/^Cleared .* vs /)
     .first()
     .waitFor();
-  await page.getByText("History of changes").evaluate((el) => el.scrollIntoView());
+  await history.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot("29-history");
   await openSection(page, "Access");
   await button("Remove from this device").click();
@@ -131,11 +146,7 @@ async function journey(browser, base, brokenBase, device) {
   // What everybody else sees
   await viewer.bringToFront();
   await viewer.goto(`${base}/t/${slug}`, { waitUntil: "networkidle" });
-  const publicShot = async (name) => {
-    await viewer.waitForTimeout(350);
-    await viewer.screenshot({ path: `${OUT}/${device}/${name}.png` });
-    console.log(`  ${device}/${name}.png`);
-  };
+  const publicShot = (name, options) => take(viewer, name, options);
   await publicShot("17-overview-and-standings");
   await viewer.getByRole("tab", { name: "Fixtures" }).click();
   await viewer.getByLabel("Show").selectOption({ label: "Red Lions" });
@@ -155,18 +166,15 @@ async function journey(browser, base, brokenBase, device) {
   await viewer.getByLabel("Sport").fill("Football");
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   await viewer.getByRole("radio", { name: /Custom format/ }).check();
-  await viewer.screenshot({ path: `${OUT}/${device}/26-ready-made-formats.png`, fullPage: true });
+  await publicShot("26-ready-made-formats", { fullPage: true });
   await viewer.getByRole("button", { name: "Use Cup and plate" }).click();
-  await viewer.waitForTimeout(350);
-  await viewer.screenshot({ path: `${OUT}/${device}/27-designer.png`, fullPage: true });
+  await publicShot("27-designer", { fullPage: true });
   await viewer.getByRole("button", { name: /^Cup/ }).click();
   await viewer.getByLabel("To place").first().fill("6");
-  await viewer.waitForTimeout(350);
-  await viewer.screenshot({ path: `${OUT}/${device}/28-designer-problem.png`, fullPage: true });
-  console.log(`  ${device}/26 to 28`);
+  await publicShot("28-designer-problem", { fullPage: true });
 
   // When something is wrong
-  const stranger = await browser.newContext({ ...DEVICES[device], colorScheme: "light" });
+  const stranger = await browser.newContext(DEVICES[device]);
   const other = await stranger.newPage();
   for (const [name, url] of [
     ["21-error-try-again", `${brokenBase}/t/demo-league`],
@@ -174,9 +182,7 @@ async function journey(browser, base, brokenBase, device) {
     ["23-admin-link-needed", `${base}/t/${slug}/admin`],
   ]) {
     await other.goto(url, { waitUntil: "networkidle" });
-    await other.waitForTimeout(350);
-    await other.screenshot({ path: `${OUT}/${device}/${name}.png` });
-    console.log(`  ${device}/${name}.png`);
+    await take(other, name);
   }
   await stranger.close();
   await context.close();
@@ -195,8 +201,11 @@ let failed = false;
 const browser = await chromium.launch();
 try {
   await new Promise((r) => setTimeout(r, 4000));
-  for (const device of Object.keys(DEVICES))
-    await journey(browser, server.base, "http://localhost:3219", device);
+  await Promise.all(
+    Object.keys(DEVICES).map((device) =>
+      journey(browser, server.base, "http://localhost:3219", device),
+    ),
+  );
 } catch (error) {
   console.error(error);
   failed = true;

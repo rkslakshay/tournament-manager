@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-24: Pictures of the redesign
+
+- **`docs/demo.gif`** shows the new design and is filmed instead of put together from 11 still pictures: organizer in the light theme, viewer in the dark one, up to the champion. 116 frames, 25.9 s, 953 KB (before: 494,714 bytes). One palette and only the changed pixels of each frame keep it small. The field of the admin link is overwritten before filming; the old mask no longer covered it.
+- **`docs/inspection/`**: all 58 pictures and `docs/screenshots/error.png` retaken; 11 MB became 5.6 MB.
+- **`docs/screenshots/`**: the other 63 were taken again and compared with the old ones pixel by pixel. 15 showed something else and were replaced: tables on phones, the marked step when creating, messages on phones, a header in the wrong place. The rest differ only in the time of day or the beat of a live mark, and stay.
+- **Scripts:** still pictures are taken without motion, from the top of the page, and saved with 256 colours. `INSPECTION.md` lost two statements that the new pictures contradict.
+- No app, engine, API or database change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, last fixes for phones
 
 - **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.

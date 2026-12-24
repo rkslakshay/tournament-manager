@@ -1,4 +1,4 @@
-# Visual inspection package (2026-12-20)
+# Visual inspection package (2026-12-24)
 
 Every picture is the running app, taken by `npm run inspection`, which plays one tournament ("Sunday
 Cup") through the real screens. Codes are masked.
@@ -49,8 +49,7 @@ admin link ([desktop](inspection/desktop/23-admin-link-needed.png),
 ## Design decisions
 
 - **The next job comes first.** Admin opens on "To play"; finished matches are one click away.
-- **Navy and gold.** The pictures above are from before the redesign of Phase 14; its rules are in
-  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- **Navy and gold.** The rules of the design are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **No accounts.** One private link to manage, one public link to follow.
 - **Ask only when it matters.** Saving a score is instant. Starting, clearing and resetting ask first.
 - **Phone first for scores.** Larger score boxes and buttons on a phone; tables drop the goals columns.
@@ -64,7 +63,6 @@ Reviewed again on all pictures above, desktop and phone.
 3. **Fixtures on a wide screen** leave the right side empty when one team is chosen.
 4. **Dead space on short pages** (error, not found, admin link needed).
 5. **Column heads** P, W, D, L explain themselves only on hover.
-6. **The admin page is long** on a phone: schedule, teams and device access sit below all matches.
 
 ## Accessibility and usability
 

@@ -182,6 +182,7 @@ formats use the generators below directly. What each part can and cannot do is i
 - `startTournament`: runs the right generator, persists stages and matches in one transaction, sets status IN_PROGRESS
 - `recordResult(matchId, scores)`: validates, persists, calls `propagate`, applies changes, publishes SSE event, all in one transaction
 - `editResult`: same as above, with invalidation policy
+- `removeTournament`: deletes it with everything that belongs to it, after checking code and name again
 - `getPublicView(slug)`: matches plus derived standings, safe for public exposure (no admin token)
 
 **One change at a time per tournament.** Every service that changes a tournament runs inside
@@ -197,18 +198,31 @@ tournament must use it too, and must read whatever it decides on inside it.
   at most 5 seconds.
 - No deadlock between two changes: both take the tournament's row first.
 
+**One public view for many readers.** `publishedView` (`src/server/services/public-view.ts`) keeps finished
+views in memory, at most 10 million characters, least recently used out first. Every read still asks the
+database for one small row, the `revision` of the tournament, and builds the view again only when that is
+new. `changeTournament` raises it in the same transaction as the change, so a kept view is never out of
+date, whichever server made the change, and no server has to tell the others. A view is only kept, or
+sent, when the revision was the same before and after reading it: nobody sees half of a change (after five
+tries under constant changes it settles for the latest it read, and does not keep it). Admin answers and
+errors are never kept.
+
+**Limits** (`src/server/api/rate-limit.ts`): the server's own count first, then one
+`INSERT ... ON CONFLICT` in the table `RateLimit`. It runs outside the transaction of the change, so it
+never waits for a tournament. Rules: [SECURITY.md](SECURITY.md#limits).
+
 ## 5. Real-time
 
 - SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchId}` after commit.
 - Public page opens `EventSource('/api/t/{slug}/events')`. On event, it refetches the view (simple and consistent), with polling fallback.
-- Several server instances need Redis to see each other's events; without it, viewers catch up by polling. Public GETs can be cached at the edge with short TTL and revalidated on write.
+- Several server instances need Redis to see each other's events; without it, viewers catch up by polling. A removed tournament sends `tournament_removed` and ends the stream.
 
 ## 6. Security
 
 - Admin token: 32 random bytes, shown once, stored as SHA-256 hash, compared in constant time.
 - All write endpoints require the token. Public endpoints are read-only.
 - The token sits after `#` in the link, which browsers never send. Replacing it takes two steps, so a lost reply locks nobody out.
-- Rate-limit write endpoints and tournament creation. Requests over 100 KB are refused before they are validated.
+- Limits hold across servers and ignore addresses that a client only claims. Requests over 100 KB are refused before they are validated.
 - Never expose admin token hash or internal IDs that are not needed.
 
 ## 7. Testing strategy

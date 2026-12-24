@@ -255,7 +255,7 @@ Say these before someone else finds them:
   production. I can't quote real-world performance.
 - **No load testing.** The scaling answers are designs, not measurements.
 - **The Redis adapter is tested only with `ioredis-mock`**, never against a live Redis server.
-- **The rate limiter is in memory**, so it is per instance on serverless hosting.
+- **Limits for reading are per server.** Those for creating and changing are counted in the database.
 - **The Swiss pairing is Monrad-style**, not the official FIDE Dutch system; colour balance only
   counts home games.
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.

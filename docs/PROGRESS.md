@@ -1,5 +1,16 @@
 # Progress Log
 
+## 2026-12-24: Limits that hold, faster public pages, removing a tournament, privacy
+
+- **Limits** were kept in the memory of each server and believed whatever address a client claimed, so two servers allowed twice as much and a made-up address allowed everything. Wrong codes also used up the limit of an organizer on the same Wi-Fi. They are now counted in the database, per tournament for organizers, and only addresses added by a known proxy count ([SECURITY.md](SECURITY.md#limits)).
+- **Public view:** every read built it again from all matches. A server now keeps it and asks the database only for the `revision` of the tournament, which every change raises ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A browser that has it already gets an empty 304.
+- **Removing a tournament:** on the admin page, by typing its name. It takes its turn like every change and deletes everything that belongs to it. Pages that are open say so.
+- **Privacy:** a page that says what is public, stored and removable; a note where names are entered; search engines are asked not to list tournaments.
+- **Found on the way:** the picture of a shared link could be kept for a year, also after a rename; a dialog put the focus on its first field instead of Cancel.
+- **Tests:** three new files and more cases in others. Preparing a test database may now take 60 seconds: on a busy computer the default of 10 was too short. No expectation was changed for that. One was changed on purpose: the public view is `private, no-cache` instead of `no-store`.
+- **Migration** `rate_limit_and_revision`: one column with a default, one table. Local databases need it once ([DEPLOYMENT.md](DEPLOYMENT.md#databases-from-before-24-december-2026)). No new dependency.
+- **Open:** a private contact address ([BLOCKERS.md](../BLOCKERS.md)). Results: [TEST_REPORT.md](TEST_REPORT.md). Not pushed, not deployed.
+
 ## 2026-12-24: Changes to one tournament, one after the other
 
 - **Found** in the audit and reproduced through the API on PostgreSQL: two results saved at the same moment could leave a knockout round empty, a league unfinished or a Swiss round unpaired, although both answered 200. A team added or removed during the start gave wrong fixtures; two teams added together got the same seed.

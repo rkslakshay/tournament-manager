@@ -3,6 +3,57 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Limits, public view, removal and privacy (2026-12-24)
+
+Windows 11, local production builds, throwaway databases. "Before" is the build of the previous entry.
+
+| Check                                     | Result                                                  |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                   |
+| Unit tests                                | 827 passed in 77 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL                  | 318 passed in 34 files                                  |
+| Browser tests                             | 119 passed, 3 skipped on purpose                        |
+| Six faults put in on purpose              | Each made at least one test fail                        |
+| Migration on a copy of a used database    | 13 tournaments and 224 matches unchanged                |
+| Changed pages, 320 to 1280 px             | Looked at in light and dark; no sideways scrolling      |
+
+Two servers on one PostgreSQL, limits at their defaults, requests shared between both:
+
+| Requests                                          | Before       | After |
+| ------------------------------------------------- | ------------ | ----- |
+| 30 new tournaments from one address (limit 10)    | 20 allowed   | 10    |
+| The same, claiming another address each time      | 30 allowed   | 10    |
+| The same, with the table for the counts gone      | -            | 20    |
+| 300 wrong codes (limit 120)                       | 240 answered | 120   |
+| The organizer from that same address, after that  | Refused      | Works |
+| 20 schedules of one tournament at once (limit 10) | 20 run       | 10    |
+
+Speed, one run, median. The computer was in use, so small differences mean nothing.
+
+| What                                           | Before | After       |
+| ---------------------------------------------- | ------ | ----------- |
+| Public view, 1,485 matches (588 KB)            | 84 ms  | 18 ms       |
+| The same, 100 at once, until the last          | 2.2 s  | 0.5 s       |
+| The same, nothing changed                      | 588 KB | 0 KB, 15 ms |
+| Public view, 28 matches                        | 29 ms  | 15 ms       |
+| HTML page, 1,485 matches                       | 345 ms | 333 ms      |
+| Reads while the largest schedule is made (3 s) | 59 ms  | 18 ms       |
+| 200 reads and 20 saves at once, 5 connections  | 6.7 s  | 2.6 s       |
+| Saving a result, 28 matches                    | 28 ms  | 36 ms       |
+| Saving a result, 1,485 matches                 | 96 ms  | 141 ms      |
+| Memory after 1,500 reads of 20 leagues         | 594 MB | 509 MB      |
+
+- **Up to date:** 60 results saved on one server and read at once on the other: none out of date.
+- **Removal** while 30 saves and 60 reads were under way: 24 saves finished before it, 6 got 404, no
+  error 500, no team, stage or match left behind.
+- **Still right:** knockout results at the same moment on two servers, the limit of 1,500 matches, broken text.
+
+**Known limits:** saving got slower, by the shared count and by preparing the view. A visitor connected to
+another server than the one that removed a tournament learns it within 30 seconds, as with results, unless
+Redis is set up. Rendering the HTML page of a very large tournament is as slow as before.
+
+**Not tested:** a real host with its proxy, a database over a network, a pooler, hours of load.
+
 ## Changes at the same moment (2026-12-24)
 
 Windows 11, local production build, throwaway databases.

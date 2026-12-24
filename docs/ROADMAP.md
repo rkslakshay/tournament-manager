@@ -191,3 +191,10 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 14.8 Independent visual review of every page, fixes and new pictures
 - [x] 14.9 Motion audit, motion system and upgrade, checked on recordings
 - [ ] 14.7 Try it with a real screen reader and on real phones
+
+## Phase 15: Safe under load, and private
+
+- [x] 15.1 Fast scheduling, one match limit, refused broken text
+- [x] 15.2 Changes to one tournament, one after the other
+- [x] 15.3 Limits across servers, one kept public view, removing a tournament, privacy page
+- [ ] 15.4 A private contact address, and a check of the privacy page (owner, see [BLOCKERS.md](../BLOCKERS.md))

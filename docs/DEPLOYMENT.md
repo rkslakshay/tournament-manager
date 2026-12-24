@@ -139,12 +139,14 @@ limits in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
 ## Step 7. Free protection against misuse (10 minutes)
 
 Anyone can create tournaments and read public pages, and each request counts against the free
-allowances. These settings are free on both plans (read from their pages on 2026-12-22); the code
+allowances. The app has limits of its own ([SECURITY.md](SECURITY.md#limits)), but a request it refuses
+still counts. These settings are free on both plans (read from their pages on 2026-12-22); the code
 needs no change.
 
 - **Vercel → Firewall:** turn on **Bot Protection** (a managed rule set). Add the one rate-limit rule
   the free plan allows: requests whose path starts with `/api/`, counted per IP address, for example
-  300 per 60 seconds, action **Deny**. A busy organizer stays far below that.
+  3,000 per 60 seconds, action **Deny**. Not much lower: everybody on the Wi-Fi of a club house has the
+  same address, and after each result every open page asks once.
 - **Vercel → Firewall → Attack Mode:** switch it on only while the site is being flooded.
 - **Neon → your branch → Compute → Edit:** check the size. A fixed **0.25** uses the monthly hours
   most slowly and is plenty for this site.
@@ -230,14 +232,16 @@ admin page instead.) This also makes the old link stop working.
 
 ### Environment variables
 
-| Variable                       | Required    | Notes                                                              |
-| ------------------------------ | ----------- | ------------------------------------------------------------------ |
-| `DATABASE_URL`                 | yes         | Neon pooled string plus `&pgbouncer=true&connect_timeout=15`       |
-| `DIRECT_URL`                   | yes         | Neon direct string, used for migrations                            |
-| `NEXT_PUBLIC_SITE_URL`         | recommended | Full `https://` address; used for link previews                    |
-| `REDIS_URL`                    | no          | Skip for the trial. Instant cross-instance updates, `rediss://...` |
-| `RATE_LIMIT_CREATE_PER_HOUR`   | no          | Default `10` new tournaments per network address                   |
-| `RATE_LIMIT_WRITES_PER_MINUTE` | no          | Default `120` admin actions per network address                    |
+| Variable                       | Required     | Notes                                                                                                                                                    |
+| ------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | yes          | Neon pooled string plus `&pgbouncer=true&connect_timeout=15`                                                                                             |
+| `DIRECT_URL`                   | yes          | Neon direct string, used for migrations                                                                                                                  |
+| `NEXT_PUBLIC_SITE_URL`         | recommended  | Full `https://` address; used for link previews                                                                                                          |
+| `REDIS_URL`                    | no           | Skip for the trial. Instant cross-instance updates, `rediss://...`                                                                                       |
+| `RATE_LIMIT_CREATE_PER_HOUR`   | no           | Default `10` new tournaments per network address                                                                                                         |
+| `RATE_LIMIT_WRITES_PER_MINUTE` | no           | Default `120` changes per tournament, and as many wrong codes per network address                                                                        |
+| `RATE_LIMIT_READS_PER_MINUTE`  | no           | Default `3000` API reads per network address and server                                                                                                  |
+| `TRUSTED_PROXIES`              | no on Vercel | How many proxies of your own add to `X-Forwarded-For`. Vercel counts as `1` by itself. Elsewhere the default is `0`: all visitors share one larger limit |
 
 `vercel.json` runs `npm run build:prod`: generate the PostgreSQL client, apply pending migrations
 over `DIRECT_URL`, then `next build`. Migrations run before the new version goes live, so every
@@ -280,9 +284,26 @@ refetches the full view on every reconnect and re-syncs every 30 seconds while c
 every 10 seconds if SSE fails entirely). A hidden tab disconnects and catches up when it is shown
 again, so forgotten tabs do not use up the free allowances. So **without Redis** a viewer may see a result up to about
 30 seconds late on serverless hosting; **with Redis** updates arrive immediately. Public GET
-responses could also be cached at the edge with a short TTL.
+responses are not cached at the edge: they would be out of date for as long as they are kept.
 
-### Rate limiting on serverless
+### Rate limiting
 
-The rate limiter is in memory too, so on Vercel limits apply per instance (looser than configured).
-For strict limits, back it with Redis (for example Upstash) or use Vercel's firewall rules.
+Counts for creating, changing and wrong codes are in the table `RateLimit`, so they hold across all
+servers; reads and live connections are counted by each server. Rules and what happens when the table
+cannot be reached: [SECURITY.md](SECURITY.md#limits).
+
+On your own server, put a proxy in front that sets or adds to `X-Forwarded-For`, set `TRUSTED_PROXIES=1`,
+and make sure nobody can reach the app without that proxy.
+
+### Databases from before 24 December 2026
+
+The migration `rate_limit_and_revision` adds a column with a default and a new table. It changes no
+existing row, and the version before works with it. `npm run build:prod` applies it. A local database needs
+it once, or the app cannot read tournaments: make a copy of the file, then
+
+```powershell
+npx prisma migrate deploy
+```
+
+Whoever changes tournaments directly in the database must also raise `revision` of that tournament;
+otherwise servers keep showing the view from before.

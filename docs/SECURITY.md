@@ -26,18 +26,24 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   most 20 problems. Together these contain GHSA-mrhx-c7xc-m3w5 in zod 3: before the item limit, one
   100 KB request could keep the server busy for 3 seconds or get an 11.9 MB answer; now it takes under
   0.1 seconds and 5 KB (measured in Phase 12).
-- **Rate limits:** creating tournaments, 10 per hour per client; admin writes and link activation,
-  120 per minute per client (`src/server/api/rate-limit.ts`).
-- **Database:** only Prisma's query builder. The application has no raw SQL; the only raw SQL is
-  in the test helpers that create and drop test databases.
+- **Rate limits:** see [Limits](#limits) below.
+- **Removing a tournament:** needs its admin code and its name, checked on the server. The code is
+  checked again when the removal gets its turn, so a link replaced in the meantime cannot do it.
+- **Database:** Prisma's query builder. The only raw SQL in the application is one fixed statement
+  that sets how long a change waits for its turn; nothing a visitor sends ends up in it.
 - **Errors:** unexpected errors answer `Something went wrong` (500) and the details go to the server
   log only. Expected errors have a short, fixed message.
 - **Headers:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `Permissions-Policy` (no camera, microphone or location). The create page and the admin page also
   send `frame-ancestors 'none'`, so another site cannot frame them and borrow the organizer's clicks.
   Public pages can be framed on purpose, so that a club can show its table on its own website.
-- **Caching:** answers that carry an admin code, and the tournament view, are sent with
-  `Cache-Control: no-store`, so no browser or proxy keeps them.
+- **Caching:** answers that carry an admin code, and all errors, are sent with
+  `Cache-Control: no-store`. The public view is `private, no-cache`: a browser may keep it but asks each
+  time whether it is still right, and no shared cache stores it. The server's own copy holds only the
+  public view ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). Link pictures may be kept for a minute.
+- **Search engines:** tournament pages, their pictures and the API send `X-Robots-Tag: noindex`. That is
+  a request, not protection. There is no `robots.txt`: a crawler that may not open a page would not see
+  the header.
 - **Uploads:** none. Podium accepts no files.
 - **HTML:** React escapes everything; nothing uses `dangerouslySetInnerHTML`.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
@@ -45,6 +51,33 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Own templates:** kept in the browser's `localStorage` only, and checked with zod when read, so a
   damaged entry is skipped rather than loaded.
 - **Logs:** the server logs errors, never request bodies or admin codes.
+
+## Limits
+
+| What                        | Limit                             | Counted per                | Where the count lives |
+| --------------------------- | --------------------------------- | -------------------------- | --------------------- |
+| New tournaments             | 10 an hour                        | network address            | database, all servers |
+| Requests with a wrong code  | 120 a minute                      | network address            | database, all servers |
+| Changes with the right code | 120 a minute                      | tournament                 | database, all servers |
+| Automatic scheduling        | 10 a minute                       | tournament                 | database, all servers |
+| Reading through the API     | 3,000 a minute                    | network address            | memory of each server |
+| Live connections            | 200 per address, 2,000 per server | network address and server | memory of each server |
+
+Too many requests get 429 with `Retry-After`. A page that is refused a live connection asks every 10
+seconds instead.
+
+- **Strangers cannot lock out an organizer.** Wrong codes count against the address that sent them, right
+  ones against the tournament, also when both come from the same Wi-Fi.
+- **The address** is taken from `X-Forwarded-For`, and only the part added by a proxy that is known:
+  one on Vercel, which
+  [replaces whatever the client sent](https://vercel.com/docs/headers/request-headers), and none
+  anywhere else until `TRUSTED_PROXIES` is set. What a client claims is ignored. A missing or damaged
+  address is not refused; all such clients share one count, ten times as large.
+- **When the shared count fails,** each server goes on with its own, and logs that once a minute. Limits
+  are then looser, never gone, and nobody is refused because of the failure.
+- **Privacy:** the table holds a hash of the address and the time window. A hash of an IPv4 address can be
+  guessed by trying all of them, so it hides the address from a glance, not from somebody who holds the
+  database. Expired rows are removed when the next requests come.
 
 ## Known risks, honestly
 
@@ -54,25 +87,24 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 2. **The code sits in `localStorage`.** Any script running on the page could read it. There is no
    strict Content-Security-Policy for scripts yet, so an XSS bug would expose codes. None is known;
    React's escaping and the lack of raw HTML make one unlikely, not impossible.
-3. **Rate limits are weak.** They are kept in memory, per server instance, and reset on restart. On
-   serverless hosting each instance counts on its own. The client is identified by
-   `X-Forwarded-For`, which a client can forge when no trusted proxy overwrites it. Vercel documents
-   that it overwrites this header to prevent spoofing
-   ([request headers](https://vercel.com/docs/headers/request-headers)); other hosts may not.
-   Guessing a 256-bit code stays impossible, but spam (many tournaments) is only slowed down.
-4. **Public endpoints are open.** Reading a tournament and its live-update stream need no code and
-   have no rate limit. Someone could open many streams to tire a small server; streams end after
-   5 minutes on serverless hosts.
+3. **Rate limits slow down, they do not stop.** Windows are fixed, so up to twice the limit fits around
+   the moment one ends. Somebody with many addresses gets the limit for each. Behind a second proxy on top
+   of Vercel, or with a wrong `TRUSTED_PROXIES`, many visitors can look like one, or one like many.
+4. **Reading is limited loosely.** The limits for reading and live connections hold per server, and the
+   HTML pages have none of their own; the firewall of the host is the place for that
+   (`docs/DEPLOYMENT.md`, step 7).
 5. **Anyone can create tournaments.** There is no captcha or sign-up. A slug is hard to guess but
    is not secret: anyone with the public link sees the tournament.
 6. **Hosting limits.** The free plans in `docs/DEPLOYMENT.md` (Vercel Hobby, Neon Free) cap
    compute, connections and storage. A busy day or an attack can hit them, and the site then
    answers with errors until the limit resets. Nothing is paid, so nothing is charged.
 7. **Backups are manual.** Neon keeps a short history; a real backup is a `pg_dump` run by hand
-   (`docs/DEPLOYMENT.md`, Backups). Migrations have no automatic way back: back up before a release
-   that has one.
+   (`docs/DEPLOYMENT.md`, Backups). Removing a tournament cannot be undone without one.
+   Migrations have no automatic way back: back up before a release that has one.
 8. **Corrections are kept, not signed.** The history of changes shows what changed and when, but
    not who: everyone with the link is the same organizer.
+9. **No private contact address.** The privacy page points to the public issue list on GitHub. The owner
+   has to choose an address, and check the page against the law that applies, before a public launch.
 
 ## Migrations
 

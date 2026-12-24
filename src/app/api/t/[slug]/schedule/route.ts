@@ -4,6 +4,9 @@ import { handle, json, parseBody } from "@/server/api/http";
 import { getDb } from "@/server/db";
 import { scheduleTournament } from "@/server/services/schedule";
 
+// The largest one takes seconds. A host stops a request that hangs, and the database undoes it.
+export const maxDuration = 60;
+
 /** POST /api/t/:slug/schedule (admin): run the auto-scheduler over all open matches. */
 export async function POST(
   request: Request,

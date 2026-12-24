@@ -1,6 +1,7 @@
 import { ZodError, type ZodType, type ZodTypeDef } from "zod";
 import type { ApiErrorBody } from "@/lib/api-schemas";
-import { ServiceError } from "../errors";
+import { BROKEN_TEXT, isCleanText } from "@/lib/text";
+import { notFound, ServiceError } from "../errors";
 
 /** JSON response with the given status. */
 export function json<T>(data: T, status = 200, headers?: HeadersInit): Response {
@@ -33,17 +34,22 @@ const MAX_LIST_ITEMS = 1_000;
 /** Problems named in one answer; zod repeats a long text for every wrong list item. */
 const MAX_LISTED_ISSUES = 20;
 
-/** Counted in a loop: a body nested thousands deep must not use up the call stack. */
-function hasTooManyItems(body: unknown): boolean {
+/**
+ * Refuse too many list items, and any text that cannot be stored, whichever field it is in.
+ * In a loop: a body nested thousands deep must not use up the call stack.
+ */
+function checkContents(body: unknown): void {
   const open = [body];
   let items = 0;
   while (open.length > 0) {
     const value = open.pop();
+    if (typeof value === "string" && !isCleanText(value))
+      throw new ServiceError("VALIDATION", BROKEN_TEXT);
     if (typeof value !== "object" || value === null) continue;
-    if (Array.isArray(value) && (items += value.length) > MAX_LIST_ITEMS) return true;
+    if (Array.isArray(value) && (items += value.length) > MAX_LIST_ITEMS)
+      throw new ServiceError("TOO_LARGE", "The request is too large");
     for (const child of Object.values(value)) open.push(child);
   }
-  return false;
 }
 
 /** The body as text, refused as soon as it grows past the limit, whatever its headers claim. */
@@ -81,7 +87,7 @@ export async function parseBody<Output, Input>(
   } catch {
     throw new ServiceError("VALIDATION", "Request body must be valid JSON");
   }
-  if (hasTooManyItems(raw)) throw new ServiceError("TOO_LARGE", "The request is too large");
+  checkContents(raw);
   const parsed = schema.safeParse(raw);
   if (!parsed.success)
     throw new ServiceError(
@@ -99,6 +105,11 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
   } catch (error) {
     return errorResponse(error);
   }
+}
+
+/** A NUL in an address names nothing, and PostgreSQL fails on a query with one. */
+export function refuseBrokenAddress(request: Request): void {
+  if (request.url.includes("%00")) throw notFound("Address");
 }
 
 /** The token from an `Authorization: Bearer <token>` header, or null. */

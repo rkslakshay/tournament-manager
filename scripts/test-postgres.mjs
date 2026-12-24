@@ -33,6 +33,8 @@ const pg = new EmbeddedPostgres({
   password,
   port,
   persistent: false,
+  // As on Linux and at every host. Windows would choose an encoding without most scripts.
+  initdbFlags: ["--encoding=UTF8", "--locale=C"],
   onLog: () => {},
 });
 

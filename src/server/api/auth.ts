@@ -1,7 +1,7 @@
 import type { TournamentRecord } from "../repositories/tournament-repository";
 import { getDb } from "../db";
 import { authorizeAdmin } from "../services/tournaments";
-import { bearerToken } from "./http";
+import { bearerToken, refuseBrokenAddress } from "./http";
 import { enforceRateLimit } from "./rate-limit";
 
 /**
@@ -11,5 +11,6 @@ import { enforceRateLimit } from "./rate-limit";
  */
 export async function requireAdmin(request: Request, slug: string): Promise<TournamentRecord> {
   enforceRateLimit(request);
+  refuseBrokenAddress(request);
   return authorizeAdmin(getDb(), slug, bearerToken(request));
 }

@@ -23,6 +23,9 @@ import {
 } from "@/app/api/t/[slug]/admin-link/route";
 import { GET as historyRoute } from "@/app/api/t/[slug]/history/route";
 import { PUT as adjustmentsRoute } from "@/app/api/t/[slug]/teams/[teamId]/adjustments/route";
+import { GET as eventsRoute } from "@/app/api/t/[slug]/events/route";
+import { REAL_NAMES } from "@/lib/__tests__/real-names";
+import { newStage } from "@/lib/design-schema";
 import type { ChangeEntry } from "@/lib/changes";
 import { PUT as statusRoute } from "@/app/api/t/[slug]/matches/[matchId]/status/route";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
@@ -652,6 +655,71 @@ describe("POST /api/t/:slug/matches/:matchId/clear", () => {
     await resultRoute(request("PUT", { body: { homeScore: 1, awayScore: 0 }, token, ip }), params);
     const response = await clearRoute(request("POST", { body: {}, token, ip }), params);
     expect(await errorOf(response)).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("text that cannot be stored", () => {
+  // JSON can carry these, but PostgreSQL refuses the first two and no name needs the last.
+  const broken = {
+    "a NUL": "A\0B",
+    "half an emoji": "A\ud83c",
+    "a control character": "A\x1b[31m",
+  };
+
+  it.each(Object.entries(broken))("is refused in every field: %s", async (_, text) => {
+    const draft = await withTeams(["A", "B"]);
+    const running = await started(["A", "B"]);
+    const at = ctx({ slug: draft.slug });
+    const team = ctx({ slug: draft.slug, teamId: draft.teams[0]!.id });
+    const send = (method: string, body: unknown, { adminToken: token } = draft) =>
+      request(method, { body, token, ip });
+    const config = { format: "ROUND_ROBIN" };
+    const stage = { ...newStage("s1", { name: text, kind: "KNOCKOUT" }) };
+    const schedule = { venues: [text], startTime: "2027-01-01T09:00:00Z", slotMinutes: 30 };
+    const adjustments = [{ points: -1, reason: text, stage: null }];
+    const attempts = [
+      createTournamentRoute(send("POST", { name: text, sport: "Go", config })),
+      createTournamentRoute(send("POST", { name: "Cup", sport: text, config })),
+      addTeamsRoute(send("POST", { names: ["Fine", text] }), at),
+      addTeamsRoute(send("POST", { names: [{ name: "Fine", region: text }] }), at),
+      renameTeamRoute(send("PATCH", { name: text }), team),
+      formatRoute(
+        send("PUT", { config: { format: "CUSTOM", custom: { drawSeed: 1, stages: [stage] } } }),
+        at,
+      ),
+      scheduleRoute(send("POST", schedule, running), ctx({ slug: running.slug })),
+      adjustmentsRoute(
+        send("PUT", { adjustments }, running),
+        ctx({ slug: running.slug, teamId: running.teams[0]!.id }),
+      ),
+    ];
+    for (const response of await Promise.all(attempts))
+      expect(await errorOf(response)).toEqual({ status: 400, code: "VALIDATION" });
+    const view = (await (await getViewRoute(request("GET"), at)).json()) as PublicView;
+    expect(view.teams.map((x) => x.name)).toEqual(["A", "B"]);
+  });
+
+  it("finds nothing at an address with a NUL", async () => {
+    const { slug, adminToken: token } = await withTeams(["A", "B"]);
+    const headers = { authorization: `Bearer ${token}`, "x-forwarded-for": ip };
+    const at = (path: string, method: string) =>
+      new Request(`http://localhost/api/t/${path}`, { method, headers });
+    const responses = [
+      getViewRoute(at("a%00b", "GET"), ctx({ slug: "a\0b" })),
+      eventsRoute(at("a%00b/events", "GET"), ctx({ slug: "a\0b" })),
+      startRoute(at("a%00b/start", "POST"), ctx({ slug: "a\0b" })),
+      activateLinkRoute(at("a%00b/admin-link", "PUT"), ctx({ slug: "a\0b" })),
+      removeTeamRoute(at(`${slug}/teams/a%00b`, "DELETE"), ctx({ slug, teamId: "a\0b" })),
+    ];
+    for (const response of await Promise.all(responses))
+      expect(await errorOf(response)).toEqual({ status: 404, code: "NOT_FOUND" });
+  });
+
+  it("does not affect names in any script, with accents or whole emoji", async () => {
+    const { slug, teams } = await withTeams(REAL_NAMES);
+    expect(teams.map((x) => x.name)).toEqual(REAL_NAMES);
+    const view = await getViewRoute(request("GET"), ctx({ slug }));
+    expect(((await view.json()) as PublicView).teams.map((x) => x.name)).toEqual(REAL_NAMES);
   });
 });
 

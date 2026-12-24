@@ -1,4 +1,5 @@
 import { basisOf } from "@/lib/competitions";
+import { isCleanText } from "@/lib/text";
 import { championOf, type PublicMatch, type PublicStage, type PublicView } from "@/lib/public-view";
 import type { Tx } from "../db";
 import { overallOf, standingsOf, tieRuleOf } from "./tables";
@@ -15,7 +16,9 @@ import {
  * results. Contains no admin token hash and no internal tournament id.
  */
 export async function getPublicView(db: Tx, slug: string): Promise<PublicView> {
-  const row = await db.tournament.findUnique({ where: { slug }, select: { id: true } });
+  const row = isCleanText(slug)
+    ? await db.tournament.findUnique({ where: { slug }, select: { id: true } })
+    : null;
   if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
   const aggregate = await loadAggregate(db, row.id);
   const venues = await db.venue.findMany({

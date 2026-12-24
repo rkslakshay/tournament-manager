@@ -1,4 +1,4 @@
-import { handle } from "@/server/api/http";
+import { handle, refuseBrokenAddress } from "@/server/api/http";
 import { getDb } from "@/server/db";
 import { ServiceError } from "@/server/errors";
 import { eventHub, type TournamentEvent } from "@/server/events";
@@ -20,6 +20,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    refuseBrokenAddress(request);
     const { slug } = await params;
     const exists = await getDb().tournament.findUnique({ where: { slug }, select: { id: true } });
     if (!exists) throw new ServiceError("NOT_FOUND", "Tournament not found");

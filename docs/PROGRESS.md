@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-24: Documents checked against the app
+
+- **History:** INSPECTION.md said there is none. It now says what the history keeps, and what it does not: new team names, the schedule, the start, and who made a change.
+- **Other statements that were no longer true:** test numbers in README, RESUME, INTERVIEW_NOTES and CODE_TOUR; moving single matches by hand (not possible); archiving and closing a tournament (no button does it); `dangerouslySetInnerHTML` "never" (once, for the fixed theme script); the token after `?` (it is after `#`); missing pages, phone sections and result kinds in DESIGN and ARCHITECTURE; two layout faults in INSPECTION that are gone.
+- **Pictures:** the seven that no document linked are linked where the text is about them; none was added to the README.
+- Counted or read in the code, not copied from older notes. Texts only: no app, script or picture changed. Not pushed, not deployed.
+
 ## 2026-12-24: Pictures of the redesign
 
 - **`docs/demo.gif`** shows the new design and is filmed instead of put together from 11 still pictures: organizer in the light theme, viewer in the dark one, up to the champion. 116 frames, 25.9 s, 953 KB (before: 494,714 bytes). One palette and only the changed pixels of each frame keep it small. The field of the admin link is overwritten before filming; the old mask no longer covered it.

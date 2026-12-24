@@ -1,7 +1,7 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run: **576 unit and integration tests, 283 of them engine tests, 45 Playwright
+last verified run: **696 unit and integration tests, 290 of them engine tests, 111 Playwright
 runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 ## Architecture and design
@@ -191,8 +191,9 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 **25. Isn't a token in the URL risky?**
 
-- Somewhat: URLs land in history and logs. The admin page moves the token from `?token=` into
-  localStorage and strips it from the address bar. It also covers it in the demo GIF.
+- Somewhat: URLs land in the browser history. The token sits after `#`, which browsers never send to a
+  server, so it stays out of server logs. The admin page moves it into localStorage and strips it from
+  the address bar.
 - A real product would use accounts or a short-lived exchange code instead.
 
 **26. How do you protect against abuse and bad input?**
@@ -251,10 +252,11 @@ Say these before someone else finds them:
 - **The Swiss pairing is Monrad-style**, not the official FIDE Dutch system; colour balance only
   counts home games.
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.
-- **No accounts.** Losing the admin link means losing control. There is no audit log of who changed
-  what.
-- `npm audit` reports advisories in build-time tooling (Next's bundled PostCSS, the Prisma CLI);
-  fixing them needs a major upgrade to Next 16.
+- **No accounts.** Losing the admin link means losing control. The history says what
+  changed and when, but not who.
+- `npm audit` reports advisories, mostly in build and test tooling (Next's bundled PostCSS, the Prisma
+  CLI, Vitest). `zod` 3 does see requests; limits on their size contain its problem. The fixes need major
+  upgrades. Each is explained in [PRODUCTION_READINESS](../PRODUCTION_READINESS.md#dependencies).
 - **How it was built:** with an AI coding assistant, under a written spec and roadmap I directed.
   Be ready to say so, and know the code well enough to explain any line ([CODE_TOUR.md](CODE_TOUR.md)
   and [STUDY_GUIDE.md](STUDY_GUIDE.md) are for exactly that).

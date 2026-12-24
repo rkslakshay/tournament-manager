@@ -10,7 +10,7 @@ misspelt on purpose.
 
 | Step | Do this                                                                     | Desktop                                                                                          | Phone                                                                                          |
 | ---- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| 1    | Home page: press **Create a tournament**                                    | [home](inspection/desktop/01-home.png)                                                           | [home](inspection/mobile/01-home.png)                                                          |
+| 1    | Home page: press **Create a tournament**, then **Start from scratch**       | [home](inspection/desktop/01-home.png)                                                           | [home](inspection/mobile/01-home.png)                                                          |
 | 2    | Name `Sunday Cup`, sport `Football`, **Next**                               | [basics](inspection/desktop/02-create-basics.png)                                                | [basics](inspection/mobile/02-create-basics.png)                                               |
 | 3    | Keep **Round robin**, **Next**                                              | [format](inspection/desktop/03-create-format.png)                                                | [format](inspection/mobile/03-create-format.png)                                               |
 | 4    | Check the summary, **Create tournament**                                    | [review](inspection/desktop/04-create-review.png)                                                | [review](inspection/mobile/04-create-review.png)                                               |
@@ -59,10 +59,9 @@ admin link ([desktop](inspection/desktop/23-admin-link-needed.png),
 Reviewed again on all pictures above, desktop and phone.
 
 1. **The landing page's sport table is long** on a phone.
-2. **Wide diagrams and brackets scroll sideways** on a phone; only the cut-off box hints at it.
-3. **Fixtures on a wide screen** leave the right side empty when one team is chosen.
-4. **Dead space on short pages** (error, not found, admin link needed).
-5. **Column heads** P, W, D, L explain themselves only on hover.
+2. **Wide diagrams scroll sideways** on a phone; only the cut-off box hints at it.
+3. **Dead space on short pages** (error, not found, admin link needed).
+4. **Column heads** P, W, D, L explain themselves only on hover.
 
 ## Accessibility and usability
 
@@ -99,11 +98,16 @@ Tried against a running server:
 
 **Remaining risks**
 
-- There is **no history**. The message shows the old score or name, but after it is dismissed or the
-  page is closed, it is gone. Clearing an early knockout match also resets later ones; the dialog lists
-  them with their scores.
-- Anyone with the admin link can clear or rename everything. The link is the only lock, and there is no
-  record of who did what.
+- **The history does not cover everything.** **History of changes** on the admin page
+  ([desktop](inspection/desktop/29-history.png), [phone](inspection/mobile/29-history.png)) keeps results,
+  corrections, cleared results, forfeits, withdrawals and point changes, each with its time and what it
+  moved. It shows the latest 200, to organizers only, and cannot undo anything: a cleared score is typed in
+  again. New team names, the schedule and the start are not in it, so an old name is gone once the message
+  is.
+- Clearing an early knockout match also resets later ones. The dialog lists them with their scores; the
+  history keeps only how many there were.
+- Anyone with the admin link can clear or rename everything. The link is the only lock, and the history says
+  what was changed and when, but not **who** did it: there are no accounts.
 - Two organizers renaming the same team: the last one wins.
 - Names may contain invisible characters, so two can look the same. They are also needed for some
   Indian scripts and emoji, so they are not blocked.
@@ -123,7 +127,7 @@ Done now, at no cost:
 - **Open admin page** after creating no longer puts the code in the history.
 - A wrong or old admin link no longer overwrites a good one.
 
-**Since then: "Replace admin link…"** on the admin page makes a new code and stops every old one, so
+**Since then: "Replace admin link…"** ([picture](screenshots/replace-link.png)) on the admin page makes a new code and stops every old one, so
 whatever was left in a history, chat or other computer becomes useless. The new link is shown and must be
 confirmed as saved before the old ones stop.
 

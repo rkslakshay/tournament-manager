@@ -39,7 +39,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Caching:** answers that carry an admin code, and the tournament view, are sent with
   `Cache-Control: no-store`, so no browser or proxy keeps them.
 - **Uploads:** none. Podium accepts no files.
-- **HTML:** React escapes everything; nothing uses `dangerouslySetInnerHTML`.
+- **HTML:** React escapes everything a person types. `dangerouslySetInnerHTML` is used once, for a fixed script
+  in `src/app/layout.tsx` that sets the light or dark theme; no input reaches it.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
   start with `https://`, and links open in a new tab with `rel="noreferrer"`.
 - **Own templates:** kept in the browser's `localStorage` only, and checked with zod when read, so a
@@ -53,7 +54,7 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
    if the organizer loses every copy and no device still holds it.
 2. **The code sits in `localStorage`.** Any script running on the page could read it. There is no
    strict Content-Security-Policy for scripts yet, so an XSS bug would expose codes. None is known;
-   React's escaping and the lack of raw HTML make one unlikely, not impossible.
+   React's escaping, and no raw HTML from input, make one unlikely, not impossible.
 3. **Rate limits are weak.** They are kept in memory, per server instance, and reset on restart. On
    serverless hosting each instance counts on its own. The client is identified by
    `X-Forwarded-For`, which a client can forge when no trusted proxy overwrites it. Vercel documents

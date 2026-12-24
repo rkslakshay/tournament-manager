@@ -378,7 +378,7 @@ function Entries({
   return (
     <fieldset>
       <legend className="mb-1 font-semibold">Who plays in it</legend>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mb-3 text-sm text-soft">
         {earlier.length === 0
           ? "Teams are numbered in the order of your team list. Number 1 is the strongest."
           : "Choose which finishing places of an earlier stage come here, or teams that start here."}
@@ -389,7 +389,7 @@ function Entries({
           return (
             <li
               key={i}
-              className="grid items-end gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_auto] dark:border-slate-800"
+              className="grid items-end gap-3 rounded-card border border-line p-3 sm:grid-cols-[minmax(0,1fr)_auto]"
             >
               <Field label={i === 0 ? "Teams" : "And also"}>
                 {(id) => (
@@ -533,7 +533,7 @@ function Zones({ zones, onChange }: { zones: Zone[]; onChange: (zones: Zone[]) =
           {zones.map((zone, i) => (
             <li
               key={i}
-              className="grid items-end gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_5.5rem_auto] dark:border-slate-800"
+              className="grid items-end gap-3 rounded-card border border-line p-3 sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_5.5rem_auto]"
             >
               <Field label="Name of the places">
                 {(id) => (

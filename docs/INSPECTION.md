@@ -49,8 +49,8 @@ admin link ([desktop](inspection/desktop/23-admin-link-needed.png),
 ## Design decisions
 
 - **The next job comes first.** Admin opens on "To play"; finished matches are one click away.
-- **Navy, gold, blue.** Gold always means "goes through", blue is for actions, red only for destroying
-  something.
+- **Navy and gold.** The pictures above are from before the redesign of Phase 14; its rules are in
+  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **No accounts.** One private link to manage, one public link to follow.
 - **Ask only when it matters.** Saving a score is instant. Starting, clearing and resetting ask first.
 - **Phone first for scores.** Larger score boxes and buttons on a phone; tables drop the goals columns.

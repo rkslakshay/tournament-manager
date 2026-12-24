@@ -30,6 +30,9 @@ export function ConfirmDialog({
 }: Props) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  // While it closes it still shows what it asked, although that question is settled.
+  const asked = useRef({ title, children });
+  if (open) asked.current = { title, children };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -46,14 +49,14 @@ export function ConfirmDialog({
         onCancel();
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-0 text-fg shadow-lift max-sm:mb-4"
     >
-      <div className="space-y-3 p-5">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {title}
+      <div className="space-y-3 p-5 sm:p-6">
+        <h2 id={titleId} className="font-display text-xl font-bold">
+          {asked.current.title}
         </h2>
-        <div className="text-sm text-slate-600 dark:text-slate-300">{children}</div>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="text-sm text-soft">{asked.current.children}</div>
+        <div className="flex justify-end gap-2 pt-3 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onCancel} autoFocus={tone === "danger"}>
             Cancel
           </Button>

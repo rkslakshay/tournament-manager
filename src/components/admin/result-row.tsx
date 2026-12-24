@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Crest } from "@/components/crest";
+import { LiveMark } from "@/components/live-mark";
 import { KickOffTime } from "@/components/kick-off-time";
 import { Button } from "@/components/ui/button";
 import { inningsProblem } from "@/engine/net-run-rate";
@@ -45,7 +47,7 @@ type SeveralRule = Exclude<TieRule, { type: "SINGLE" }>;
 
 const EMPTY: TypedGame = { home: "", away: "" };
 const smallSelect =
-  "h-10 rounded-md border border-slate-300 bg-white px-1.5 text-base sm:h-8 sm:text-sm dark:border-slate-700 dark:bg-slate-900";
+  "h-10 rounded-control border border-field bg-surface px-1.5 text-base sm:h-8 sm:text-sm";
 
 /** A whole number from 0, or null. */
 function parseScore(text: string): number | null {
@@ -98,7 +100,10 @@ export function ResultRow({
 
   if (homeTeamId === null || awayTeamId === null || isAutoDecided(match)) {
     return (
-      <li className="flex items-center justify-between gap-3 py-2.5 text-sm text-slate-500 dark:text-slate-400">
+      <li
+        data-move={match.id}
+        className="flex items-center justify-between gap-3 py-2.5 text-sm text-muted"
+      >
         <span className="truncate">
           {homeName} vs {awayName}
         </span>
@@ -172,15 +177,31 @@ export function ResultRow({
   }
 
   const done = match.status === "FINISHED";
+  /** With nothing but two scores to fill in, the button fits on their line. */
+  const inline = single && !inOvers && mostBonus === 0;
   const bold = (teamId: string) => (done && match.winnerTeamId === teamId ? "font-bold" : "");
+  const save = (
+    <Button
+      type="submit"
+      variant={done ? "secondary" : "primary"}
+      disabled={saving}
+      busy={saving}
+      className={inline ? "max-sm:col-span-2 sm:order-2" : "max-sm:w-full"}
+    >
+      {saving ? "Saving…" : done ? "Update" : "Save"}
+    </Button>
+  );
   return (
-    <li className="py-3">
+    <li
+      data-move={match.id}
+      className={`rounded-control border px-3 py-2.5 transition-colors sm:px-4 ${match.status === "LIVE" ? "border-live/50 bg-live-soft/50" : "border-line focus-within:border-gold hover:border-line-strong"}`}
+    >
       <form
         onSubmit={submit}
         className="space-y-2 text-sm"
         aria-label={`${info.label}: ${homeName} vs ${awayName}`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <span>{info.label}</span>
             {match.scheduledAt && <KickOffTime iso={match.scheduledAt} />}
@@ -191,15 +212,7 @@ export function ResultRow({
                 <abbr title="Walkover">W/O</abbr>
               </span>
             )}
-            {match.status === "LIVE" && (
-              <span className="inline-flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-500">
-                <span
-                  aria-hidden
-                  className="h-2 w-2 rounded-full bg-accent-600 motion-safe:animate-pulse"
-                />
-                Live
-              </span>
-            )}
+            {match.status === "LIVE" && <LiveMark />}
           </span>
           <span className="flex shrink-0 gap-1">
             {!done && match.games === null && (
@@ -224,24 +237,37 @@ export function ResultRow({
         </div>
 
         {/* A team to a line on phones, so names and fields both have room; one line otherwise. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-base sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] sm:gap-x-2 sm:text-sm">
-          <span className={`truncate sm:text-right ${bold(homeTeamId)}`}>{homeName}</span>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-base sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)_5.25rem] sm:gap-x-2">
+          <span
+            className={`flex min-w-0 items-center gap-2 sm:flex-row-reverse ${bold(homeTeamId)}`}
+          >
+            <Crest name={homeName} className="text-xs" />
+            <span className="truncate">{homeName}</span>
+          </span>
           {single ? (
             <ScoreInput label={`${homeName} score`} value={home} onChange={setHome} />
           ) : (
-            <span className="text-center font-semibold tabular-nums">{match.homeScore}</span>
+            <span className="font-score min-w-8 text-center text-xl font-extrabold">
+              {match.homeScore}
+            </span>
           )}
           <span aria-hidden className="max-sm:hidden">
             {single || done ? "–" : "vs"}
           </span>
-          <span className={`truncate max-sm:row-start-2 sm:order-last ${bold(awayTeamId)}`}>
-            {awayName}
+          <span
+            className={`flex min-w-0 items-center gap-2 max-sm:row-start-2 sm:order-1 ${bold(awayTeamId)}`}
+          >
+            <Crest name={awayName} className="text-xs" />
+            <span className="truncate">{awayName}</span>
           </span>
           {single ? (
             <ScoreInput label={`${awayName} score`} value={away} onChange={setAway} />
           ) : (
-            <span className="text-center font-semibold tabular-nums">{match.awayScore}</span>
+            <span className="font-score min-w-8 text-center text-xl font-extrabold">
+              {match.awayScore}
+            </span>
           )}
+          {inline && save}
         </div>
 
         {rule.type !== "SINGLE" && (
@@ -261,7 +287,7 @@ export function ResultRow({
 
         {mostBonus > 0 && (
           <fieldset>
-            <legend className="text-xs text-slate-500 dark:text-slate-400">
+            <legend className="text-xs text-muted">
               Bonus points
               {(bonus?.lossWithin || bonus?.winBy) && ", besides those for the score"}
             </legend>
@@ -287,7 +313,7 @@ export function ResultRow({
         )}
 
         {asksHow && (sport.extraTime || sport.shootout) && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-soft">
             <label className="flex items-center gap-2">
               Decided in
               <select
@@ -318,33 +344,21 @@ export function ResultRow({
             )}
           </div>
         )}
-        <div className="flex items-center justify-end gap-3">
-          {error && (
-            <p
-              role="alert"
-              className="flex-1 text-sm font-medium text-red-600 sm:text-xs dark:text-red-400"
-            >
-              {error}
-            </p>
-          )}
-          <Button
-            type="submit"
-            variant={done ? "secondary" : "primary"}
-            disabled={saving}
-            className="max-sm:min-w-32"
-          >
-            {saving ? "Saving…" : done ? "Update" : "Save"}
-          </Button>
-        </div>
+        {error && (
+          <p role="alert" className="animate-rise text-sm font-medium text-danger sm:text-right">
+            {error}
+          </p>
+        )}
+        {!inline && <div className="flex justify-end">{save}</div>}
       </form>
     </li>
   );
 }
 
 const ACTION_COLOURS = {
-  plain: "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-  accent: "text-accent-700 hover:bg-accent-50 dark:text-accent-500 dark:hover:bg-slate-800",
-  danger: "text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-800",
+  plain: "text-soft hover:bg-sunken",
+  accent: "text-accent hover:bg-accent-soft",
+  danger: "text-danger hover:bg-danger-soft",
 };
 
 function RowAction({
@@ -359,7 +373,7 @@ function RowAction({
   return (
     <button
       type="button"
-      className={`min-h-10 rounded px-2 font-medium sm:min-h-8 ${ACTION_COLOURS[tone]}`}
+      className={`min-h-10 rounded-control px-2 font-semibold transition-colors sm:min-h-8 ${ACTION_COLOURS[tone]}`}
       {...props}
     />
   );
@@ -383,7 +397,7 @@ function ScoreInput({
       max={999}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-11 w-14 rounded-md border border-slate-300 bg-white text-center text-base tabular-nums sm:h-9 sm:w-12 sm:text-sm dark:border-slate-700 dark:bg-slate-900"
+      className="font-score h-11 w-14 rounded-control border border-field bg-surface text-center text-lg font-bold transition-colors hover:border-soft sm:h-10 sm:w-13"
     />
   );
 }
@@ -429,7 +443,7 @@ function GamesInput({
         const title = legs ? (i === 0 ? "First leg" : "Second leg") : `${word} ${i + 1}`;
         return (
           <li key={i}>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">
+            <span className="block text-xs text-muted">
               {title}
               {legs && ` at ${i === 0 ? awayName : homeName}`}
             </span>

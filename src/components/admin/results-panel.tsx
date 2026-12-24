@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/chips";
+import { useMoves } from "@/components/use-moves";
+import { Progress } from "@/components/progress";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
@@ -186,19 +188,12 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div role="group" aria-label="Show matches" className="flex gap-1">
-          {FILTERS.map((f) => (
-            <Button
-              key={f.id}
-              size="sm"
-              variant={filter === f.id ? "primary" : "secondary"}
-              aria-pressed={filter === f.id}
-              onClick={() => setPicked(f.id)}
-            >
-              {f.label} ({count(f.id)})
-            </Button>
-          ))}
-        </div>
+        <Chips
+          label="Show matches"
+          options={FILTERS.map((f) => ({ ...f, label: `${f.label} (${count(f.id)})` }))}
+          value={filter}
+          onChange={setPicked}
+        />
         <label className="flex items-center gap-2 text-sm font-medium max-sm:w-full">
           Team
           <Select
@@ -217,25 +212,24 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
           </Select>
         </label>
         <div className="min-w-48 max-sm:w-full">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-soft">
             {count("done")} of {count("done") + count("open")} matches played
           </p>
-          <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800">
-            <div
-              className="h-full rounded-full bg-accent-600 transition-[width] duration-300 dark:bg-accent-500"
-              style={{ width: `${(100 * count("done")) / (count("done") + count("open") || 1)}%` }}
-            />
-          </div>
+          <Progress className="mt-2" done={count("done")} of={count("done") + count("open")} />
         </div>
       </div>
       {stages.length === 0 && (
-        <p className="text-sm text-slate-500 dark:text-slate-400">No matches here yet.</p>
+        <p className="rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-soft">
+          No matches here yet.
+        </p>
       )}
 
       {stages.map(({ stage, rounds }) => (
-        <Card key={stage.id}>
-          <h2 className="text-lg font-semibold">{stageTitle(stage, specOf(view, stage))}</h2>
-          <div className="mt-3 space-y-5">
+        <Card key={stage.id} className="max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
+          <h2 className="font-display text-lg font-bold">
+            {stageTitle(stage, specOf(view, stage))}
+          </h2>
+          <div className="mt-3 space-y-4">
             {rounds.map((round, i) => (
               <section
                 key={round.key}
@@ -247,14 +241,14 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                     hidden={
                       rounds.length === 1 && round.title === stageTitle(stage, specOf(view, stage))
                     }
-                    className="cursor-pointer py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300"
+                    className="cursor-pointer py-2.5 text-sm font-bold"
                   >
                     <h3 className="inline">{round.title}</h3>
-                    <span className="ml-2 font-normal text-slate-500 dark:text-slate-400">
+                    <span className="ml-2 font-normal text-muted">
                       {round.matches.length} {round.matches.length === 1 ? "match" : "matches"}
                     </span>
                   </summary>
-                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <MatchRows key={`${filter} ${teamId}`} ids={round.matches.map((m) => m.id)}>
                     {round.matches.map((match) => (
                       <ResultRow
                         key={`${match.id}-${match.version}-${match.status}`}
@@ -269,7 +263,7 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                         onClear={() => setClearing(match)}
                       />
                     ))}
-                  </ul>
+                  </MatchRows>
                 </details>
               </section>
             ))}
@@ -333,13 +327,13 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
             <legend className="mb-2">Which team forfeits? The other team wins by walkover.</legend>
             {[forfeiting.match.homeTeamId, forfeiting.match.awayTeamId].map((teamId) =>
               teamId === null ? null : (
-                <label key={teamId} className="flex items-center gap-2 py-1">
+                <label key={teamId} className="flex items-center gap-2 min-h-10">
                   <input
                     type="radio"
                     name="forfeit-team"
                     checked={forfeiting.teamId === teamId}
                     onChange={() => setForfeiting({ ...forfeiting, teamId })}
-                    className="accent-accent-600"
+                    className="accent-accent"
                   />
                   {view.teams.find((t) => t.id === teamId)?.name ?? teamId} forfeits
                 </label>
@@ -349,5 +343,15 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
         )}
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** When a match that was entered leaves the list, the others close the gap. */
+function MatchRows({ ids, children }: { ids: string[]; children: ReactNode }) {
+  const list = useMoves<HTMLUListElement>(ids.join());
+  return (
+    <ul ref={list} className="animate-rise space-y-2">
+      {children}
+    </ul>
   );
 }

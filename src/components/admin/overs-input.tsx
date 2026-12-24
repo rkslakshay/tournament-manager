@@ -2,7 +2,7 @@ import { formatOvers, parseOvers } from "@/engine/net-run-rate";
 import type { Innings } from "@/engine/types";
 
 const fieldClass =
-  "h-10 shrink-0 rounded-md border border-slate-300 bg-white px-1.5 text-base sm:h-9 sm:text-sm dark:border-slate-700 dark:bg-slate-900";
+  "h-10 shrink-0 rounded-control border border-field bg-surface px-1.5 text-base sm:h-9 sm:text-sm";
 
 /** Overs of a match as typed. */
 export interface TypedInnings {
@@ -82,7 +82,7 @@ export function OversInput({
                   type="checkbox"
                   checked={value[side].allOut}
                   onChange={(e) => set({ [side]: { ...value[side], allOut: e.target.checked } })}
-                  className="size-4 accent-accent-600"
+                  className="size-4 accent-accent"
                 />
                 all out
                 <span className="sr-only">, {name}</span>
@@ -92,9 +92,7 @@ export function OversInput({
         })}
       </ul>
       <details open={target.runs !== ""}>
-        <summary className="cursor-pointer py-2.5 text-slate-600 sm:py-1.5 dark:text-slate-300">
-          Shortened by rain
-        </summary>
+        <summary className="cursor-pointer py-2.5 text-soft sm:py-1.5">Shortened by rain</summary>
         <div className="grid gap-x-6 gap-y-2 pb-1 sm:grid-cols-2">
           <label className="flex items-center justify-between gap-2 sm:justify-start">
             Overs a side
@@ -125,7 +123,7 @@ export function OversInput({
             />
           </label>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           Podium does not work out a revised target. Take it from the umpires.
         </p>
       </details>
@@ -149,7 +147,7 @@ function Small({
       placeholder={placeholder}
       maxLength={5}
       onChange={(e) => onChange(e.target.value.replace(",", "."))}
-      className={`${fieldClass} w-16 text-center tabular-nums placeholder:text-slate-400`}
+      className={`${fieldClass} w-16 text-center tabular-nums placeholder:text-muted`}
     />
   );
 }

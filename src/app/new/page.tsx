@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { FormatMark } from "@/components/format/format-mark";
+import { FlowSketch } from "@/components/format/stage-flow";
 import { CreateWizard } from "@/components/create-wizard";
 import { OwnTemplates, OwnTemplateWizard } from "@/components/own-templates";
-import { buttonClass } from "@/components/ui/button";
 import { competitionById, competitionForm, COMPETITIONS } from "@/lib/competitions";
 import { addStage } from "@/lib/design-edit";
 import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
@@ -17,26 +19,30 @@ const STARTS = [
     title: "Start from scratch",
     text: "Choose your sport and an ordinary format: a league, a cup, groups and a final.",
     note: "Best if you know what you want",
+    mark: "ROUND_ROBIN",
   },
   {
     href: "/competitions",
     title: "Choose a real-world league or competition",
     text: "Premier League, T20 World Cup, Wimbledon and more. Stages, points and tie-breaks are set up for you.",
     note: `${COMPETITIONS.length} competitions`,
+    mark: "GROUP_KNOCKOUT",
   },
   {
     href: "/new?start=template",
     title: "Use a ready-made Podium template",
     text: "Proven shapes for any sport, and the templates you saved yourself.",
     note: `${DESIGN_TEMPLATES.length} templates`,
+    mark: "SINGLE_ELIM",
   },
   {
     href: "/new?start=custom",
     title: "Design a custom format",
     text: "Build it stage by stage and decide who goes where.",
     note: "Every setting is yours",
+    mark: "CUSTOM",
   },
-];
+] as const;
 
 type Query = Partial<Record<"start" | "format" | "template" | "competition" | "own", string>>;
 
@@ -70,11 +76,11 @@ export default async function NewTournamentPage({
   const form = startingForm(query);
   const chosen = form !== null || query.own !== undefined;
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight">Create a tournament</h1>
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-20 sm:pt-12">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">Create a tournament</h1>
       {chosen ? (
         <>
-          <p className="mt-2 mb-8 text-slate-600 dark:text-slate-300">
+          <p className="mt-2 mb-8 text-soft">
             Takes a minute or two. You add the teams afterwards.{" "}
             <Link href="/new" className="underline underline-offset-4">
               Start another way
@@ -98,66 +104,67 @@ export default async function NewTournamentPage({
 function Starts() {
   return (
     <section aria-labelledby="start" className="mt-8">
-      <h2 id="start" className="text-xl font-semibold">
+      <h2 id="start" className="font-display text-xl font-bold">
         How would you like to create your tournament?
       </h2>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-        {STARTS.map(({ href, title, text, note }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="group flex h-full flex-col rounded-lg border border-slate-300 bg-white p-5 transition-colors hover:border-accent-600 sm:p-6 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-accent-500"
-            >
-              <span className="font-display text-xl leading-snug font-bold group-hover:underline">
-                {title}
+        {STARTS.map(({ href, title, text, note, mark }, i) => (
+          <li key={href} className="animate-rise" style={{ "--i": i } as CSSProperties}>
+            <Link href={href} className="lift group flex h-full gap-5 rounded-card p-5 sm:p-6">
+              <span className="h-fit rounded-control bg-sunken p-3 text-soft transition-colors group-hover:bg-gold group-hover:text-navy">
+                <FormatMark format={mark} />
               </span>
-              <span className="mt-2 text-slate-600 dark:text-slate-300">{text}</span>
-              <span className="mt-auto pt-4 text-sm font-semibold text-accent-700 dark:text-accent-500">
-                {note}
+              <span className="flex flex-col">
+                <span className="font-display text-xl leading-snug font-bold">{title}</span>
+                <span className="mt-2 text-soft">{text}</span>
+                <span className="mt-auto pt-4 text-sm font-bold text-gold-ink">{note}</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-5 text-sm text-soft">
         Not sure? Start from scratch. You can change the format until the first match.
       </p>
     </section>
   );
 }
 
+/** Enough for every template to show all of its stages. */
+const SKETCH_TEAMS = 16;
+
 function Templates() {
   return (
     <div className="mt-8">
       <OwnTemplates />
       <section aria-labelledby="podium-templates">
-        <h2 id="podium-templates" className="text-xl font-semibold">
+        <h2 id="podium-templates" className="font-display text-xl font-bold">
           Podium templates
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-1 text-sm text-soft">
           They work for any sport and fit themselves to your number of teams.
         </p>
-        <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+        <ul className="stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DESIGN_TEMPLATES.map((t) => (
-            <li
-              key={t.id}
-              className="grid items-center gap-x-6 gap-y-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
-            >
-              <div>
-                <h3 className="font-semibold">{t.name}</h3>
-                <p className="mt-0.5 max-w-prose text-sm text-slate-600 dark:text-slate-300">
-                  {t.description}
-                </p>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {t.minTeams} teams or more. Similar to: {t.like}.
-                </p>
-              </div>
+            <li key={t.id}>
               <Link
                 href={`/new?template=${t.id}`}
                 aria-label={`Use ${t.name}`}
-                className={buttonClass("secondary")}
+                className="lift flex h-full flex-col overflow-hidden rounded-card"
               >
-                Use this
+                <span className="block h-32 border-b border-line bg-sunken/60 px-5 py-4">
+                  <FlowSketch
+                    design={designFromTemplate(t.id, SKETCH_TEAMS)}
+                    teams={SKETCH_TEAMS}
+                  />
+                </span>
+                <span className="flex flex-1 flex-col p-5">
+                  <span className="text-lg leading-snug font-bold">{t.name}</span>
+                  <span className="mt-1.5 text-sm text-soft">{t.description}</span>
+                  <span className="mt-auto pt-4 text-sm text-muted">
+                    {t.minTeams} teams or more. Similar to: {t.like}.
+                  </span>
+                </span>
               </Link>
             </li>
           ))}

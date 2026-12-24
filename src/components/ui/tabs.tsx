@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSlide } from "@/components/use-slide";
 
 export interface TabItem {
   id: string;
@@ -24,6 +25,14 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
     0,
     tabs.findIndex((t) => t.id === active),
   );
+  const bar = useSlide<HTMLDivElement>(activeIndex);
+  /** The panel comes from the side its tab is on. */
+  const [shown, setShown] = useState({ index: activeIndex, enter: "animate-rise" });
+  if (shown.index !== activeIndex)
+    setShown({
+      index: activeIndex,
+      enter: activeIndex > shown.index ? "animate-forward" : "animate-back",
+    });
 
   function onKeyDown(event: KeyboardEvent) {
     const last = tabs.length - 1;
@@ -50,10 +59,11 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
   return (
     <div ref={root} className="scroll-mt-2">
       <div
+        ref={bar}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-slate-200 max-sm:sticky max-sm:top-0 max-sm:bg-slate-50 max-sm:z-10 max-sm:-mx-4 max-sm:px-4 dark:border-slate-800 dark:max-sm:bg-slate-950"
+        className="flex gap-1 overflow-x-auto border-b border-line max-sm:sticky max-sm:top-0 max-sm:bg-canvas max-sm:z-10 max-sm:-mx-4 max-sm:px-4"
       >
         {tabs.map((tab, i) => {
           const selected = i === activeIndex;
@@ -75,7 +85,7 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
                 if ((root.current?.getBoundingClientRect().top ?? 0) < 0)
                   root.current?.scrollIntoView();
               }}
-              className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${selected ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
+              className={`underlined min-h-12 shrink-0 px-4 text-sm font-semibold transition-colors ${selected ? "text-fg" : "text-muted hover:text-fg"}`}
             >
               {tab.label}
             </button>
@@ -90,9 +100,10 @@ export function Tabs({ label, tabs, active, onChange }: Props) {
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={i !== activeIndex}
           tabIndex={0}
-          className="pt-4"
+          // Clipped, so that sliding in never makes the page wider.
+          className="-mx-4 overflow-x-clip px-4 pt-5"
         >
-          {i === activeIndex && tab.content}
+          {i === activeIndex && <div className={shown.enter}>{tab.content}</div>}
         </div>
       ))}
     </div>

@@ -3,6 +3,86 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Phase 14: last fixes for phones (2026-12-23)
+
+Windows 11, local production build.
+
+| Check                                     | Result                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                                                                       |
+| Unit tests                                | 696 passed in 72 files                                                                                      |
+| Browser tests                             | 111 passed, 3 skipped on purpose                                                                            |
+| Server tests, PostgreSQL                  | 222 passed in 31 files                                                                                      |
+| New browser tests on the version before   | 14 of 15 failed, as they should; the 15th checks a table at 768 px, which was already right for these names |
+| Accessibility                             | 13 pages, 4 widths, 2 themes: no violation of WCAG A or AA that axe-core can find                           |
+| Reduced motion, layout shift              | No animation while adding teams and saving results; nothing shifts while saving                             |
+| Sideways overflow, script errors          | None in 52 page states, 4 widths, 2 themes                                                                  |
+
+**Not tested:** real phones, Safari on a Mac or iPhone, a real screen reader.
+
+## Phase 14: motion upgrade (2026-12-23)
+
+Windows 11, local production build.
+
+| Check                        | Result                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, formatting, types      | Clean                                                                                                                                                                                                                                         |
+| Unit tests                   | 694 passed in 72 files                                                                                                                                                                                                                        |
+| Browser tests                | 81 passed, 3 skipped on purpose. 77 in the full run; the other 4 (two new tests, on desktop and phone) failed there, one for a real fault in the theme button, and passed after the fix, together with the redesign, live and match-day tests |
+| Server tests, PostgreSQL     | 222 passed in 31 files                                                                                                                                                                                                                        |
+| Recordings                   | 9 scenes filmed and looked at frame by frame in the parts that move                                                                                                                                                                           |
+| Reduced motion               | No animation running on 5 pages                                                                                                                                                                                                               |
+| Sideways overflow            | None while things move: 8 pages, both themes, 320, 375, 768 and 1280 px                                                                                                                                                                       |
+| Layout shift                 | 0.01 or less, except two cup pages at 768 px (0.014 and 0.042) where the title just fits its line                                                                                                                                             |
+| Phone slowed down four times | Scrolling the home page: 16.7 ms a frame, 95% under 17 ms                                                                                                                                                                                     |
+| Theme switch, same phone     | 16.7 ms a frame, one pause of 133 ms at the start                                                                                                                                                                                             |
+| Firefox and WebKit           | Home, theme, tabs and a bracket opened without an error; looked at in still pictures only                                                                                                                                                     |
+
+**Not tested:** real phones, Safari on a Mac or iPhone, a real screen reader.
+
+## Phase 14: independent visual review (2026-12-23)
+
+Windows 11, on the final code of the review.
+
+| Check                     | Result                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| Lint, formatting, types   | Clean                                                                                         |
+| Unit tests with coverage  | 692 passed in 71 files; 98.53% of lines                                                       |
+| Server tests, PostgreSQL  | 222 passed in 31 files                                                                        |
+| Browser tests             | 73 passed, 3 skipped on purpose (brackets differ between phone and desktop)                   |
+| Pictures                  | 53 pages and states, light and dark, at 320, 375, 768 and 1280 px; none wider than its screen |
+| Layout shift, public page | 0.094 before, 0.001 after (375 px, local production build); 0.009 or less on six others       |
+| Error page                | Seen with an unreachable database, 375 px light and 1280 px dark                              |
+
+New tests: a dashboard that cannot load, one size control for a double elimination, the address that Share copies,
+and the sentence about a loser who goes on.
+
+**Not tested:** a real screen reader, real phones, Safari and Firefox.
+
+## Phase 14: premium redesign (2026-12-23)
+
+Windows 11, on the code of branch `redesign/premium-ui`.
+
+| Check                      | Result                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| Lint and types             | Clean                                                                                 |
+| Unit tests with coverage   | 691 passed in 71 files; 98.53% of lines                                               |
+| Server tests on PostgreSQL | 222 passed in 31 files (`npm run test:pg`)                                            |
+| Production build           | Passed                                                                                |
+| Browser tests              | 68 passed, 2 skipped on purpose; desktop and phone                                    |
+| axe-core, WCAG 2 A and AA  | No problem on the pages of `accessibility.spec.ts`, light and dark, desktop and phone |
+| Pictures of every page     | 320, 375, 768 and 1280 px: nothing wider than the screen, no error on a page          |
+| Databases and logo files   | `dev.db`, `e2e.db` and 17 logo files have the same SHA-256 as before the work         |
+
+- The browser tests ran in six groups at the same time, each with its own new database, on one build.
+- New tests: the theme and its memory, the dashboard, continuing a draft, bracket zoom, and unit tests for the
+  dashboard, the podium, crests and drafts.
+- The accessibility check now scrolls to the top first. A button halfway under the sticky header was measured
+  as half a button.
+- At 320 and 768 px only one theme was photographed.
+
+**Not tested:** a real screen reader, real phones, Safari and Firefox.
+
 ## Phase 13: preparing a free deployment (2026-12-22)
 
 | Check                                                   | Where                               | Result                                                                                     |

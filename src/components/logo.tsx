@@ -54,7 +54,7 @@ export function Loading({ text = "Loading…", className }: { text?: string; cla
     <p
       role="status"
       className={cn(
-        "flex items-center gap-3 text-sm text-slate-600 motion-safe:animate-pulse dark:text-slate-300",
+        "flex items-center gap-3 text-sm text-soft motion-safe:animate-pulse",
         className,
       )}
     >

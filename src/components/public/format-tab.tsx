@@ -54,10 +54,10 @@ export function FormatTab({ view }: { view: PublicView }) {
       {view.tournament.basis && <BasisText basis={view.tournament.basis} />}
       <StageFlow design={design} teams={view.teams.length} />
       <StageStory design={design} teams={view.teams.length} />
-      <dl className="max-w-3xl divide-y divide-slate-200 text-sm dark:divide-slate-800">
+      <dl className="max-w-3xl divide-y divide-line overflow-hidden rounded-card border border-line bg-surface text-sm shadow-card">
         {rules.map(([term, text]) => (
-          <div key={term} className="grid gap-x-4 py-2.5 sm:grid-cols-[8rem_1fr]">
-            <dt className="text-slate-500 dark:text-slate-400">{term}</dt>
+          <div key={term} className="grid gap-x-4 px-5 py-3 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted">{term}</dt>
             <dd>{capital(text)}</dd>
           </div>
         ))}

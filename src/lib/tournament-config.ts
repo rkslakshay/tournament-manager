@@ -85,6 +85,8 @@ export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
 
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 128;
+/** Letters in the name of a team. */
+export const MAX_TEAM_NAME = 60;
 
 /** Halves are allowed, for chess. */
 const points = z.number().multipleOf(0.5).min(-10).max(10);

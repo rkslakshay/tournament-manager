@@ -40,7 +40,7 @@ export function Verification({ status }: { status: Status }) {
   const partial = status === "PARTIAL";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-sm font-semibold ${partial ? "text-slate-600 dark:text-slate-300" : "text-accent-700 dark:text-accent-500"}`}
+      className={`inline-flex items-center gap-1.5 text-sm font-semibold ${partial ? "text-soft" : "text-accent"}`}
     >
       <svg viewBox="0 0 16 16" aria-hidden className="size-4 shrink-0">
         <circle
@@ -58,7 +58,7 @@ export function Verification({ status }: { status: Status }) {
           strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={partial ? "stroke-current" : "stroke-white dark:stroke-slate-950"}
+          className={partial ? "stroke-current" : "stroke-on-solid"}
         />
       </svg>
       {EVIDENCE[status].label}
@@ -71,9 +71,7 @@ export function Labels({ status, fidelity }: { status: Status; fidelity: Fidelit
   return (
     <span className="flex flex-col gap-0.5">
       <Verification status={status} />
-      <span className="text-sm text-slate-600 dark:text-slate-300">
-        {FIDELITY_LABELS[fidelity].label}
-      </span>
+      <span className="text-sm text-soft">{FIDELITY_LABELS[fidelity].label}</span>
     </span>
   );
 }
@@ -85,9 +83,9 @@ export function Trust({ status, fidelity }: { status: Status; fidelity: Fidelity
       <dt>
         <Verification status={status} />
       </dt>
-      <dd className="text-slate-600 dark:text-slate-300">{EVIDENCE[status].means}</dd>
+      <dd className="text-soft">{EVIDENCE[status].means}</dd>
       <dt className="font-semibold">{FIDELITY_LABELS[fidelity].label}</dt>
-      <dd className="text-slate-600 dark:text-slate-300">{FIDELITY_LABELS[fidelity].means}</dd>
+      <dd className="text-soft">{FIDELITY_LABELS[fidelity].means}</dd>
     </dl>
   );
 }

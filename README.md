@@ -181,7 +181,7 @@ Measured on the final code: **666 unit and integration tests, 218 server tests o
   a test fails if a route is added without tests.
 - **Real shapes.** The match counts of seven real competitions, taken from their rules, are checked
   against the engine. A season is played in all 16 sports, with a restart in the middle.
-- **Accessibility.** axe-core (WCAG 2 A and AA rules) on the main pages, light and dark.
+- **Accessibility.** axe-core (WCAG 2 A and AA rules) on the main pages, light and dark. The design is described in [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md).
 - **A two-browser E2E test** proves a result entered by the organizer appears on a viewer's open page
   without a reload.
 
@@ -257,7 +257,7 @@ Plain statements, so nobody overclaims:
 - **Swiss pairing is Monrad-style** (neighbours in the ranking), not the FIDE Dutch system;
   colours are balanced only by home-game count. The shoot-out score itself is not stored, only
   its winner.
-- **Accounts are not built.** The home page lists your tournaments on the device you used; elsewhere
+- **Accounts are not built.** The dashboard lists your tournaments on the device you used; elsewhere
   you need the admin link. The database owner can replace a lost one.
 - `npm audit` still reports advisories, whose fixes need major upgrades. None is known to be open to
   attack here; each is explained in [PRODUCTION_READINESS](PRODUCTION_READINESS.md#dependencies).

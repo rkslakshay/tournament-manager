@@ -1,3 +1,5 @@
+import { MAX_TEAM_NAME } from "./tournament-config";
+
 /**
  * Team names from pasted text: one per line (commas and tabs also split), trimmed, blanks
  * dropped.
@@ -35,6 +37,20 @@ export function parseTeams(text: string): TypedTeam[] {
     if (name === "") return [];
     return [{ name, ...(region && { region }), ...(rating && { rating: Number(rating) }) }];
   });
+}
+
+/**
+ * What to say about names that are too long to save, or null when there are none.
+ *
+ * @example
+ * nameProblem([{ name: "Ants" }]); // null
+ */
+export function nameProblem(teams: readonly TypedTeam[]): string | null {
+  const [first, ...more] = teams.filter((t) => t.name.length > MAX_TEAM_NAME);
+  if (!first) return null;
+  const others =
+    more.length > 0 ? `, and ${more.length} more ${more.length > 1 ? "are" : "is"} too long` : "";
+  return `“${first.name.slice(0, 24).trim()}…” has ${first.name.length} characters${others}. A team name can have at most ${MAX_TEAM_NAME}. Shorten it and add the teams again.`;
 }
 
 /**

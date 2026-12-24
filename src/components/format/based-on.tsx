@@ -30,7 +30,7 @@ export function BasisText({
         </Link>
       </p>
       {changes && (
-        <p className="mt-1 text-slate-600 dark:text-slate-300">
+        <p className="mt-1 text-soft">
           {changes.length === 0
             ? "No custom modifications."
             : `Custom modifications: ${changes.join("; ")}.`}
@@ -59,7 +59,7 @@ export function BasedOn({ form, open = false }: { form: WizardForm; open?: boole
   return (
     <aside
       aria-label="Where this format comes from"
-      className="space-y-3 rounded-lg border border-slate-300 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900"
+      className="space-y-3 rounded-card border border-line border-l-4 border-l-gold bg-surface p-4 shadow-card sm:p-5"
     >
       <BasisText basis={{ ...basedOn, changes }} />
       {competition && (
@@ -98,7 +98,7 @@ export function BasedOn({ form, open = false }: { form: WizardForm; open?: boole
 }
 
 const List = ({ lines }: { lines: string[] }) => (
-  <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-300">
+  <ul className="mt-1 list-disc space-y-1 pl-5 text-soft">
     {lines.map((line) => (
       <li key={line}>{line}</li>
     ))}

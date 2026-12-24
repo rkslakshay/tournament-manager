@@ -1,3 +1,9 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { Crest } from "@/components/crest";
+import { Roll } from "@/components/motion";
+import { useMoves } from "@/components/use-moves";
 import type { PublicStandingRow } from "@/lib/public-view";
 import type { FlowRow } from "@/lib/stage-flow";
 import { cn } from "@/lib/cn";
@@ -60,9 +66,9 @@ function signed(n: number, digits: number): string {
 }
 
 const BARS: Record<FlowRow["tone"], string> = {
-  WINNER: "bg-gold-500",
-  THROUGH: "bg-gold-500",
-  ZONE_DOWN: "bg-red-600 dark:bg-red-400",
+  WINNER: "bg-gold",
+  THROUGH: "bg-gold",
+  ZONE_DOWN: "bg-danger",
   OUT: "bg-transparent",
 };
 
@@ -79,7 +85,10 @@ export function StandingsTable({
   notes = [],
   onTeam,
 }: Props) {
+  const body = useMoves<HTMLTableSectionElement>(rows.map((r) => r.teamId).join(), true);
   const withBuchholz = rows.some((r) => r.buchholz !== undefined);
+  // The smallest phones leave out P, to keep a name and the points in view: it is W, D and L together.
+  const crowded = draws || withBuchholz || runRate;
   const columns = [
     ...COLUMNS.filter(
       (c) => (draws || c.key !== "drawn") && (!runRate || c.key !== "goalDifference"),
@@ -90,18 +99,20 @@ export function StandingsTable({
     ...(bonus ? [BONUS] : []),
   ];
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="px-4 pt-3 pb-2 text-left text-base font-semibold">{title}</caption>
-          <thead className="text-xs text-slate-500 dark:text-slate-400">
-            <tr className="border-b border-slate-200 dark:border-slate-800">
-              <th scope="col" className="w-10 py-2 pr-1 pl-4 text-left font-medium sm:w-12">
+          <caption className="font-display px-4 pt-4 pb-3 text-left text-lg font-bold sm:px-5">
+            {title}
+          </caption>
+          <thead className="text-xs text-muted">
+            <tr className="border-y border-line bg-sunken/60">
+              <th scope="col" className="w-9 py-2 pr-1 pl-4 text-left font-medium sm:w-12">
                 <abbr title="Position" className="no-underline">
                   #
                 </abbr>
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="py-2 pr-0.5 pl-1 text-left font-medium sm:px-2">
                 Team
               </th>
               {columns.map((c) => (
@@ -109,8 +120,9 @@ export function StandingsTable({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    "w-8 px-1 py-2 text-right font-medium sm:w-10 sm:px-2",
+                    "w-6 px-0.5 py-2 text-right font-medium whitespace-nowrap sm:w-10 sm:px-2",
                     c.wide && "hidden sm:table-cell",
+                    crowded && c.key === "played" && "max-[360px]:hidden",
                   )}
                 >
                   <abbr title={c.long} className="no-underline">
@@ -119,42 +131,54 @@ export function StandingsTable({
                 </th>
               ))}
               {withBuchholz && (
-                <th scope="col" className="w-12 px-2 py-2 text-right font-medium">
+                <th scope="col" className="px-1 py-2 text-right font-medium sm:w-12 sm:px-2">
                   <abbr title="Buchholz: sum of opponents' points" className="no-underline">
                     BH
                   </abbr>
                 </th>
               )}
-              <th scope="col" className="w-14 py-2 pr-4 pl-2 text-right font-medium">
+              <th
+                scope="col"
+                className="w-11 py-2 pr-4 pl-1 text-right font-medium sm:w-14 sm:pr-5 sm:pl-2"
+              >
                 <abbr title="Points" className="no-underline">
                   Pts
                 </abbr>
               </th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => {
+          <tbody ref={body}>
+            {rows.map((row, i) => {
               const place = places.find((p) => p.first <= row.rank && row.rank <= p.last);
               return (
                 <tr
                   key={row.teamId}
-                  className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                  data-move={row.teamId}
+                  style={{ "--i": Math.min(i, 12) } as CSSProperties}
+                  className="relative animate-rise border-b border-line transition-colors last:border-0 hover:bg-sunken/50"
                 >
-                  <td className="relative py-2.5 pr-1 pl-4 tabular-nums">
+                  <td className="font-score relative py-3 pr-1 pl-4 text-base sm:pl-5">
                     {place && (
                       <span
                         aria-hidden
-                        className={`absolute inset-y-1 left-0 w-1 rounded-r ${BARS[place.tone]}`}
+                        className={`absolute inset-y-0 left-0 w-1 ${BARS[place.tone]}`}
                       />
                     )}
-                    <span className={place ? "font-semibold" : ""}>{row.rank}</span>
+                    <span className={place ? "font-bold" : "text-muted"}>{row.rank}</span>
                   </td>
-                  <th scope="row" className="px-2 py-2.5 text-left font-medium whitespace-nowrap">
+                  <th
+                    scope="row"
+                    className="py-3 pr-0.5 pl-1 text-left leading-snug font-semibold wrap-anywhere sm:px-2"
+                  >
+                    <Crest
+                      name={teamName(row.teamId)}
+                      className="mr-2.5 align-middle text-xs max-[420px]:hidden"
+                    />
                     {onTeam ? (
                       <button
                         type="button"
                         onClick={() => onTeam(row.teamId)}
-                        className="-my-2.5 min-h-10 py-2.5 text-left underline-offset-2 hover:underline"
+                        className="-my-2.5 inline-flex min-h-10 items-center py-2.5 text-left underline-offset-4 hover:text-accent hover:underline"
                       >
                         {teamName(row.teamId)}
                       </button>
@@ -162,9 +186,7 @@ export function StandingsTable({
                       teamName(row.teamId)
                     )}
                     {withdrawn?.has(row.teamId) && (
-                      <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
-                        withdrawn
-                      </span>
+                      <span className="ml-2 text-xs font-normal text-muted">withdrawn</span>
                     )}
                     {place && <span className="sr-only"> ({place.text})</span>}
                   </th>
@@ -172,18 +194,21 @@ export function StandingsTable({
                     <td
                       key={c.key}
                       className={cn(
-                        "px-1 py-2.5 text-right tabular-nums sm:px-2",
+                        "px-0.5 py-3 text-right whitespace-nowrap text-soft tabular-nums sm:px-2",
                         c.wide && "hidden sm:table-cell",
+                        crowded && c.key === "played" && "max-[360px]:hidden",
                       )}
                     >
                       {cell(row, c.key)}
                     </td>
                   ))}
                   {withBuchholz && (
-                    <td className="px-2 py-2.5 text-right tabular-nums">{row.buchholz}</td>
+                    <td className="px-1 py-3 text-right text-soft tabular-nums sm:px-2">
+                      {row.buchholz}
+                    </td>
                   )}
-                  <td className="py-2.5 pr-4 pl-2 text-right font-bold tabular-nums">
-                    {String(row.points).replace("-", "−")}
+                  <td className="font-score py-3 pr-4 pl-1 text-right text-lg leading-none font-extrabold sm:pr-5 sm:pl-2">
+                    <Roll value={String(row.points).replace("-", "−")} />
                   </td>
                 </tr>
               );
@@ -192,7 +217,7 @@ export function StandingsTable({
         </table>
       </div>
       {places.length > 0 && (
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-200 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line px-4 py-3 text-xs text-soft sm:px-5">
           {places.map((p) => (
             <li key={p.places + p.text} className="flex items-center gap-2">
               <span aria-hidden className={`h-3 w-1 rounded ${BARS[p.tone]}`} />
@@ -202,7 +227,7 @@ export function StandingsTable({
         </ul>
       )}
       {notes.length > 0 && (
-        <ul className="space-y-1 border-t border-slate-200 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+        <ul className="space-y-1 border-t border-line px-4 py-3 sm:px-5 text-xs text-soft">
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}

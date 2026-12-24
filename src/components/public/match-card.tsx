@@ -1,4 +1,7 @@
+import { Crest } from "@/components/crest";
 import { KickOffTime } from "@/components/kick-off-time";
+import { Arrive, Roll } from "@/components/motion";
+import { LiveMark } from "@/components/live-mark";
 import { formatOvers } from "@/engine/net-run-rate";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
 import { sportProfile, type SportProfile } from "@/lib/sports";
@@ -9,10 +12,21 @@ interface Props {
   index: Map<string, MatchInfo>;
   match: PublicMatch;
   compact?: boolean;
+  /** The match for the title. */
+  final?: boolean;
+  /** A team to point out. */
+  highlight?: string | null;
 }
 
 /** One match: teams, score or kick-off time, and a status that never relies on colour alone. */
-export function MatchCard({ view, index, match, compact = false }: Props) {
+export function MatchCard({
+  view,
+  index,
+  match,
+  compact = false,
+  final = false,
+  highlight = null,
+}: Props) {
   const home = slotText(view, index, match, "home");
   const away = slotText(view, index, match, "away");
   const venue = view.venues.find((v) => v.id === match.venueId)?.name;
@@ -20,13 +34,16 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
   const walkover = isAutoDecided(match);
   const { innings, bonus } = match.details ?? {};
   const played = match.decidedBy !== "NO_RESULT";
-  const known = (teamId: string | null) => teamId !== null;
+  const live = match.status === "LIVE";
+  const lit = highlight !== null && [match.homeTeamId, match.awayTeamId].includes(highlight);
 
   return (
     <div
-      className={`rounded-md border bg-white dark:bg-slate-900 ${match.status === "LIVE" ? "border-accent-500" : "border-slate-200 dark:border-slate-800"} ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
+      className={`rounded-card border bg-surface shadow-card transition-[border-color,box-shadow] duration-500 ${live ? "border-live ring-1 ring-live" : final || lit ? "border-gold ring-1 ring-gold" : "border-line"} ${compact ? "h-full px-3 py-2" : "px-4 py-3"}`}
     >
-      <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div
+        className={`flex items-center justify-between gap-2 text-xs text-muted ${compact ? "mb-1" : "mb-2"}`}
+      >
         <span>{index.get(match.id)?.label}</span>
         <StatusLabel
           match={match}
@@ -52,44 +69,59 @@ export function MatchCard({ view, index, match, compact = false }: Props) {
       ].map((side, i) => {
         const won = finished && side.teamId !== null && side.teamId === match.winnerTeamId;
         return (
-          <div key={i} className="flex items-center justify-between gap-2">
+          <div
+            key={i}
+            data-team={side.teamId ?? undefined}
+            className={`flex items-center justify-between gap-2 ${compact ? "h-7 text-sm" : "min-h-8"} ${finished && match.winnerTeamId && !won ? "text-muted" : ""}`}
+          >
+            <Arrive id={side.teamId} className="flex min-w-0 items-center gap-2">
+              {side.teamId ? (
+                <Crest name={side.name} className={compact ? "text-[0.65rem]" : "text-xs"} />
+              ) : (
+                <span
+                  aria-hidden
+                  className={`shrink-0 rounded-full border border-dashed border-line-strong ${compact ? "size-[1.1rem]" : "size-5"}`}
+                />
+              )}
+              <span
+                // Holds the hidden word below: clipped with the name, it cannot widen the page.
+                className={`relative truncate ${won ? "font-bold" : ""} ${side.teamId ? "" : "text-muted"}`}
+              >
+                {side.name}
+                {won && <span className="sr-only"> (winner)</span>}
+              </span>
+            </Arrive>
             <span
-              className={`truncate ${won ? "font-bold" : ""} ${known(side.teamId) ? "" : "italic text-slate-500 dark:text-slate-400"}`}
+              className={`font-score shrink-0 ${compact ? "text-base" : "text-lg"} ${won ? "font-extrabold" : "font-semibold"}`}
             >
-              {side.name}
-              {won && <span className="sr-only"> (winner)</span>}
-            </span>
-            <span className={`shrink-0 tabular-nums ${won ? "font-bold" : ""}`}>
               {!compact && side.batted && (
-                <span className="mr-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                <span className="mr-2 text-xs font-normal text-muted">
                   {side.batted.allOut ? "all out, " : ""}
                   {formatOvers(side.batted.balls)} ov
                 </span>
               )}
               {!compact && side.bonus ? (
-                <span className="mr-2 text-xs font-normal text-slate-500 dark:text-slate-400">
-                  +{side.bonus} bonus
-                </span>
+                <span className="mr-2 text-xs font-normal text-muted">+{side.bonus} bonus</span>
               ) : null}
-              {played ? (side.score ?? "") : ""}
+              <Roll value={played ? (side.score ?? "") : ""} />
             </span>
           </div>
         );
       })}
       {!compact && !finished && match.scheduledAt && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-muted">
           <KickOffTime iso={match.scheduledAt} />
           {venue && `, ${venue}`}
         </p>
       )}
       {!compact && innings?.target && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-muted">
           {innings.target.chasing === "home" ? home : away} needed {innings.target.runs} from{" "}
           {formatOvers(innings.target.balls)} overs
         </p>
       )}
       {!compact && match.games && (
-        <p className="mt-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs tabular-nums text-muted">
           <span className="sr-only">Game scores: </span>
           {match.games.map((g) => `${g.home}–${g.away}`).join(", ")}
         </p>
@@ -107,17 +139,7 @@ function StatusLabel({
   walkover: boolean;
   sport: SportProfile;
 }) {
-  if (match.status === "LIVE") {
-    return (
-      <span className="inline-flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-500">
-        <span
-          aria-hidden
-          className="h-2 w-2 rounded-full motion-safe:animate-pulse bg-accent-600"
-        />
-        Live
-      </span>
-    );
-  }
+  if (match.status === "LIVE") return <LiveMark />;
   if (walkover) return <span>{match.winnerTeamId ? "Bye" : "Not needed"}</span>;
   if (match.decidedBy === "WALKOVER") {
     return (

@@ -107,7 +107,7 @@ export function ReplaceAdminLink({ slug, actions, onReplace }: Props) {
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-3 font-medium text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-3 font-medium text-danger">
             {error}
           </p>
         )}

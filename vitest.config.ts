@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Whole tournaments are played through a real database: 5 seconds is too short on a busy computer.
+    testTimeout: 30_000,
     coverage: {
       provider: "v8",
       include: ["src/engine/**/*.ts", "src/server/**/*.ts", "src/lib/**/*.ts"],

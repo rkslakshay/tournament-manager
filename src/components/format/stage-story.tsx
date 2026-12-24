@@ -10,7 +10,7 @@ export function StageStory({ design, teams }: { design: Design; teams: number })
           <span className="font-semibold">
             {i + 1}. {name}
           </span>
-          <span className="text-slate-600 dark:text-slate-300">{text}</span>
+          <span className="text-soft">{text}</span>
         </li>
       ))}
     </ol>

@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-23: Phase 14, last fixes for phones
+
+- **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.
+- **Messages** lay over the next match to fill in. They now lie on the bar of sections, which no match can be under, and presses go through a "saved" message. The same words twice are a new message; before, the second one could vanish early.
+- **Names** are no longer cut or in the way: whole in the seeding list (the buttons go under the name where there is no room), wrapped in tables so that the points stay in view, and split between words on the podium. Below 361 px a table with draws leaves out P, which is W, D and L together.
+- **A name that is too long** is named with its length and the limit. The limit itself did not change.
+- **Accessibility:** a hidden word widened the dashboard at 320 px; its totals are a proper list of terms; its live matches can be scrolled with the arrow keys; the size button of a bracket is called what it shows.
+- **Tests:** `e2e/small-screens.spec.ts`, two unit tests, and a dashboard with tournaments in the accessibility check. Results: [TEST_REPORT.md](TEST_REPORT.md). No route, database or engine change. Not pushed, not deployed.
+
+## 2026-12-23: Unit tests on a busy computer
+
+- In the check before the push, one unit test (a whole T20 World Cup through the database) failed once with the computer busy. It passed alone and in the next full run. Three full runs at the same time showed the reason: "Test timed out in 5000ms", the default limit of the test runner.
+- The limit is now 30 seconds for every unit test. No test or expectation changed, and no app code.
+
+## 2026-12-23: Phase 14, motion audit and upgrade
+
+- **Audit** in the running app, by counting what really starts: most pages had one 320 ms fade. The competitions, template and organizer pages had almost nothing else, filters only changed colour, and scrolling the home page moved things by 20 px. Rows of a table, bracket lines, wizard steps, dialogs and the podium did move, but briefly or without showing where something went.
+- **System:** four durations, one step for lists, three curves, a few shared helpers ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)). No new dependency.
+- **New:** the hero builds up word by word and its stadium has depth; sections come in when reached; totals count up; the mark of a tab, filter or page glides; tabs and rounds come from their side; teams travel along the bracket line; tables show who climbed; the theme opens from its button; messages leave as they came; saving shows a turning ring; the podium is built before the confetti.
+- **Found on the recordings and fixed:** table rows jumped from a wrong place, a dialog lost its words while closing, a heading slid over its own text, two quick presses of the theme button counted as one.
+- **Also fixed:** the headline changed its line breaks when its font arrived (older than this work); the moving stadium halved the frame rate of a slowed-down phone, so it stands still there.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No route, API, database or engine change. Not pushed, not deployed.
+
+## 2026-12-23: Phase 14, independent visual review
+
+- **Photographed** every page and state, before and after, in both themes at 320, 375, 768 and 1280 px. Each was looked at in at least one theme and width; a script checked all of them for errors and sideways scrolling.
+- **Fixed, worst first:** a dashboard that could not load said "Your first tournament starts here"; the points of a Swiss table were outside the screen at 320 px; a stage could say its loser goes on and is out; a team name fell off the example match on phones; the Share button pushed the page down as it loaded; two parts of the landing page were blank in print and in pictures of the whole page.
+- **Improved:** templates show a picture of their stages; live matches have their own row on the dashboard; a double elimination has one size control; floodlights are white, because gold over navy looked olive; dark bands stand out from a dark page; one arrow for everything that folds; less gold on filters and buttons.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No route, API, database or engine change. Not pushed, not deployed.
+
+## 2026-12-23: Phase 14, a new look for every page
+
+- **Design system** in navy and gold: named colours, radii, shadows and movements in `globals.css`, explained in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). It starts with what the audit found.
+- **Light and dark** follow the system until somebody chooses. The choice is kept, and no page flashes in the wrong one.
+- **New:** an organizer dashboard (`/dashboard`), a menu on phones, bracket zoom, team crests, a podium for the champion, a steps bar before the start, and a draft of an unfinished tournament, kept on the device.
+- **Changed:** every page and the shared components. No route, API, database or engine change; no feature removed; no new dependency.
+- **Fixed on the way:** the admin page said "You are managing this tournament" to people without the link.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). Local branch `redesign/premium-ui`. Not pushed, not deployed.
+
 ## 2026-12-22: Phase 13, preparing a free deployment
 
 - **Plan:** Vercel Hobby and Neon Free stay the choice, after comparing eight providers on their own pages. Steps: [DEPLOYMENT.md](DEPLOYMENT.md).

@@ -107,13 +107,17 @@ Not a smaller desktop page; the work is arranged differently.
 
 ## Visual design
 
-- **Identity:** Podium. Navy courts, gold for "goes through", blue for actions and live matches, red only
-  for destroying something. Archivo, wide for headings. Court lines are the one decoration, drawn in
-  CSS and SVG, never behind text at full strength.
-- **Motion:** one pulsing dot on live matches, none with "reduce motion". Messages and dialogs simply appear.
+The rules, colours and components are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+- **Identity:** Podium. Navy and gold from the logo. Light mode is a match by day, dark mode the same
+  ground under floodlights. Gold marks who goes through and the one main action of a page; crimson is
+  live, red destroys something. Archivo, wide for headings.
+- **Motion:** answers what somebody did, or shows what changed: a table row slides to its new place, the
+  winner's line is drawn to the next round. None of it with "reduce motion".
 - **Tables:** gold marks at the edge, and a line of text saying what they mean, so colour is never alone.
 - **Accessibility:** works by keyboard, labelled inputs, WCAG AA contrast, controls of at least 40 px on a
-  phone, Cancel focused in destructive dialogs. Dark mode throughout.
+  phone, Cancel focused in destructive dialogs. Light and dark follow the system until one is
+  chosen.
 
 ## Demo data
 

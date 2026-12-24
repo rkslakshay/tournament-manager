@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import {
@@ -70,20 +71,29 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
 
   return (
     <div>
-      <div role="search" className="space-y-4">
+      <div
+        role="search"
+        className="space-y-5 rounded-card border border-line bg-surface p-4 shadow-card sm:p-6"
+      >
         <Field label="Search by name, sport or country">
           {(id) => (
-            <TextInput
-              id={id}
-              type="search"
-              value={filters.q}
-              onChange={(e) => change({ q: e.target.value })}
-              placeholder="World Cup, IPL, Japan"
-              className="h-12"
-            />
+            <div className="relative">
+              <Icon
+                name="search"
+                className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+              />
+              <TextInput
+                id={id}
+                type="search"
+                value={filters.q}
+                onChange={(e) => change({ q: e.target.value })}
+                placeholder="World Cup, IPL, Japan"
+                className="h-13! pl-12 text-base!"
+              />
+            </div>
           )}
         </Field>
-        <details className="sm:hidden">
+        <details className="mb-0 sm:hidden">
           <summary className="cursor-pointer py-3 text-sm font-semibold">
             Filters{chosen > 0 && ` (${chosen} on)`}
           </summary>
@@ -105,17 +115,17 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
 
       <section aria-labelledby="results" className="mt-12">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="results" className="font-display text-2xl font-bold tracking-tight">
+          <h2 id="results" className="font-display text-2xl font-extrabold">
             {active ? "Results" : "All competitions"}
           </h2>
-          <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+          <p role="status" className="text-sm text-soft">
             {found.length} of {competitions.length}
           </p>
         </div>
         {found.length === 0 ? (
-          <div className="mt-6 border-y border-slate-200 py-10 dark:border-slate-800">
+          <div className="mt-6 rounded-card border border-dashed border-line-strong px-5 py-10 sm:px-8">
             <p className="font-semibold">No competition matches.</p>
-            <p className="mt-1 max-w-prose text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 max-w-prose text-sm text-soft">
               Try fewer filters or another spelling. If it is not here, nobody has read its rules
               for Podium yet, but you can build the same format yourself.
             </p>
@@ -136,10 +146,10 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
             <section
               key={sport}
               aria-label={sport}
-              className="mt-8 lg:grid lg:grid-cols-[11rem_1fr]"
+              className="reveal mt-8 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-x-4"
             >
-              <h3 className="py-3 font-semibold">{sport}</h3>
-              <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <h3 className="font-display py-3 text-lg font-bold">{sport}</h3>
+              <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
                 {found
                   .filter((c) => c.sport === sport)
                   .map((c) => (
@@ -147,15 +157,13 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
                       <Link
                         href={`/competitions/${c.id}`}
                         prefetch={false}
-                        className="group grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_18rem]"
+                        className="group grid gap-x-8 gap-y-1 px-5 py-4 transition-colors hover:bg-sunken/60 sm:grid-cols-[minmax(0,1fr)_18rem]"
                       >
                         <span>
                           <span className="font-semibold group-hover:underline">{c.name}</span>
-                          <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
-                            {c.summary}
-                          </span>
+                          <span className="mt-0.5 block text-sm text-soft">{c.summary}</span>
                         </span>
-                        <span className="text-sm text-slate-600 dark:text-slate-300">
+                        <span className="text-sm text-soft">
                           <Labels status={c.status} fidelity={c.fidelity} />
                           <span className="mt-0.5 block tabular-nums">{size(c)}</span>
                           <span className="block">{c.edition}</span>
@@ -182,17 +190,17 @@ function Shelf({
 }) {
   return (
     <section aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <h2 className="font-display text-xl font-bold">{title}</h2>
+      <ul className="stagger mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {competitions.map((c) => (
           <li key={c.id}>
             <Link
               href={`/competitions/${c.id}`}
               prefetch={false}
-              className="flex h-full flex-col rounded-lg border border-slate-300 bg-white p-4 transition-colors hover:border-accent-600 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-accent-500"
+              className="lift flex h-full flex-col rounded-card p-5"
             >
               <span className="font-display text-lg leading-snug font-bold">{c.name}</span>
-              <span className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <span className="mt-1 text-sm text-soft">
                 {c.sport}, {size(c)}
               </span>
               <span className="mt-auto pt-3">
@@ -238,7 +246,7 @@ function FilterFields({
       <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-full">
         <input
           type="checkbox"
-          className="size-4 accent-accent-600"
+          className="size-4 accent-accent"
           checked={filters.verified}
           onChange={(e) => onChange({ verified: e.target.checked })}
         />

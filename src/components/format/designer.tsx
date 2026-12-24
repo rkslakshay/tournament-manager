@@ -66,12 +66,12 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
   const editor = stage && (
     <section
       aria-label={`Settings of ${stage.name}`}
-      className="rounded-lg border-slate-200 bg-white p-4 sm:border sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+      className="rounded-card border-line bg-surface p-4 sm:border sm:p-6 sm:shadow-card"
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">
+        <h3 className="font-display text-xl font-bold">
           {stage.name || "Unnamed stage"}
-          <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
+          <span className="ml-2 text-sm font-normal text-muted">
             stage {index + 1} of {design.stages.length}
           </span>
         </h3>
@@ -123,7 +123,7 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-soft">
           {design.stages.length} {design.stages.length === 1 ? "stage" : "stages"}, {matches}{" "}
           matches with {teams} teams. Press {phone ? "a stage" : "a box"} to change it.
         </p>
@@ -138,24 +138,22 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
             const open = s.id === stage?.id;
             const facts = nodes.find((n) => n.id === s.id)?.facts ?? [];
             return (
-              <li key={s.id} className="rounded-lg border border-slate-300 dark:border-slate-700">
+              <li key={s.id} className="overflow-hidden rounded-card border border-line-strong">
                 <button
                   type="button"
                   aria-expanded={open}
                   onClick={() => setSelected(open ? null : s.id)}
-                  className={`w-full rounded-lg px-4 py-3 text-left ${open ? "bg-accent-50 dark:bg-accent-900/40" : "bg-white dark:bg-slate-900"}`}
+                  className={`w-full px-4 py-3 transition-colors text-left ${open ? "bg-accent-soft" : "bg-surface"}`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="font-semibold">{s.name || "Unnamed stage"}</span>
                     <span
-                      className={`shrink-0 text-sm font-semibold ${wrong.has(s.id) ? "text-red-700 dark:text-red-400" : "text-accent-700 dark:text-accent-500"}`}
+                      className={`shrink-0 text-sm font-semibold ${wrong.has(s.id) ? "text-danger" : "text-accent"}`}
                     >
                       {open ? "Close" : wrong.has(s.id) ? "Fix" : "Change"}
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
-                    {facts.join(", ")}
-                  </span>
+                  <span className="mt-0.5 block text-sm text-soft">{facts.join(", ")}</span>
                 </button>
                 {open && editor}
               </li>
@@ -173,7 +171,7 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
       )}
 
       {fitted && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-gold bg-gold-soft p-4 text-sm">
           <p>These stages were made for another number of teams.</p>
           <Button variant="secondary" size="sm" onClick={() => onChange(fitted)}>
             Fit them to {teams} teams
@@ -183,11 +181,9 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
 
       <div role="status">
         {problems.length === 0 ? (
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            This works with {teams} teams.
-          </p>
+          <p className="text-sm font-semibold text-soft">This works with {teams} teams.</p>
         ) : (
-          <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100">
+          <div className="animate-rise rounded-card border border-danger-line bg-danger-soft p-3 text-sm text-danger-ink">
             <p className="font-semibold">To fix before you can start:</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {problems.map((p) => {
@@ -222,14 +218,15 @@ export function Designer({ design, teams, matchRule, onChange, onReplace }: Prop
           <h3 id="add-stage" className="font-semibold">
             Add a stage at the end
           </h3>
-          <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
             {(Object.keys(STAGE_KIND_LABELS) as StageKind[]).map((kind) => (
-              <li key={kind} className="flex items-center justify-between gap-4 py-2 text-sm">
+              <li
+                key={kind}
+                className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm"
+              >
                 <span>
                   <span className="font-medium">{STAGE_KIND_LABELS[kind]}</span>
-                  <span className="block text-slate-600 dark:text-slate-300">
-                    {STAGE_KIND_HELP[kind]}
-                  </span>
+                  <span className="block text-soft">{STAGE_KIND_HELP[kind]}</span>
                 </span>
                 <Button
                   variant="secondary"
@@ -275,10 +272,10 @@ function Templates({
     <section aria-labelledby="templates">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 id="templates" className="text-lg font-semibold">
+          <h3 id="templates" className="font-display text-xl font-bold">
             Start from a proven shape
           </h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-soft">
             Each one is fitted to {teams} teams. You can change every part afterwards.
           </p>
         </div>
@@ -293,20 +290,18 @@ function Templates({
           </Button>
         </div>
       </div>
-      <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+      <ul className="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
         {DESIGN_TEMPLATES.map((t) => {
           const tooFew = teams < t.minTeams;
           return (
             <li
               key={t.id}
-              className="grid items-center gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+              className="grid items-center gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
             >
               <div>
                 <h4 className="font-semibold">{t.name}</h4>
-                <p className="mt-0.5 max-w-prose text-sm text-slate-600 dark:text-slate-300">
-                  {t.description}
-                </p>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 max-w-prose text-sm text-soft">{t.description}</p>
+                <p className="mt-1 text-sm text-muted">
                   {tooFew ? `Needs ${t.minTeams} teams or more.` : `Similar to: ${t.like}.`}
                 </p>
               </div>

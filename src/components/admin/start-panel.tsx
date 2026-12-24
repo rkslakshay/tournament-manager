@@ -70,15 +70,14 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
   }
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Fixtures preview</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Updates as you add or reorder teams.
-          </p>
+          <h2 className="font-display text-lg font-bold">Fixtures preview</h2>
+          <p className="text-sm text-muted">Updates as you add or reorder teams.</p>
         </div>
         <Button
+          variant="gold"
           onClick={() => setConfirming(true)}
           disabled={!enoughTeams || !preview.ok || actions.busy}
         >
@@ -87,7 +86,7 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
       </div>
 
       {enoughTeams && fitted && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 p-3 text-sm dark:border-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-gold bg-gold-soft p-4 text-sm">
           <p>The format was made for another number of teams.</p>
           <Button variant="secondary" size="sm" disabled={actions.busy} onClick={() => fit(fitted)}>
             Fit it to {view.teams.length} teams
@@ -96,11 +95,9 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
       )}
 
       {!enoughTeams ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Add at least {MIN_TEAMS} teams to see the fixtures.
-        </p>
+        <p className="text-sm text-muted">Add at least {MIN_TEAMS} teams to see the fixtures.</p>
       ) : !preview.ok ? (
-        <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-danger">
           {preview.error}
         </p>
       ) : (
@@ -111,11 +108,11 @@ export function StartPanel({ view, actions }: { view: PublicView; actions: Admin
               The draw is made when you start. The pairings below are only an example.
             </p>
           )}
-          <div className="grid gap-x-8 gap-y-5 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-800">
+          <div className="grid gap-x-8 gap-y-5 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3">
             {preview.stages.map((stage) => (
               <div key={stage.title}>
-                <h3 className="font-medium">{stage.title}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <h3 className="font-bold">{stage.title}</h3>
+                <p className="text-xs text-muted">
                   {stage.matches === 0
                     ? "Paired round by round, from the results"
                     : `${counted(stage.matches, "match", "matches")} over ${counted(stage.rounds, "round", "rounds")}`}

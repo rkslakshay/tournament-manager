@@ -51,15 +51,15 @@ export function FormatEditor({ form, errors, onChange, chosen = false }: Props) 
     <div className="space-y-8">
       {!chosen && (
         <fieldset>
-          <legend className="mb-3 text-lg font-semibold">Format</legend>
+          <legend className="font-display mb-4 text-xl font-bold">Format</legend>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {FORMATS.map((f) => (
               <label
                 key={f}
-                className={`relative flex cursor-pointer gap-3 rounded-md border p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-600 ${
+                className={`relative flex cursor-pointer gap-3 rounded-card border p-4 text-sm transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                   form.format === f
-                    ? "border-accent-600 bg-accent-50 ring-1 ring-accent-600 dark:border-accent-500 dark:bg-accent-900/40 dark:ring-accent-500"
-                    : "border-slate-300 bg-white hover:border-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500"
+                    ? "border-gold bg-gold-soft shadow-card ring-1 ring-gold"
+                    : "border-line-strong bg-surface hover:-translate-y-0.5 hover:border-gold hover:shadow-card"
                 }`}
               >
                 <input
@@ -68,17 +68,15 @@ export function FormatEditor({ form, errors, onChange, chosen = false }: Props) 
                   value={f}
                   checked={form.format === f}
                   onChange={() => onChange({ format: f })}
-                  className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-none"
+                  className="absolute inset-0 cursor-pointer appearance-none rounded-card focus-visible:outline-none"
                 />
                 <FormatMark
                   format={f}
-                  className={`mt-0.5 shrink-0 ${form.format === f ? "text-accent-700 dark:text-accent-500" : "text-slate-500 dark:text-slate-400"}`}
+                  className={`mt-0.5 shrink-0 ${form.format === f ? "text-gold-ink" : "text-muted"}`}
                 />
                 <span>
-                  <span className="block font-semibold">{FORMAT_LABELS[f]}</span>
-                  <span className="mt-0.5 block text-slate-600 dark:text-slate-300">
-                    {FORMAT_HELP[f]}
-                  </span>
+                  <span className="block font-bold">{FORMAT_LABELS[f]}</span>
+                  <span className="mt-0.5 block text-soft">{FORMAT_HELP[f]}</span>
                 </span>
               </label>
             ))}
@@ -97,7 +95,7 @@ export function FormatEditor({ form, errors, onChange, chosen = false }: Props) 
             onReplace={(custom) => onChange({ custom, basedOn: null })}
           />
           {errors.custom && (
-            <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
+            <p role="alert" className="mt-3 text-sm font-medium text-danger">
               {errors.custom}
             </p>
           )}
@@ -106,7 +104,7 @@ export function FormatEditor({ form, errors, onChange, chosen = false }: Props) 
         <>
           <StandardSettings form={form} errors={errors} onChange={onChange} />
           <section aria-labelledby="shape">
-            <h3 id="shape" className="mb-3 text-lg font-semibold">
+            <h3 id="shape" className="font-display mb-4 text-xl font-bold">
               With {form.teams} teams
             </h3>
             <StageFlow design={asDesign(configFromForm(form), form.teams)} teams={form.teams} />
@@ -233,10 +231,10 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
     ? `${form.pointsForDraw} for a draw`
     : "no draws, every match needs a winner";
   return (
-    <details className="group rounded-lg border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+    <details className="group rounded-card border border-line bg-surface p-4 shadow-card sm:p-6">
       <summary className="cursor-pointer">
         <span className="font-semibold">Points and tiebreakers</span>
-        <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">
+        <span className="mt-1 block text-sm text-soft">
           {form.pointsForWin} for a win, {draws}, {form.pointsForLoss} for a loss
           {narrow &&
             `, ${form.pointsForNarrowWin} and ${form.pointsForNarrowLoss} for a narrow win and loss`}
@@ -325,7 +323,7 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
         <BonusFields bonus={form.bonus} onChange={(bonus) => onChange({ bonus })} />
         {form.matchRule.type === "SINGLE" && <OversFields form={form} onChange={onChange} />}
         {usesSwiss(form) && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-soft">
             A Swiss table is always ordered by {SWISS_ORDER.join(", then ")}.
             {!swissOnly && " The order below is for the other tables."}
           </p>
@@ -333,12 +331,10 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
         {!swissOnly && (
           <fieldset>
             <legend className="mb-1 font-semibold">The table is ordered by</legend>
-            <ol className="max-w-lg divide-y divide-slate-200 dark:divide-slate-800">
+            <ol className="max-w-lg divide-y divide-line">
               {form.tiebreakers.map((t, i) => (
                 <li key={t} className="flex items-center gap-1 py-1 text-sm">
-                  <span className="w-6 tabular-nums text-slate-500 dark:text-slate-400">
-                    {i + 1}
-                  </span>
+                  <span className="w-6 tabular-nums text-muted">{i + 1}</span>
                   <span className="flex-1">{TIEBREAKER_LABELS[t]}</span>
                   <Button
                     size="sm"
@@ -391,7 +387,7 @@ function TableRules({ form, onChange }: Omit<Props, "errors">) {
                 </Field>
               </div>
             )}
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-sm text-muted">
               Include seeding to settle teams that are still level by your team list.
             </p>
           </fieldset>

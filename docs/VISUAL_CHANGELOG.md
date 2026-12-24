@@ -18,6 +18,21 @@ npm run db:seed
 
 Loading them again resets the demos and replaces their admin links.
 
+### See the movement
+
+Pictures cannot show it. With "reduce motion" off in the settings of the computer:
+
+| What               | How                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| Landing page       | Reload http://localhost:3000, then scroll down slowly                                                   |
+| Dashboard          | Open an admin link once, press **Dashboard**, then **Running** and **All**                              |
+| Creating           | **Create tournament**, **Start from scratch**, press **Next** with nothing filled in; fill in; **Next** |
+| Standings          | Public page of `demo-league` next to its admin page; save a result that changes the order               |
+| Bracket            | The same with `demo-cup`: the light runs from the match to the next one                                 |
+| Champion           | Save the last result of a cup while its public page is open                                             |
+| Theme              | The moon or sun at the top                                                                              |
+| Phone menu, rounds | A window narrower than 640 px: the menu button; on a bracket, the names of the rounds                   |
+
 ### Five-minute walkthrough
 
 1. Open the admin link printed for `demo-league`. Only the 8 matches still to play are listed, with
@@ -30,6 +45,30 @@ Loading them again resets the demos and replaces their admin links.
 6. On the public page open **Fixtures** and choose a team under **Show**.
 7. Go to the home page: the league is under **Your tournaments**.
 8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
+
+## Phase 14: visual review (2026-12-23)
+
+| Screen            | What changed after the review                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Dashboard         | Live matches in a row of their own; an honest message when tournaments cannot load                               |
+| Templates         | Cards with a drawing of the stages instead of a plain list                                                       |
+| Tournament header | White floodlight instead of olive; thinner court lines; bluer band in the dark theme                             |
+| Live now          | The match fills the panel                                                                                        |
+| Brackets          | One size control for all parts of a double elimination                                                           |
+| Tables on phones  | Points always in view at 320 px; Swiss and cricket tables leave out P there                                      |
+| Everywhere        | One gold arrow for what folds; quieter filters in the dark theme; links side by side at the foot of a phone page |
+
+## Phase 14: premium redesign (2026-12-23)
+
+Pictures with the same name now show the new design. The rules are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+| Screen       | What to look at                                                     | Picture                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing page | The stadium by day and at night; enter a result and the table moves | [light](screenshots/home.png), [dark](screenshots/home-dark.png), [whole page](screenshots/home-full.png), [phone](screenshots/home-mobile.png) |
+| Dashboard    | New: progress, live matches, what waits for the organizer           | [light](screenshots/dashboard.png), [dark](screenshots/dashboard-dark.png), [phone](screenshots/dashboard-mobile.png)                           |
+| Creating     | Steps, format cards                                                 | [format](screenshots/create.png), [designer](screenshots/designer.png)                                                                          |
+| Admin        | Compact result rows with crests, one main action                    | [desktop](screenshots/admin.png), [phone](screenshots/admin-mobile.png)                                                                         |
+| Public pages | Tables, bracket with zoom and gold lines                            | [table](screenshots/standings.png), [bracket](screenshots/bracket.png), [dark](screenshots/dark-mode.png), [phone](screenshots/mobile.png)      |
 
 ## Phase 11: accuracy and first trial (2026-12-21)
 

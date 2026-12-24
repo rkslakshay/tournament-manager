@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { Icon } from "@/components/icon";
+import { SetupSteps } from "./setup-steps";
 import { CompactLogo, Loading } from "@/components/logo";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
+import { useSlide } from "@/components/use-slide";
 import { useLiveView } from "@/components/use-live-view";
+import { play, T } from "@/lib/motion";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 import { DeviceAccess } from "./device-access";
@@ -45,18 +49,31 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   // Live too, so two organizers see each other's changes.
   const { view, setView } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; tone: Tone } | null>(null);
+  const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
+  const toast = useRef<HTMLDivElement>(null);
+  /** The message leaves the way it came, unless a newer one has taken its place. */
+  const dismiss = useCallback(async () => {
+    const leaving = toast.current;
+    if (leaving)
+      await play(leaving, [{}, { opacity: 0, transform: "translateY(-16px) scale(0.96)" }], {
+        duration: T.base,
+        fill: "forwards",
+      })?.finished.catch(() => undefined);
+    if (toast.current === leaving) setMessage(null);
+  }, []);
 
   const notify = useCallback(
-    (text: string, tone: Tone = "success") => setMessage({ text, tone }),
+    // Numbered, so that the same words again are a new message, seen and read out again.
+    (text: string, tone: Tone = "success") =>
+      setMessage((before) => ({ text, tone, id: (before?.id ?? 0) + 1 })),
     [],
   );
 
   useEffect(() => {
     if (message?.tone !== "success") return;
-    const timer = setTimeout(() => setMessage(null), 5_000);
+    const timer = setTimeout(() => void dismiss(), 4_000);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [message, dismiss]);
 
   const api = useCallback(
     async <T,>(path: string, options: ApiOptions = {}) => {
@@ -144,7 +161,11 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
                     <>
                       <TeamManager teams={view.teams} actions={actions} />
                       {view.teams.length > 1 && (
-                        <Button className="mt-4 w-full lg:hidden" onClick={() => show("Start")}>
+                        <Button
+                          variant="gold"
+                          className="mt-4 w-full lg:hidden"
+                          onClick={() => show("Start")}
+                        >
                           Next: check the fixtures and start
                         </Button>
                       )}
@@ -188,7 +209,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   ).filter((s) => s !== false);
   const [main, ...rest] = sections;
   const current = sections.some((s) => s.id === section) ? section : main?.id;
-  const only = (id: string) => (id === current ? "" : "max-lg:hidden");
+  // Shown again, a section comes in again: hiding it has ended its animation.
+  const only = (id: string) => (id === current ? "max-lg:animate-rise" : "max-lg:hidden");
+  const bar = useSlide<HTMLElement>(current ?? "");
 
   function show(id: string) {
     setSection(id);
@@ -200,37 +223,58 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
       <TournamentHeader
         view={view}
         note={
-          <span className="inline-flex items-center gap-2">
-            <CompactLogo className="size-6" />
-            You are managing this tournament
-          </span>
+          token && (
+            <span className="inline-flex items-center gap-2">
+              <CompactLogo className="size-6" />
+              You are managing this tournament
+            </span>
+          )
         }
         actions={
           <>
-            <Link href={`/t/${slug}`} className={buttonClass("inverse")}>
+            <Link href={`/t/${slug}`} className={buttonClass("primary")}>
               Public page
             </Link>
             <ShareButton slug={slug} label="Copy public link" />
           </>
         }
       />
-      <div ref={page} className="mx-auto max-w-6xl px-4 pb-12">
+      <div ref={page} className="mx-auto max-w-6xl px-4 pb-20">
+        {/*
+          Over the page, so that a message never pushes the next match away. Where a page has the bar of
+          sections, it lies on that bar: at the bottom it would cover the match to fill in next.
+        */}
         <div
           aria-live="polite"
-          className="sticky top-2 z-20 mt-3 min-h-6 max-lg:top-14 max-lg:mt-0 max-lg:min-h-0"
+          className="pointer-events-none fixed inset-x-2 top-1 z-40 lg:top-20 lg:right-4 lg:left-auto lg:w-84"
         >
           {message && (
             <div
-              className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm shadow-md ${message.tone === "error" ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-accent-50 text-accent-900 dark:bg-accent-900 dark:text-accent-100"}`}
+              key={message.id}
+              ref={toast}
+              className={`ml-auto flex w-fit max-w-md animate-toast items-start gap-3 rounded-card border bg-surface py-1.5 pr-1 pl-3 text-sm text-fg shadow-lift lg:w-full lg:py-3 lg:pr-2 lg:pl-4 ${message.tone === "error" ? "border-danger-line" : "border-gold"} ${message.tone === "success" ? "" : "pointer-events-auto"}`}
             >
-              <p role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>
+              <span
+                className={`mt-0.5 rounded-full p-1 ${message.tone === "error" ? "bg-danger-solid text-white" : "bg-gold text-navy"}`}
+              >
+                <Icon
+                  name={message.tone === "error" ? "alert" : "check"}
+                  className="size-3.5 animate-turn"
+                />
+              </span>
+              <p
+                role={message.tone === "error" ? "alert" : "status"}
+                className="min-w-0 flex-1 py-0.5 font-medium break-words"
+              >
+                {message.text}
+              </p>
               <button
                 type="button"
                 aria-label="Dismiss message"
-                onClick={() => setMessage(null)}
-                className="shrink-0 -my-1 size-10 rounded hover:bg-black/10 dark:hover:bg-white/10"
+                onClick={() => void dismiss()}
+                className="pointer-events-auto -my-1.5 flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-sunken hover:text-fg"
               >
-                ✕
+                <Icon name="close" className="size-4" />
               </button>
             </div>
           )}
@@ -239,8 +283,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         {main && (
           // Small screens show one section at a time instead of one long page.
           <nav
+            ref={bar}
             aria-label="Sections"
-            className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 lg:hidden dark:border-slate-800 dark:bg-slate-950"
+            className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas/95 px-4 backdrop-blur lg:hidden"
           >
             {sections.map(({ id }) => (
               <button
@@ -248,7 +293,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
                 type="button"
                 aria-current={id === current ? "true" : undefined}
                 onClick={() => show(id)}
-                className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold ${id === current ? "border-accent-600 text-accent-700 dark:text-accent-500" : "border-transparent text-slate-600 dark:text-slate-300"}`}
+                className={`underlined min-h-12 shrink-0 px-3 text-sm font-semibold transition-colors ${id === current ? "text-fg" : "text-muted"}`}
               >
                 {id}
               </button>
@@ -262,8 +307,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           <NoToken slug={slug} />
         ) : (
           <div
-            className={`mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
+            className={`mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:mt-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
           >
+            {!started && <SetupSteps teams={view.teams.length} />}
             <div className={only(main.id)}>{main.content}</div>
             {started ? (
               <aside aria-label="Tournament settings" className="space-y-6">
@@ -289,9 +335,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
 
 function NoToken({ slug }: { slug: string }) {
   return (
-    <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-      <CompactLogo className="float-left mr-4 size-12" />
-      <h2 className="font-semibold">Admin link needed</h2>
+    <div className="mt-8 max-w-2xl rounded-card border border-warn-line bg-warn-soft p-5 text-warn-ink">
+      <h2 className="font-display text-lg font-bold">Admin link needed</h2>
       <p className="mt-1 text-sm">
         Open the private admin link you received when the tournament was created. Without it you can
         still{" "}

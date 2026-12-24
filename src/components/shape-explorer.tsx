@@ -36,17 +36,17 @@ export function ShapeExplorer() {
               type="button"
               aria-pressed={shape === id}
               onClick={() => setId(shape)}
-              className={`min-h-10 rounded-md border px-3.5 text-sm font-semibold transition-colors ${
+              className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition active:scale-[0.97] ${
                 shape === id
-                  ? "border-white bg-white text-slate-950"
-                  : "border-slate-600 text-slate-200 hover:border-slate-300 hover:text-white"
+                  ? "border-gold bg-gold text-navy"
+                  : "border-line-strong text-soft hover:border-fg hover:text-fg"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-4 text-sm text-slate-200">
+        <label className="flex items-center gap-4 text-sm text-fg">
           <span className="w-20 font-semibold tabular-nums">{count} teams</span>
           <input
             type="range"
@@ -55,18 +55,18 @@ export function ShapeExplorer() {
             value={count}
             onChange={(e) => setTeams(e.target.valueAsNumber)}
             aria-valuetext={`${count} teams`}
-            className="h-10 w-48 text-base accent-gold-500"
+            className="h-10 w-48 text-base accent-gold"
           />
         </label>
       </div>
-      <div className="mt-6 min-h-80">
+      <div key={id} className="mt-8 min-h-80 animate-fade">
         <StageFlow design={design} teams={count} />
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-2xl text-sm text-slate-300" aria-live="polite">
+        <p className="max-w-2xl text-sm text-soft" aria-live="polite">
           {template.description} {matches} matches in all.
         </p>
-        <Link href={`/new?template=${template.id}`} className={buttonClass("inverse")}>
+        <Link href={`/new?template=${template.id}`} className={buttonClass("gold")}>
           Use this shape
         </Link>
       </div>

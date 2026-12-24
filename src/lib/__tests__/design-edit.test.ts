@@ -125,8 +125,8 @@ describe("stageFlow", () => {
     const design = designFromTemplate("page-playoffs", 8);
     const facts = (extraMeetings: number) => {
       const [league, ...rest] = design.stages;
-      return stageFlow({ ...design, stages: [{ ...league!, extraMeetings }, ...rest] }, 8)
-        .nodes[0]?.facts[1];
+      return stageFlow({ ...design, stages: [{ ...league!, extraMeetings }, ...rest] }, 8).nodes[0]
+        ?.facts[1];
     };
     expect(facts(1)).toBe("1 opponent once more");
     expect(facts(3)).toBe("3 opponents once more");
@@ -248,6 +248,14 @@ describe("stageStory", () => {
       "2 teams play one match. The winner goes on to Final. The loser is out.",
       "2 teams play one match. The winner is the champion.",
     ]);
+  });
+
+  it("does not send the loser on and out at the same time", () => {
+    const made = designFromTemplate("page-playoffs", 8);
+    const design = { ...made, stages: made.stages.filter((s) => s.name !== "Final") };
+    expect(stageStory(design, 8)[1]!.text).toBe(
+      "2 teams play one match. The loser goes on to Qualifier 2. The winner does not go on.",
+    );
   });
 
   it("has a sentence for every stage of every template", () => {

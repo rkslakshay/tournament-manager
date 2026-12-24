@@ -74,7 +74,7 @@ export function Checkbox({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-4 shrink-0 accent-accent-600"
+        className="size-4 shrink-0 accent-accent"
       />
       {label}
     </label>

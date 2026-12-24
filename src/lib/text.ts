@@ -15,3 +15,9 @@ export function isCleanText(text: string): boolean {
 
 export const BROKEN_TEXT =
   "The text has a hidden or broken character. Type it again instead of pasting it";
+
+/** The same name as people see it: a page shows several spaces as one. */
+export function isSameName(a: string, b: string): boolean {
+  const shown = (name: string) => name.trim().replace(/\s+/g, " ");
+  return shown(a) === shown(b);
+}

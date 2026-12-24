@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { slugify } from "@/lib/slug";
+import { isSameName } from "@/lib/text";
 import { createTournamentBody } from "@/lib/api-schemas";
 import { competitionById } from "@/lib/competitions";
 import {
@@ -101,6 +102,30 @@ export async function changeFormat(
     return slug;
   });
   eventHub.publish(slug, { type: "tournament_updated" });
+}
+
+/**
+ * Remove a tournament for good, with its teams, matches, venues and history: the database deletes
+ * every row that belongs to it. The admin code is checked again inside, because the link may have
+ * been replaced while this waited for another change. There is no way back but a backup.
+ */
+export async function removeTournament(
+  db: Db,
+  tournamentId: string,
+  { name, token }: { name: string; token: string | null },
+): Promise<void> {
+  const slug = await changeTournament(db, tournamentId, async (tx) => {
+    const { slug } = await tx.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: { slug: true },
+    });
+    const tournament = await authorizeAdmin(tx, slug, token);
+    if (!isSameName(name, tournament.name))
+      throw new ServiceError("VALIDATION", "Type the name of the tournament exactly as it is");
+    await tx.tournament.delete({ where: { id: tournamentId } });
+    return slug;
+  });
+  eventHub.publish(slug, { type: "tournament_removed" });
 }
 
 /**

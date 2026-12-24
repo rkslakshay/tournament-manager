@@ -18,6 +18,9 @@ export const teamName = z
   .max(MAX_TEAM_NAME, `A team name can have at most ${MAX_TEAM_NAME} characters`)
   .refine(isCleanText, BROKEN_TEXT);
 
+/** The name again, so that a tournament cannot be removed by accident. */
+export const removeBody = z.object({ name: z.string().max(200) });
+
 export const formatBody = z.object({ config: tournamentConfigSchema });
 
 /** A team with the optional details a draw can use. */

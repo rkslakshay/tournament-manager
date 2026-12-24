@@ -6,7 +6,8 @@ import { recordResult, setWithdrawn } from "@/server/services/results";
 import { scheduleTournament } from "@/server/services/schedule";
 import { startTournament } from "@/server/services/start-tournament";
 import { addTeams, removeTeam, renameTeam, reorderTeams } from "@/server/services/teams";
-import { changeFormat } from "@/server/services/tournaments";
+import { changeFormat, removeTournament } from "@/server/services/tournaments";
+import { hashToken } from "@/server/security";
 import { loadAggregate } from "@/server/repositories/tournament-repository";
 import { createTestDb, type TestDb } from "./test-db";
 import { makeTournament, matchesOf, teamIds } from "./fixtures";
@@ -80,6 +81,14 @@ async function overlap(first: (db: Db) => Promise<unknown>, second: () => Promis
 
 /** Everything that matters about a tournament, with names instead of ids. */
 async function stateOf(id: string) {
+  if ((await t.db.tournament.count({ where: { id } })) === 0) {
+    const left = [
+      await t.db.team.count({ where: { tournamentId: id } }),
+      await t.db.match.count({ where: { id: { startsWith: id } } }),
+      await t.db.change.count({ where: { tournamentId: id } }),
+    ];
+    return { status: "REMOVED", left };
+  }
   const { tournament, teams, stages } = await loadAggregate(t.db, id);
   const names = new Map(teams.map((team) => [team.id, team.name]));
   const name = (teamId: string | null) => teamId && (names.get(teamId) ?? "MISSING TEAM");
@@ -116,6 +125,7 @@ async function prepared(
   options: { start?: boolean; leaveOpen?: number } = {},
 ) {
   const { id } = await makeTournament(t.db, config, teams, options);
+  await t.db.tournament.update({ where: { id }, data: { adminTokenHash: hashToken(CODE) } });
   if (options.leaveOpen !== undefined) {
     const open = await openMatches(id);
     for (const m of open.slice(0, open.length - options.leaveOpen))
@@ -149,6 +159,10 @@ const withdraw =
     setWithdrawn(db, id, (await teamIds(t.db, id))[name]!, { withdrawn: true });
 const reverseSeeds: Change = async (db, id) =>
   reorderTeams(db, id, Object.values(await teamIds(t.db, id)).reverse());
+/** Set for every tournament here, because the changes know only its id. */
+const CODE = "known-code";
+const removal: Change = async (db, id) =>
+  removeTournament(db, id, { name: "Fixture Cup", token: CODE });
 const league: TournamentConfigInput = { format: "ROUND_ROBIN" };
 
 interface Scenario {
@@ -252,6 +266,21 @@ const SCENARIOS: Scenario[] = [
     changes: async (id) => [(await lastTwo(id))[0], withdraw("T2")],
   },
   {
+    name: "a result and the removal of the tournament",
+    prepare: () => prepared(league, 4),
+    changes: async (id) => [(await lastTwo(id))[0], removal],
+  },
+  {
+    name: "a team added and the removal of the tournament",
+    prepare: () => prepared(league, 4, { start: false }),
+    changes: () => [add("Late"), removal],
+  },
+  {
+    name: "a start and the removal of the tournament",
+    prepare: () => prepared(league, 4, { start: false }),
+    changes: () => [start, removal],
+  },
+  {
     name: "a result and the schedule",
     prepare: () => prepared(league, 4),
     changes: async (id) => [
@@ -336,7 +365,7 @@ describe("two changes to one tournament at the same moment", () => {
       );
     }
     const { status, changes, matches } = await stateOf(id);
-    expect({ status, changes, matches: matches.length }).toEqual({
+    expect({ status, changes, matches: matches?.length }).toEqual({
       status: "COMPLETED",
       changes: 16,
       matches: 16,

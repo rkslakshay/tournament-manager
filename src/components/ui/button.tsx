@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "gold" | "primary" | "secondary" | "ghost" | "danger";
@@ -21,7 +21,7 @@ const SIZES: Record<Size, string> = {
   lg: "h-12 px-6 text-base",
 };
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ComponentProps<"button"> {
   variant?: Variant;
   size?: Size;
   /** Something is being saved: shows a turning ring. Disable the button as well. */

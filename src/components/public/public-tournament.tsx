@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Removed } from "@/components/removed";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
@@ -42,7 +43,7 @@ export function PublicTournament({
   /** From a link to one team. */
   initialTeam?: string;
 }) {
-  const { view, mode } = useLiveView(initialView);
+  const { view, mode, removed } = useLiveView(initialView);
   const index = useMemo(() => indexMatches(view), [view]);
   const name = teamNamer(view);
   const withdrawn = new Set(view.teams.filter((t) => t.withdrawn).map((t) => t.id));
@@ -195,6 +196,8 @@ export function PublicTournament({
   const active =
     picked ??
     (leagueStages.length > 0 ? "standings" : knockoutStages.length > 0 ? "bracket" : "fixtures");
+
+  if (removed) return <Removed />;
 
   return (
     <>

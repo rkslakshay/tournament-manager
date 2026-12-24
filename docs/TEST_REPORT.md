@@ -3,6 +3,34 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Scheduling, limits and broken text (2026-12-24)
+
+Windows 11, local production build, throwaway databases.
+
+| Check                                     | Result                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                                     |
+| Unit tests                                | 743 passed in 74 files                                                    |
+| Server tests, PostgreSQL                  | 230 passed in 31 files                                                    |
+| Browser tests                             | 111 passed, 3 skipped on purpose                                          |
+| New scheduler against the old one         | The same schedule for 6,000 random tournaments in 5 formats               |
+| Server ended while saving a schedule      | Earlier schedule unchanged after the restart, PostgreSQL                  |
+| Five largest schedules at once            | All saved in 4.9 s; another visitor waited 28 ms (median), 1.4 s at worst |
+| Saving a result, 1,485 matches            | 119 to 145 ms, PostgreSQL                                                 |
+
+Scheduling a league on one court through the API (SQLite). "Visitor" is the slowest home page that
+someone else got meanwhile.
+
+| Teams | Matches | Before                  | Visitor before | After  | Visitor after |
+| ----- | ------- | ----------------------- | -------------- | ------ | ------------- |
+| 16    | 120     | 0.5 s                   | 0.3 s          | 0.09 s | 0.03 s        |
+| 32    | 496     | 17.6 s                  | 16.9 s         | 0.25 s | 0.03 s        |
+| 40    | 780     | **Failed after 68.5 s** | 68.5 s         | 0.38 s | 0.03 s        |
+| 48    | 1,128   | Not tried               |                | 0.56 s | 0.08 s        |
+| 55    | 1,485   | Not tried               |                | 0.73 s | 0.10 s        |
+
+**Not tested:** a database over a network, where every match saved costs a round trip.
+
 ## Phase 14: last fixes for phones (2026-12-23)
 
 Windows 11, local production build.

@@ -153,6 +153,7 @@ formats use the generators below directly. What each part can and cannot do is i
 - Constraint satisfaction: a team cannot play in two matches in the same slot, needs `minRestSlots` between its matches, and a venue hosts one match per slot.
 - Matches must respect dependency order (a round cannot be scheduled before its feeders).
 - Greedy algorithm with "most constrained match first" ordering; report unscheduled matches rather than failing silently.
+- Each waiting match keeps its count of options. A placement changes the count of most matches by one, and only the matches of the two teams are counted again, so 1,485 matches take about 0.2 s. `npm run bench` measures it.
 
 ### 3.9 swiss
 

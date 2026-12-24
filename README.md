@@ -159,6 +159,7 @@ Open the public link in another window to watch it update.
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `npm test`                           | 666 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
+| `npm run bench`                      | How long the scheduler takes for leagues of 16 to 55 teams                                        |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |

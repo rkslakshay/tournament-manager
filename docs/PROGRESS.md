@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-12-24: Safer scheduling, one match limit, refused broken text
+
+- **Scheduling** a 40-team league on one court took 68 seconds, during which the server answered nobody, and then failed: the transaction may last 60 seconds. After every placement the scheduler counted the options of every waiting match again, starting at the first slot, which is long full. It now keeps those counts and changes them. The same league takes 0.4 seconds, the largest one 0.7, and the schedules are the same as before (6,000 random tournaments compared, five fingerprints kept as tests).
+- **Failure halfway** leaves the earlier schedule as it was: tested with a failing database call, and by ending the server while it was saving to PostgreSQL.
+- **Limit:** 1,500 matches now applies to every format, not only custom ones ([TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md)). The start answers with the number of matches and what to change.
+- **Text** with a NUL, half an emoji or another control character gets a clear 400 answer in every field instead of a 500; an address with a NUL gets a 404. Every script, accent and whole emoji still works.
+- **`npm run test:pg`** now uses UTF-8 like every host. On Windows it used an encoding that cannot hold most scripts, and no test had noticed.
+- **New:** `npm run bench` (Vitest's own, no dependency), kept apart from the tests because times depend on the computer. The timed test with 496 matches is now one with 1,485 on one court.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No database change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, last fixes for phones
 
 - **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.

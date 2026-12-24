@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run",
     "test:cov": "vitest run --coverage",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",

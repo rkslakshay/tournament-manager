@@ -24,10 +24,22 @@ export interface ScheduleResult {
   unscheduled: MatchId[];
 }
 
+interface TeamState {
+  /** 1 for every slot the team plays in or rests in. */
+  busy: Uint8Array;
+  /** Matches still to place. */
+  load: number;
+}
+
 interface Candidate {
   match: Match;
   index: number;
-  options: Array<{ slot: number; venueId: string }>;
+  teams: TeamState[];
+  /** Its first option is in this slot or later. Taken slots never come free. */
+  from: number;
+  /** (slot, venue) options in the slots `from` up to, but not including, `until`. */
+  options: number;
+  until: number;
 }
 
 /**
@@ -41,9 +53,8 @@ interface Candidate {
  *
  * FINISHED and LIVE matches are not scheduled and count as already played. At each step, among
  * matches whose feeders are placed, the one with the fewest feasible options (counted up to 32)
- * goes first (ties:
- * busiest teams, then lower round, then input order) into its earliest option. Matches that do
- * not fit are reported, never dropped silently.
+ * goes first (ties: busiest teams, then lower round, then input order) into its earliest option.
+ * Matches that do not fit are reported, never dropped silently.
  *
  * @example
  * scheduleMatches(matches, { venues: ["Court 1", "Court 2"], slots: 8, minRestSlots: 1 });
@@ -54,71 +65,86 @@ export function scheduleMatches(
   options: ScheduleOptions,
 ): ScheduleResult {
   validate(options);
+  const { venues, slots, minRestSlots } = options;
   const open = matches.filter((m) => m.status !== "FINISHED" && m.status !== "LIVE");
-  const openIds = new Set(open.map((m) => m.id));
-  const dependencies = new Map(
-    open.map((m) => [m.id, dependenciesOf(m, matches, options).filter((d) => openIds.has(d))]),
-  );
-
-  const slotOf = new Map<MatchId, number>();
-  const failed = new Set<MatchId>();
-  const venueBusy = new Set<string>();
-  const teamSlots = new Map<TeamId, number[]>();
-  const remainingLoad = countTeamLoad(open);
-  const assignments: Assignment[] = [];
-
-  let waiting = open.map((match, index) => ({ match, index }));
-  while (waiting.length > 0) {
-    const decided = (id: MatchId) => slotOf.has(id) || failed.has(id);
-    const ready = waiting.filter(({ match }) =>
-      (dependencies.get(match.id) as MatchId[]).every(decided),
-    );
-    const blocked = ready.filter(({ match }) =>
-      (dependencies.get(match.id) as MatchId[]).some((d) => failed.has(d)),
-    );
-    if (blocked.length > 0) {
-      blocked.forEach(({ match }) => failed.add(match.id));
-      waiting = waiting.filter((w) => !failed.has(w.match.id));
-      continue;
-    }
-
-    const candidates: Candidate[] = ready.map(({ match, index }) => ({
-      match,
-      index,
-      options: feasibleOptions(
-        match,
-        earliestSlot(match, dependencies, slotOf, options),
-        options,
-        venueBusy,
-        teamSlots,
-      ),
-    }));
-    const next = candidates.sort((a, b) => compareCandidates(a, b, remainingLoad))[0] as Candidate;
-    const choice = next.options[0];
-    if (choice === undefined) {
-      failed.add(next.match.id);
-    } else {
-      slotOf.set(next.match.id, choice.slot);
-      venueBusy.add(`${choice.slot}@${choice.venueId}`);
-      for (const team of teamsOf(next.match)) {
-        teamSlots.set(team, [...(teamSlots.get(team) ?? []), choice.slot]);
-        remainingLoad.set(team, (remainingLoad.get(team) ?? 1) - 1);
-      }
-      assignments.push({ matchId: next.match.id, ...choice });
-    }
-    waiting = waiting.filter((w) => w.match.id !== next.match.id);
+  const teamStates = new Map<TeamId, TeamState>();
+  const candidates = new Map<MatchId, Candidate>();
+  for (const [index, match] of open.entries()) {
+    const teams = teamsOf(match).map((id) => {
+      const team = teamStates.get(id) ?? { busy: new Uint8Array(slots), load: 0 };
+      team.load++;
+      teamStates.set(id, team);
+      return team;
+    });
+    candidates.set(match.id, { match, index, teams, from: 0, options: 0, until: 0 });
   }
 
-  const venueOrder = (v: string) => options.venues.indexOf(v);
-  assignments.sort((a, b) => a.slot - b.slot || venueOrder(a.venueId) - venueOrder(b.venueId));
-  return { assignments, unscheduled: open.filter((m) => failed.has(m.id)).map((m) => m.id) };
+  /** Matches waiting for each match, and how many each one still waits for. */
+  const followers = new Map<MatchId, MatchId[]>(open.map((m) => [m.id, []]));
+  const waitingFor = new Map<MatchId, number>();
+  const stageMatches = Map.groupBy(matches, (m) => m.stageId);
+  for (const match of open) {
+    const feeders = dependenciesOf(match, stageMatches, options).filter((d) => candidates.has(d));
+    waitingFor.set(match.id, feeders.length);
+    for (const feeder of feeders) followers.get(feeder)?.push(match.id);
+  }
+
+  const venueTaken = new Set<string>();
+  const freeVenues = new Array<number>(slots).fill(venues.length);
+  const placed = new Set<MatchId>();
+  const assignments: Assignment[] = [];
+
+  let ready = [...candidates.values()].filter(({ match }) => waitingFor.get(match.id) === 0);
+  for (const candidate of ready) countOptions(candidate, freeVenues);
+  while (ready.length > 0) {
+    const next = ready.reduce((best, c) => (compareCandidates(c, best) < 0 ? c : best));
+    ready = ready.filter((c) => c !== next);
+    // It does not fit, so neither does any match that waits for it: those never become ready.
+    if (next.options === 0) continue;
+
+    const { match, teams } = next;
+    countOptions(next, freeVenues);
+    const slot = next.from;
+    const venueId = venues.find((v) => !venueTaken.has(`${slot}@${v}`)) as string;
+    venueTaken.add(`${slot}@${venueId}`);
+    freeVenues[slot]!--;
+    for (const team of teams) {
+      team.busy.fill(1, Math.max(0, slot - minRestSlots), slot + minRestSlots + 1);
+      team.load--;
+    }
+    for (const other of ready) {
+      if (other.teams.some((t) => teams.includes(t))) countOptions(other, freeVenues);
+      else if (slot >= other.from && slot < other.until && isRested(other, slot)) {
+        other.options--;
+        extendOptions(other, freeVenues);
+      }
+    }
+    placed.add(match.id);
+    assignments.push({ matchId: match.id, slot, venueId });
+
+    for (const id of followers.get(match.id) ?? []) {
+      const follower = candidates.get(id) as Candidate;
+      follower.from = Math.max(follower.from, slot + minRestSlots + 1);
+      const left = (waitingFor.get(id) ?? 0) - 1;
+      waitingFor.set(id, left);
+      if (left > 0) continue;
+      countOptions(follower, freeVenues);
+      ready.push(follower);
+    }
+  }
+
+  const venueOrder = new Map(venues.map((v, i) => [v, i]));
+  const orderOf = (a: Assignment) => venueOrder.get(a.venueId) as number;
+  assignments.sort((a, b) => a.slot - b.slot || orderOf(a) - orderOf(b));
+  return { assignments, unscheduled: open.filter((m) => !placed.has(m.id)).map((m) => m.id) };
 }
 
-function compareCandidates(a: Candidate, b: Candidate, load: Map<TeamId, number>): number {
-  const busiest = (m: Match) => Math.max(0, ...teamsOf(m).map((t) => load.get(t) ?? 0));
+/** Fewest options first, then busiest teams, then lower round, then input order. */
+function compareCandidates(a: Candidate, b: Candidate): number {
+  const busiest = ({ teams }: Candidate) => teams.reduce((most, t) => Math.max(most, t.load), 0);
   return (
-    a.options.length - b.options.length ||
-    busiest(b.match) - busiest(a.match) ||
+    a.options - b.options ||
+    busiest(b) - busiest(a) ||
     a.match.round - b.match.round ||
     a.index - b.index
   );
@@ -130,48 +156,44 @@ function compareCandidates(a: Candidate, b: Candidate, load: Map<TeamId, number>
  */
 const OPTIONS_COUNTED = 32;
 
-/** Feasible (slot, venue) options in time order, at most `OPTIONS_COUNTED` of them. */
-function feasibleOptions(
-  match: Match,
-  earliest: number,
-  options: ScheduleOptions,
-  venueBusy: Set<string>,
-  teamSlots: Map<TeamId, number[]>,
-): Array<{ slot: number; venueId: string }> {
-  const teams = teamsOf(match);
-  const result: Array<{ slot: number; venueId: string }> = [];
-  for (let slot = earliest; slot < options.slots && result.length < OPTIONS_COUNTED; slot++) {
-    const rested = teams.every((t) =>
-      (teamSlots.get(t) ?? []).every((s) => Math.abs(s - slot) > options.minRestSlots),
-    );
-    if (!rested) continue;
-    for (const venueId of options.venues) {
-      if (!venueBusy.has(`${slot}@${venueId}`)) result.push({ slot, venueId });
-    }
-  }
-  return result;
+/**
+ * Count the options from `from` on again. Only for a match whose teams just got busier: counting
+ * for every match after every placement made scheduling cubic in the number of matches.
+ */
+function countOptions(candidate: Candidate, freeVenues: readonly number[]): void {
+  candidate.options = 0;
+  candidate.until = candidate.from;
+  extendOptions(candidate, freeVenues);
 }
 
-function earliestSlot(
-  match: Match,
-  dependencies: Map<MatchId, MatchId[]>,
-  slotOf: Map<MatchId, number>,
-  options: ScheduleOptions,
-): number {
-  const after = (dependencies.get(match.id) as MatchId[]).map(
-    (d) => (slotOf.get(d) as number) + options.minRestSlots + 1,
-  );
-  return Math.max(0, ...after);
+/** Look at later slots until there are at least `OPTIONS_COUNTED` options, or no slots left. */
+function extendOptions(candidate: Candidate, freeVenues: readonly number[]): void {
+  while (candidate.options < OPTIONS_COUNTED && candidate.until < freeVenues.length) {
+    const slot = candidate.until++;
+    const free = freeVenues[slot] as number;
+    if (free === 0 || !isRested(candidate, slot)) continue;
+    if (candidate.options === 0) candidate.from = slot;
+    candidate.options += free;
+  }
+}
+
+/** Whether both teams can play in a slot. */
+function isRested(candidate: Candidate, slot: number): boolean {
+  return candidate.teams.every((t) => t.busy[slot] === 0);
 }
 
 /** Matches that must be played before this one can start. */
-function dependenciesOf(match: Match, all: readonly Match[], options: ScheduleOptions): MatchId[] {
+function dependenciesOf(
+  match: Match,
+  stageMatches: ReadonlyMap<StageId, readonly Match[]>,
+  options: ScheduleOptions,
+): MatchId[] {
   return [match.homeSource, match.awaySource].flatMap((source) => {
     if (source === null) return [];
     if (source.type === "winner" || source.type === "loser") return [source.matchId];
     if (source.type === "groupRank") {
       const stageIds = [options.groupStageIds?.[source.group] ?? []].flat();
-      return all.filter((m) => stageIds.includes(m.stageId)).map((m) => m.id);
+      return stageIds.flatMap((id) => stageMatches.get(id) ?? []).map((m) => m.id);
     }
     return [];
   });
@@ -179,12 +201,6 @@ function dependenciesOf(match: Match, all: readonly Match[], options: ScheduleOp
 
 function teamsOf(match: Match): TeamId[] {
   return [match.homeTeamId, match.awayTeamId].filter((t): t is TeamId => t !== null);
-}
-
-function countTeamLoad(matches: readonly Match[]): Map<TeamId, number> {
-  const load = new Map<TeamId, number>();
-  for (const m of matches) for (const t of teamsOf(m)) load.set(t, (load.get(t) ?? 0) + 1);
-  return load;
 }
 
 function validate(options: ScheduleOptions): void {

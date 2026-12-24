@@ -3,6 +3,44 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Changes at the same moment (2026-12-24)
+
+Windows 11, local production build, throwaway databases.
+
+| Check                                     | Result                                                  |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                   |
+| Unit tests                                | 794 passed in 75 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL                  | 285 passed in 32 files                                  |
+| Browser tests                             | 111 passed, 3 skipped on purpose                        |
+| New tests on the version before           | 51 of 55 failed on PostgreSQL, as they should           |
+| Deadlocks counted by PostgreSQL           | 0                                                       |
+
+Pairs of requests to the real API, sent together 25 times each. Wrong means: the tournament ended
+differently from doing one after the other, in either order.
+
+| At the same moment                | Before     | After | After, two servers |
+| --------------------------------- | ---------- | ----- | ------------------ |
+| Last two group results            | 23 wrong   | 0     | 0                  |
+| Last two league results           | 24 wrong   | 0     | 0                  |
+| Last two results of a Swiss round | 25 wrong   | 0     | 0                  |
+| Team added during the start       | 25 wrong   | 0     | 0                  |
+| Team removed during the start     | 22 wrong   | 0     | 0                  |
+| Two teams added                   | 25 wrong   | 0     | 0                  |
+| Format changed during the start   | 2 wrong    | 0     | 0                  |
+| Correction and another result     | 25 refused | 0     | 0                  |
+| Result and a withdrawal           | 24 refused | 0     | 0                  |
+
+On SQLite the same pairs were right before and after. With 5 connections, a save takes 35 ms (30 before)
+and 20 results of one league at once take 0.8 s (0.5 s before).
+
+**Known limits:** a flood of slow changes to one tournament uses up the database connections, as before.
+With 8 large schedules at once and 5 connections, another tournament's page took up to 3 s. With 40 at once
+and 33 connections, one of the 40 and two other requests failed (eight and one before). SQLite cannot take
+20 saves at once: most give up after 5 seconds.
+
+**Not tested:** a database over a network, or a pooler.
+
 ## Scheduling, limits and broken text (2026-12-24)
 
 Windows 11, local production build, throwaway databases.

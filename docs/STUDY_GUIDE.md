@@ -93,9 +93,8 @@ criterionIndex + 1` to always `criterionIndex + 1`. "re-applies head-to-head rec
   "refuses a stale version" and "lets only one of two simultaneous writers … win" fail.
 - **Then try:** restore that line and instead drop `version: …` from the `updateMany` condition.
   The tests still pass. SQLite runs write transactions one at a time, so the second writer always
-  reads the new version and the first check catches it. The update condition is defense in depth
-  for databases like PostgreSQL, where two transactions can read the same version before either
-  writes.
+  reads the new version and the first check catches it. On PostgreSQL the lock of
+  `changeTournament` (`src/server/db.ts`) has the same effect; the condition is defense in depth.
 - **Explain:** the difference between `expectedVersion` (what the client saw) and the version
   condition in the update (a race between this transaction's read and its write).
 

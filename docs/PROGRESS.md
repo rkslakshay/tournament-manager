@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-24: Changes to one tournament, one after the other
+
+- **Found** in the audit and reproduced through the API on PostgreSQL: two results saved at the same moment could leave a knockout round empty, a league unfinished or a Swiss round unpaired, although both answered 200. A team added or removed during the start gave wrong fixtures; two teams added together got the same seed.
+- **Reason:** each transaction read the tournament before the other had saved. The version of a match only protects that match.
+- **Fixed** in one place, `changeTournament` in `src/server/db.ts`, which every service that changes a tournament now uses ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A correction and another result at the same moment no longer refuse each other either.
+- **New answer:** 503 `BUSY` when a change could not get its turn. Nothing of it is saved.
+- **Tests:** `tournament-lock.test.ts`. The test databases now use the app's own transaction limits.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration, no new dependency. Not pushed, not deployed.
+
 ## 2026-12-24: Safer scheduling, one match limit, refused broken text
 
 - **Scheduling** a 40-team league on one court took 68 seconds, during which the server answered nobody, and then failed: the transaction may last 60 seconds. After every placement the scheduler counted the options of every waiting match again, starting at the first slot, which is long full. It now keeps those counts and changes them. The same league takes 0.4 seconds, the largest one 0.7, and the schedules are the same as before (6,000 random tournaments compared, five fingerprints kept as tests).

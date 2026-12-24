@@ -184,6 +184,19 @@ formats use the generators below directly. What each part can and cannot do is i
 - `editResult`: same as above, with invalidation policy
 - `getPublicView(slug)`: matches plus derived standings, safe for public exposure (no admin token)
 
+**One change at a time per tournament.** Every service that changes a tournament runs inside
+`changeTournament` (`src/server/db.ts`). Its first statement writes the tournament's own row, so the
+database makes other changes to that tournament wait until this one is saved, undone or its connection
+is lost. Each change therefore reads what the one before it saved. A new service that changes a
+tournament must use it too, and must read whatever it decides on inside it.
+
+- PostgreSQL: a row lock, so other tournaments and all readers go on. It holds for every server instance
+  and lasts for one transaction, which also suits a pooler in transaction mode. A change waits for the
+  lock for at most 10 seconds, then gets 503 `BUSY` with nothing saved.
+- SQLite: Prisma starts every transaction with `BEGIN IMMEDIATE`, which takes the whole file. The wait is
+  at most 5 seconds.
+- No deadlock between two changes: both take the tournament's row first.
+
 ## 5. Real-time
 
 - SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchId}` after commit.

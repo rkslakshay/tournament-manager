@@ -1,6 +1,5 @@
-import { requireAdmin } from "@/server/api/auth";
+import { countRefusals, requireAdmin } from "@/server/api/auth";
 import { bearerToken, handle, json, refuseBrokenAddress } from "@/server/api/http";
-import { enforceRateLimit } from "@/server/api/rate-limit";
 import { getDb } from "@/server/db";
 import { activateAdminLink, prepareAdminLink } from "@/server/services/tournaments";
 
@@ -27,9 +26,9 @@ export async function POST(request: Request, { params }: Context): Promise<Respo
 /** PUT, sent with the *new* code: activate it and stop every earlier one. Safe to repeat. */
 export async function PUT(request: Request, { params }: Context): Promise<Response> {
   return handle(async () => {
-    enforceRateLimit(request);
     refuseBrokenAddress(request);
-    await activateAdminLink(getDb(), (await params).slug, bearerToken(request));
+    const { slug } = await params;
+    await countRefusals(request, () => activateAdminLink(getDb(), slug, bearerToken(request)));
     return new Response(null, { status: 204, headers: PRIVATE });
   });
 }

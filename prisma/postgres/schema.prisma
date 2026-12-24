@@ -28,11 +28,23 @@ model Tournament {
   config           Json
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  /// Goes up with every change, so a kept copy of the public view can be told from an old one.
+  revision         Int      @default(0)
 
   teams  Team[]
   stages Stage[]
   venues Venue[]
   changes Change[]
+}
+
+/// Requests counted by all servers together. One row per limit, client or tournament, and window.
+model RateLimit {
+  /// The limit, a hash of what is counted, and the number of the window.
+  id        String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 /// What an organizer changed, for settling disputes. Written with the change, never edited.

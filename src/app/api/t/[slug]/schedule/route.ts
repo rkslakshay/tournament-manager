@@ -1,6 +1,7 @@
 import { scheduleBody } from "@/lib/api-schemas";
 import { requireAdmin } from "@/server/api/auth";
 import { handle, json, parseBody } from "@/server/api/http";
+import { schedules } from "@/server/api/rate-limit";
 import { getDb } from "@/server/db";
 import { scheduleTournament } from "@/server/services/schedule";
 
@@ -16,6 +17,7 @@ export async function POST(
     const { slug } = await params;
     const tournament = await requireAdmin(request, slug);
     const body = await parseBody(request, scheduleBody);
+    await schedules.enforce(tournament.id);
     return json(await scheduleTournament(getDb(), tournament.id, body));
   });
 }

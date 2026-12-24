@@ -8,22 +8,30 @@ export function json<T>(data: T, status = 200, headers?: HeadersInit): Response 
   return Response.json(data, { status, headers });
 }
 
+/** Without this, a browser or proxy may keep a 404 and go on showing it. */
+const NOT_KEPT = { "Cache-Control": "no-store" };
+
 /** Map any thrown value to the standard `{ error: { code, message, details } }` response. */
 export function errorResponse(error: unknown): Response {
   if (error instanceof ServiceError) {
     const body: ApiErrorBody = { error: { code: error.code, message: error.message } };
     if (error.details !== undefined) body.error.details = error.details;
     const headers = error.code === "RATE_LIMITED" ? retryAfter(error.details) : undefined;
-    return json(body, error.status, headers);
+    return json(body, error.status, { ...NOT_KEPT, ...headers });
   }
   if (error instanceof ZodError) {
     return json<ApiErrorBody>(
       { error: { code: "VALIDATION", message: "Invalid request", details: error.flatten() } },
       400,
+      NOT_KEPT,
     );
   }
   console.error(error);
-  return json<ApiErrorBody>({ error: { code: "INTERNAL", message: "Something went wrong" } }, 500);
+  return json<ApiErrorBody>(
+    { error: { code: "INTERNAL", message: "Something went wrong" } },
+    500,
+    NOT_KEPT,
+  );
 }
 
 /** The longest real request, 128 teams with regions in any script, is about half of this. */
@@ -119,7 +127,7 @@ export function bearerToken(request: Request): string | null {
   return match?.[1]?.trim() || null;
 }
 
-function retryAfter(details: unknown): HeadersInit | undefined {
+function retryAfter(details: unknown): Record<string, string> | undefined {
   const seconds = (details as { retryAfterSeconds?: number } | undefined)?.retryAfterSeconds;
   return seconds === undefined ? undefined : { "Retry-After": String(seconds) };
 }

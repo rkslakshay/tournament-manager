@@ -29,7 +29,7 @@ import {
   type TournamentConfig,
   type TournamentStatus,
 } from "@/lib/tournament-config";
-import type { Db, Tx } from "../db";
+import { changeTournament, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
@@ -342,7 +342,7 @@ async function changeTeam(
     };
   },
 ): Promise<ResultOutcome> {
-  const { slug, outcome } = await db.$transaction(async (tx) => {
+  const { slug, outcome } = await changeTournament(db, tournamentId, async (tx) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     assertStatus(
       aggregate.tournament.status,
@@ -463,7 +463,7 @@ async function applyResult(
   matchId: MatchId,
   options: ApplyOptions,
 ): Promise<ResultOutcome> {
-  const { slug, outcome } = await db.$transaction(async (tx) => {
+  const { slug, outcome } = await changeTournament(db, tournamentId, async (tx) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     const { tournament } = aggregate;
     assertStatus(

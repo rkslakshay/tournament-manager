@@ -1,4 +1,5 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
+import { notFound, ServiceError } from "./errors";
 
 /** The Prisma client, or a transaction client inside `db.$transaction`. */
 export type Db = PrismaClient;
@@ -14,7 +15,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
  * sleeping Neon database takes seconds to wake, so Prisma's defaults (2 s to open a transaction,
  * 5 s to finish it) abort the larger writes.
  */
-const transactionOptions = { maxWait: 15_000, timeout: 60_000 };
+export const transactionOptions = { maxWait: 15_000, timeout: 60_000 };
 
 /**
  * Shared Prisma client. Reused across hot reloads in development so we do not exhaust
@@ -23,4 +24,53 @@ const transactionOptions = { maxWait: 15_000, timeout: 60_000 };
 export function getDb(): PrismaClient {
   if (!globalForPrisma.prisma) globalForPrisma.prisma = new PrismaClient({ transactionOptions });
   return globalForPrisma.prisma;
+}
+
+/** SQLite has one isolation level, so its generated client does not list this one. */
+const isPostgres = "ReadCommitted" in Prisma.TransactionIsolationLevel;
+
+/**
+ * Change a tournament. Every change that depends on its state goes through here, so that changes
+ * to one tournament happen one after the other: each reads what the one before it saved.
+ *
+ * The first statement writes the tournament's own row. The database then makes every other change
+ * to that tournament wait, whichever server it comes from, until this one is saved, undone or its
+ * connection is lost. Other tournaments and all readers go on. It is a write and not
+ * `SELECT ... FOR UPDATE`, which SQLite does not have; there, every transaction has the whole file
+ * to itself anyway. Read nothing that decides the change before calling this.
+ */
+export async function changeTournament<T>(
+  db: Db,
+  tournamentId: string,
+  change: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  try {
+    return await db.$transaction(async (tx) => {
+      // Those in line each hold a connection. SQLite has its own limit, of 5 seconds.
+      if (isPostgres) await tx.$executeRaw`SET LOCAL lock_timeout = '10s'`;
+      const { count } = await tx.tournament.updateMany({
+        where: { id: tournamentId },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) throw notFound("Tournament");
+      return change(tx);
+    });
+  } catch (error) {
+    if (!waitedTooLong(error)) throw error;
+    throw new ServiceError(
+      "BUSY",
+      "Other changes are still being saved, so this one was not. Try again in a moment",
+    );
+  }
+}
+
+/** The transaction never got its turn, so nothing of it was saved. */
+function waitedTooLong(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientUnknownRequestError)
+    return error.message.includes('"55P03"'); // PostgreSQL: lock_not_available
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  return (
+    (error.code === "P2028" && error.message.includes("Unable to start a transaction")) ||
+    (error.code === "P1008" && !isPostgres) // the SQLite file is locked
+  );
 }

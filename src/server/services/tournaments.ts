@@ -7,7 +7,7 @@ import {
   type TournamentConfig,
   type TournamentConfigInput,
 } from "@/lib/tournament-config";
-import type { Db, Tx } from "../db";
+import { changeTournament, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
@@ -89,7 +89,7 @@ export async function changeFormat(
   if (!parsed.success) {
     throw new ServiceError("VALIDATION", "Invalid format", parsed.error.flatten());
   }
-  const slug = await db.$transaction(async (tx) => {
+  const slug = await changeTournament(db, tournamentId, async (tx) => {
     const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
     const { slug, status, config } = toTournamentRecord(row);

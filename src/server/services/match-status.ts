@@ -1,7 +1,7 @@
 import type { MatchId } from "@/engine/types";
 import type { MatchStatusBody } from "@/lib/api-schemas";
 import type { TournamentStatus } from "@/lib/tournament-config";
-import type { Db } from "../db";
+import { changeTournament, type Db } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
@@ -17,7 +17,7 @@ export async function setMatchStatus(
   matchId: MatchId,
   input: MatchStatusBody,
 ): Promise<{ status: "SCHEDULED" | "LIVE"; version: number }> {
-  const { slug, version } = await db.$transaction(async (tx) => {
+  const { slug, version } = await changeTournament(db, tournamentId, async (tx) => {
     const tournament = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!tournament) throw new ServiceError("NOT_FOUND", "Tournament not found");
     assertStatus(

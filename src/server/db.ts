@@ -33,7 +33,8 @@ const isPostgres = "ReadCommitted" in Prisma.TransactionIsolationLevel;
  * Change a tournament. Every change that depends on its state goes through here, so that changes
  * to one tournament happen one after the other: each reads what the one before it saved.
  *
- * The first statement writes the tournament's own row. The database then makes every other change
+ * The first statement writes the tournament's own row, and its new revision retires kept copies of
+ * the public view (`services/public-view.ts`). The database then makes every other change
  * to that tournament wait, whichever server it comes from, until this one is saved, undone or its
  * connection is lost. Other tournaments and all readers go on. It is a write and not
  * `SELECT ... FOR UPDATE`, which SQLite does not have; there, every transaction has the whole file
@@ -50,7 +51,7 @@ export async function changeTournament<T>(
       if (isPostgres) await tx.$executeRaw`SET LOCAL lock_timeout = '10s'`;
       const { count } = await tx.tournament.updateMany({
         where: { id: tournamentId },
-        data: { updatedAt: new Date() },
+        data: { revision: { increment: 1 } },
       });
       if (count === 0) throw notFound("Tournament");
       return change(tx);

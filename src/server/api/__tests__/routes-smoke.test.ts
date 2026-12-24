@@ -48,7 +48,7 @@ describe("API happy path", () => {
     });
 
     const publicView = await getView(request("GET"), ctx({ slug }));
-    expect(publicView.headers.get("cache-control")).toBe("no-store");
+    expect(publicView.headers.get("cache-control")).toBe("private, no-cache");
     expect(((await publicView.json()) as PublicView).tournament.status).toBe("COMPLETED");
   });
 });

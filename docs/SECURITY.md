@@ -27,7 +27,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   server busy for seconds. zod 4 stops at the length of a list itself; the limits stay as a second line.
 - **Rate limits:** see [Limits](#limits) below.
 - **Removing a tournament:** needs its admin code and its name, checked on the server. The code is
-  checked again when the removal gets its turn, so a link replaced in the meantime cannot do it.
+  checked again when the removal gets its turn, so a link replaced in the meantime cannot do it. Other
+  changes check it once, when they arrive: one that was already waiting for its turn is still saved.
 - **Database:** Prisma's query builder. The only raw SQL in the application is one fixed statement
   that sets how long a change waits for its turn; nothing a visitor sends ends up in it.
 - **Errors:** unexpected errors answer `Something went wrong` (500) and the details go to the server

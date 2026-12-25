@@ -169,7 +169,7 @@ Open the public link in another window to watch it update.
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
 Measured on 25 December 2026: **858 unit and integration tests, 331 server tests on PostgreSQL 17 and
-155 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
+157 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:

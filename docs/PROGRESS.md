@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-25: A last look before publishing
+
+- **Clipboard:** no browser test can reach the clipboard of the computer any more, in any browser. How one did, and what the tests no longer show: [TEST_REPORT.md](TEST_REPORT.md).
+- **Older score after a newer one:** when two results were saved within moments and the first answer was held up on the way, a page went back to the older score, for up to 30 seconds. Such an answer is ignored now. The new test failed before in three browsers.
+- **Documents:** what GitHub CI does not check; a change already in line when the admin link is replaced is still saved; "ready for a trial" now says on what that rests.
+- No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
 ## 2026-12-25: Nothing typed early is lost, and arrow keys for the live matches
 
 - **Typed before the scripts arrive** (15.10): the name of a new tournament was gone as soon as a sport was chosen. It was not only the name: every field on a page made by the server had it, also the search of competitions and the slider on the front page. One hook in the shared fields now reports such text once. Pressing **Next** that early sent the form away with everything in it; it now does nothing until the page is ready.

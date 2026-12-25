@@ -1,6 +1,6 @@
 # Production readiness
 
-Audit date: 2026-12-20, limits and deployment checks repeated on 2026-12-22, limits and privacy updated on 2026-12-24. **Status: ready for a small, non-commercial trial. Not deployed yet.**
+Audit date: 2026-12-20, limits and deployment checks repeated on 2026-12-22, limits and privacy updated on 2026-12-24. **Status: meant for a small, non-commercial trial, tested on one computer only. Not deployed yet.**
 Nothing here has been verified on a live Vercel or Neon account.
 
 ## Blockers

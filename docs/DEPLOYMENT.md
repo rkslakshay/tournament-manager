@@ -224,6 +224,10 @@ migrations applied to an empty PostgreSQL and compared with the schema (`npm run
 refuses migrations which delete, rename or tighten something until a person adds them to a list, and
 migrations that exist for only one of the two databases.
 
+**What it does not check:** Firefox and WebKit (browser tests there run in Chromium only, on a production build with
+SQLite), `npm audit`, and `npm run build:prod`, the exact command Vercel runs. A browser test that fails once and
+passes on its second try counts as passed there, and is reported as flaky. Run `npm audit` yourself before a release.
+
 **What only you can set, on GitHub** (free for a public repository; as of 25 December 2026 `main` has no
 protection at all):
 

@@ -3,6 +3,32 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Before publishing (2026-12-25)
+
+All on this computer. Unit, PostgreSQL, Chromium and Firefox tests, and WebKit in one run, are of `229b941`, which has
+the last change of the app. After it only the reordering test changed; WebKit in parts ran again with that.
+
+| Check                                                | How         | Result                                                         |
+| ---------------------------------------------------- | ----------- | -------------------------------------------------------------- |
+| `npm run test:cov`                                   | One run     | 858 passed, 4 skipped; engine 100% of lines, 95.2% of branches |
+| `npm run test:pg` (PostgreSQL 17, thrown away after) | One run     | 331 passed; no difference between migrations and schema        |
+| `npm run test:e2e` (Chromium, desktop and phone)     | One run     | 157 passed, 3 skipped (made for the other screen size)         |
+| The desktop tests in Firefox                         | One run     | 79 passed, 1 skipped                                           |
+| The desktop tests in WebKit                          | **One run** | 78 passed, 1 skipped, **1 failed**                             |
+| The same                                             | Three parts | 79 passed, 1 skipped                                           |
+| Five files of tests in WebKit as an iPhone 14        | One run     | 23 passed                                                      |
+| Lint, types, `npm audit`                             | &nbsp;      | Clean, clean, 0 found                                          |
+
+- **WebKit has no clean single run.** `a saved result never covers the next match (320px)` failed in the last three, after
+  about 60 tests in one browser, which has become very slow by then. In a fresh browser it passes.
+- **The computer's clipboard:** while the Share test was being written, a version that was never committed pasted what
+  somebody had copied on this computer, and that showed in its output. WebKit on Windows uses the real clipboard. Now
+  no page of a test gets it (`e2e/test.ts`), and lint refuses the ways around that. A count that Windows keeps of
+  changes to the clipboard then showed one more: **dragging in WebKit replaced what was in it**, so there the
+  teams are reordered with the button. No test shows any more that a browser really copies, only what the app gives it
+  to copy, and dragging is not tested in WebKit.
+- **GitHub CI** did not run for this branch. What it checks, and what not: [DEPLOYMENT](DEPLOYMENT.md#before-every-release).
+
 ## Early typing and arrow keys (2026-12-25)
 
 On `integration/podium-release-candidate`, all on this computer. Unit and PostgreSQL tests ran on `9aaa5b4`, which has

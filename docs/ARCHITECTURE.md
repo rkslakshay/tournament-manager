@@ -219,6 +219,10 @@ never waits for a tournament. Rules: [SECURITY.md](SECURITY.md#limits).
 - Public page opens `EventSource('/api/t/{slug}/events')`. On every event, and each time it connects, it refetches the view (simple and consistent), with polling fallback.
 - Several server instances need Redis to see each other's events; without it, viewers catch up by polling. A removed tournament sends `tournament_removed` and ends the stream.
 
+**Before the scripts arrive** a page made by the server can already be typed into. React does not report that text and
+would wipe it, so `useEarlyChange` (in `TextInput`, `Select` and the other fields such pages have) hands it to `onChange`
+once, when React takes over.
+
 ## 6. Security
 
 - Admin token: 32 random bytes, shown once, stored as SHA-256 hash, compared in constant time.

@@ -3,6 +3,29 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Early typing and arrow keys (2026-12-25)
+
+On `integration/podium-release-candidate`, all on this computer. Unit and PostgreSQL tests ran on `9aaa5b4`, which has
+the last change of the app; browser tests ran on `dd1d652`, which only corrects two tests.
+
+| Check                                                 | Result                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:cov`                                    | 858 passed, 4 skipped; engine 100% of lines, 95.2% of branches           |
+| `npm run test:pg` (PostgreSQL 17, thrown away after)  | 331 passed; no difference between migrations and schema                  |
+| `npm run test:e2e` (Chromium, desktop and phone)      | 155 passed, 3 skipped (made for the other screen size)                   |
+| The desktop tests in Firefox                          | 78 passed, 1 skipped                                                     |
+| The desktop tests in WebKit, in three parts           | 78 passed, 1 skipped                                                     |
+| Five files of tests in WebKit as an iPhone 14         | 22 passed                                                                |
+| Lint, types, `npm audit`                              | Clean, clean, 0 found                                                    |
+| Embedding, `no-store`, busy and missing database, log | As in the section below, in all three browsers where a browser is needed |
+
+- **All 12 failures in WebKit from the section below are gone** without waiting anywhere: the tests type as early as before.
+- **WebKit in one piece** fails one test, `a saved result never covers the next match (320px)`, always as about the 60th
+  in the same browser: by then even an empty tab takes 2 s to open. In a fresh browser it passes, with the same code.
+- **Kept on purpose:** in WebKit, Enter in the sport field goes to the open list of suggestions first, on any website.
+- New tests hold back the scripts of a page until something was typed, so they do not depend on speed. Each failed before.
+- **Not run:** GitHub CI (not pushed), Vercel and Neon (never), Safari on an Apple device.
+
 ## All finished branches together (2026-12-25)
 
 On `integration/podium-release-candidate`. Unit, PostgreSQL and the first browser run were on merge `1344221`; that

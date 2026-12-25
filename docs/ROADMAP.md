@@ -201,7 +201,7 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 15.6 Content-Security-Policy, a log without names, checks before a release
 - [x] 15.7 Known vulnerabilities in packages: Vitest 4, zod 4, patched packages inside Next.js and Prisma
 - [x] 15.11 Finished branches joined and tested together; no change missed while a page connects
-- [ ] 15.10 Keep what is typed before the page has loaded; arrow keys for "Live now" in WebKit on narrow screens
+- [x] 15.10 Keep what is typed before the page has loaded; arrow keys for "Live now" in WebKit on narrow screens
 - [ ] 15.9 Next.js 16, then Prisma 7, each on its own ([why not yet](../PRODUCTION_READINESS.md))
 - [ ] 15.8 Protect `main` on GitHub (owner, [steps](DEPLOYMENT.md#before-every-release))
 - [ ] 15.4 A private contact address, and a check of the privacy page (owner, see [BLOCKERS.md](../BLOCKERS.md))

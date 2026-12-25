@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-25: Nothing typed early is lost, and arrow keys for the live matches
+
+- **Typed before the scripts arrive** (15.10): the name of a new tournament was gone as soon as a sport was chosen. It was not only the name: every field on a page made by the server had it, also the search of competitions and the slider on the front page. One hook in the shared fields now reports such text once. Pressing **Next** that early sent the form away with everything in it; it now does nothing until the page is ready.
+- **Live now** on a narrow dashboard: an arrow key moves one card. The browser's own few pixels were undone by the snapping, in WebKit always, in Chromium with two matches.
+- **Found on the way:** opening an admin link asked the server for the page twice, to clean the address. In 1 of 70 runs on a busy computer, WebKit then built the page anew and a score typed in that moment was gone. The address is cleaned without a request now; 150 runs without a loss.
+- **The test of Share** runs in every browser. Playwright can allow reading the clipboard in Chromium only, and WebKit uses the clipboard of the computer, so there the test records what the page hands over.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
 ## 2026-12-25: The finished branches in one place
 
 - **`integration/podium-release-candidate`** joins the work on scheduling, limits, removal, privacy, migrations, policy, log and packages with the new pictures and corrected documents, in two ordinary merges. All 28 commits are kept as they were.

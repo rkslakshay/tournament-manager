@@ -16,6 +16,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { useCompetitions } from "@/components/use-competitions";
+import { useHydrated } from "@/components/use-hydrated";
 import { checkDesign } from "@/engine/design";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { asDesign } from "@/lib/design-edit";
@@ -35,6 +36,7 @@ const STEPS = ["Basics", "Format and rules", "Review"] as const;
 
 /** Name, format and rules, review. `initial` is what the organizer chose to start from. */
 export function CreateWizard({ initial }: { initial: WizardForm }) {
+  const hydrated = useHydrated();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -239,7 +241,8 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
         className={`mt-10 flex gap-3 border-t border-line pt-6 max-sm:*:flex-1 ${step === 0 ? "max-w-xl" : ""}`}
       >
         {step < STEPS.length - 1 ? (
-          <Button type="submit" size="lg">
+          // Without its scripts the browser would send the form itself, and lose what was typed.
+          <Button type={hydrated ? "submit" : "button"} size="lg">
             Next
           </Button>
         ) : (

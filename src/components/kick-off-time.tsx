@@ -1,14 +1,8 @@
-import { useSyncExternalStore } from "react";
-
-const neverChanges = () => () => {};
+import { useHydrated } from "./use-hydrated";
 
 /** Kick-off in the viewer's time zone. Left blank by the server, which cannot know the zone. */
 export function KickOffTime({ iso }: { iso: string }) {
-  const inBrowser = useSyncExternalStore(
-    neverChanges,
-    () => true,
-    () => false,
-  );
+  const inBrowser = useHydrated();
   return <time dateTime={iso}>{inBrowser ? formatTime(iso) : ""}</time>;
 }
 

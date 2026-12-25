@@ -10,6 +10,12 @@ export const test = base.extend<{ nothingRefused: void }>({
       context.on("console", (message) => {
         if (/content.security.policy/i.test(message.text())) refused.push(message.text());
       });
+      // A refused `eval` that a library catches is not in the console.
+      await context.addInitScript(() =>
+        document.addEventListener("securitypolicyviolation", (event) =>
+          console.error("Content Security Policy:", event.violatedDirective, event.blockedURI),
+        ),
+      );
       await use();
       base.expect(refused).toEqual([]);
     },

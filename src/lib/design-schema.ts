@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { Design, StageKind, StageSpec } from "@/engine/design";
 
+// Our Content-Security-Policy forbids the `eval` that zod would try for speed.
+z.config({ jitless: true });
+
 export const MAX_STAGES = 12;
 
 const place = z.number().int().min(1).max(128);

@@ -1,4 +1,4 @@
-import { ZodError, type ZodType, type ZodTypeDef } from "zod";
+import { ZodError, type ZodType } from "zod";
 import type { ApiErrorBody } from "@/lib/api-schemas";
 import { BROKEN_TEXT, isCleanText } from "@/lib/text";
 import { notFound, ServiceError } from "../errors";
@@ -83,12 +83,12 @@ async function readText(request: Request): Promise<string> {
 
 /**
  * Read and validate a JSON body. Malformed JSON and schema failures become VALIDATION errors.
- * Both limits matter: zod 3 records one problem per list item, so a long list of wrong values can
+ * Both limits matter: zod records one problem per list item, so a long list of wrong values can
  * use up the server's memory and time (GHSA-mrhx-c7xc-m3w5).
  */
-export async function parseBody<Output, Input>(
+export async function parseBody<Output>(
   request: Request,
-  schema: ZodType<Output, ZodTypeDef, Input>,
+  schema: ZodType<Output>,
 ): Promise<Output> {
   const text = await readText(request);
   let raw: unknown;

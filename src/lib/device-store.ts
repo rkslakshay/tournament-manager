@@ -22,7 +22,7 @@ const draftItem = ownTemplate.extend({ name: z.string().trim().min(1).max(100) }
 export type OwnTemplate = z.infer<typeof ownTemplate>;
 
 /** Entries that can no longer be read are left out instead of breaking the page. */
-function read<T>(key: string, item: z.ZodType<T, z.ZodTypeDef, unknown>): T[] {
+function read<T>(key: string, item: z.ZodType<T>): T[] {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     if (!Array.isArray(list)) return [];

@@ -1,5 +1,16 @@
 # Progress Log
 
+## 2026-12-25: A policy for scripts, a log without names, and checks before a release
+
+- **Content-Security-Policy** on every page, enforced: strict with a nonce on `/t/…`, the admin page, `/dashboard` and `/new`; looser on pages made at build time ([SECURITY.md](SECURITY.md#content-security-policy)). `/dashboard` is now made for each request, and can no longer be framed by another site.
+- **Log:** one line of JSON for each problem, without the message, names or codes ([DEPLOYMENT.md](DEPLOYMENT.md#watching-the-site)). Reached limits and changes that did not get their turn were not logged at all before.
+- **Found:** `npm run test:pg` ended with code 0 when PostgreSQL did not start, so CI would have been green without one test. It now fails and says why.
+- **Before a release:** migrations are compared with the schema on PostgreSQL; a unit test refuses migrations that lose data until a person lists them; CI may only read the repository and stops after 30 minutes. `main` is **not** protected on GitHub: the owner has to set that ([DEPLOYMENT.md](DEPLOYMENT.md#before-every-release)).
+- **Backups:** the guide asks for a second copy on another drive. Nothing is automatic.
+- **Dependencies:** nothing upgraded; a plan is in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
+- **Tests:** every browser test now also fails when the policy refuses something. Changed on purpose: the expected header in `phase9.spec.ts`, the log line in `pubsub-contract.test.ts`, and axe is run through the debugger because the policy refuses it as a script of the page.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not deployed.
+
 ## 2026-12-25: A safe way to migrate and to recover
 
 - **Found:** the guide told people to migrate a local database in place. With SQLite a migration that fails halfway keeps its first half. The backup command for the live database always wrote to the same file name, and so replaced the backup before it. The README offered `prisma migrate dev`, which may offer to reset the database, without a warning.

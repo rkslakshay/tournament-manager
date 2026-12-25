@@ -34,9 +34,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Errors:** unexpected errors answer `Something went wrong` (500) and the details go to the server
   log only. Expected errors have a short, fixed message.
 - **Headers:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy` (no camera, microphone or location). The create page and the admin page also
-  send `frame-ancestors 'none'`, so another site cannot frame them and borrow the organizer's clicks.
-  Public pages can be framed on purpose, so that a club can show its table on its own website.
+  `Permissions-Policy` (no camera, microphone or location) and a
+  [Content-Security-Policy](#content-security-policy).
 - **Caching:** answers that carry an admin code, and all errors, are sent with
   `Cache-Control: no-store`. The public view is `private, no-cache`: a browser may keep it but asks each
   time whether it is still right, and no shared cache stores it. The server's own copy holds only the
@@ -45,12 +44,44 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   a request, not protection. There is no `robots.txt`: a crawler that may not open a page would not see
   the header.
 - **Uploads:** none. Podium accepts no files.
-- **HTML:** React escapes everything; nothing uses `dangerouslySetInnerHTML`.
+- **HTML:** React escapes everything a visitor typed. `dangerouslySetInnerHTML` is used once, for the fixed
+  script that sets the theme.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
   start with `https://`, and links open in a new tab with `rel="noreferrer"`.
 - **Own templates:** kept in the browser's `localStorage` only, and checked with zod when read, so a
   damaged entry is skipped rather than loaded.
-- **Logs:** the server logs errors, never request bodies or admin codes.
+- **Logs:** one line for each problem, with the kind of error and its place in the code, never its message,
+  request bodies, names or admin codes ([what is logged](DEPLOYMENT.md#watching-the-site)). Next.js also
+  prints an error of a page in full; for the database that can include the address of its server, not the
+  password.
+
+## Content-Security-Policy
+
+Sent by production builds, on every page (`src/lib/content-security-policy.ts`). It only refuses; nothing is
+reported anywhere.
+
+| Pages                                      | Scripts that may run                                                                  | In a frame of another site |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------- |
+| `/t/…` (public)                            | Files of this site, the theme script by its hash, and what Next.js marks with a nonce | Allowed, on purpose        |
+| `/t/…/admin`, `/dashboard`, `/new`         | The same                                                                              | Refused                    |
+| Home, privacy, competitions, unknown pages | Files of this site, and any inline script                                             | Refused                    |
+
+Everywhere: connections, pictures, fonts and forms only to this site; no plugins, no frames, no `<base>`.
+
+**Exceptions, and why:**
+
+- **Inline scripts on pages made at build time.** Next.js puts its data there in inline scripts that differ in
+  every build, and a nonce needs a page made for each request. These pages show nothing that people typed.
+  Making them per request would cost a function call for every visit.
+- **A page keeps the policy it was opened with.** Who opens the home page and clicks through to a tournament
+  has the looser one until the next full load. It still refuses scripts from other sites and sending data
+  there, but not an inline script. A link from a chat opens with the strict one.
+- **`style` attributes** are allowed: brackets, progress bars and animations use them. `<style>` elements are
+  refused in browsers that tell the two apart.
+- **`npm run dev` sends no policy:** the development server needs `eval`. The browser tests run on a
+  production build, and every one of them fails when the policy refuses something the app does.
+
+Changing the theme script changes its hash; a unit test says so.
 
 ## Limits
 
@@ -73,7 +104,7 @@ seconds instead.
   [replaces whatever the client sent](https://vercel.com/docs/headers/request-headers), and none
   anywhere else until `TRUSTED_PROXIES` is set. What a client claims is ignored. A missing or damaged
   address is not refused; all such clients share one count, ten times as large.
-- **When the shared count fails,** each server goes on with its own, and logs that once a minute. Limits
+- **When the shared count fails,** each server goes on with its own, and logs that at most once a minute. Limits
   are then looser, never gone, and nobody is refused because of the failure.
 - **Privacy:** the table holds a hash of the address and the time window. A hash of an IPv4 address can be
   guessed by trying all of them, so it hides the address from a glance, not from somebody who holds the
@@ -84,9 +115,9 @@ seconds instead.
 1. **The admin link is the whole key.** Anyone who gets it (a forwarded chat, a shared computer, a
    screenshot) can change results. Remedy in the app: _Replace admin link_. There is no recovery
    if the organizer loses every copy and no device still holds it.
-2. **The code sits in `localStorage`.** Any script running on the page could read it. There is no
-   strict Content-Security-Policy for scripts yet, so an XSS bug would expose codes. None is known;
-   React's escaping and the lack of raw HTML make one unlikely, not impossible.
+2. **The code sits in `localStorage`.** Any script running on the page could read it. The
+   [Content-Security-Policy](#content-security-policy) stops scripts that slip into pages opened directly,
+   with the exceptions listed there. It is a second line behind React's escaping, not a promise.
 3. **Rate limits slow down, they do not stop.** Windows are fixed, so up to twice the limit fits around
    the moment one ends. Somebody with many addresses gets the limit for each. Behind a second proxy on top
    of Vercel, or with a wrong `TRUSTED_PROXIES`, many visitors can look like one, or one like many.

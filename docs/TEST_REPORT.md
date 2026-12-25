@@ -3,6 +3,22 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Policy for scripts, log, release checks (2026-12-25)
+
+| Check                       | Result                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:cov`          | 843 passed, 4 skipped (they need PostgreSQL), 80 files; engine 99.9% of lines, 96.9% of branches                                                    |
+| `npm run test:pg`           | 331 passed, 36 files (`TEST_PG_PORT=45329`, the default since); migrations and schema: no difference                                                |
+| `npm run test:e2e`          | 127 passed, 3 skipped; computer and phone size; each also fails when the policy refuses something                                                   |
+| Injected scripts            | Inline script, `onerror` attribute and script of another site do not run on `/t/…`, admin, `/dashboard`. Without the policy the same `onerror` runs |
+| Firefox 159, WebKit 27.2    | 8 pages each, nothing refused. WebKit sometimes reports cancelled preloads; also without the policy                                                 |
+| Shown inside another site   | Public table: yes. Dashboard: no                                                                                                                    |
+| No database                 | One line `database_unavailable` for a request of the API and one for a page                                                                         |
+| 120 new tournaments at once | One line `limit_reached`                                                                                                                            |
+| PostgreSQL cannot start     | `test:pg` before: code 0, no test ran. Now: code 1 and the reason                                                                                   |
+
+**Not tested:** a live Vercel or Neon account, Safari on a real iPhone, the rules proposed for GitHub.
+
 ## Migration and recovery (2026-12-24 and 25)
 
 Windows 11, NTFS, Node 24.19, Prisma 6.19.3. Throwaway copies of a database from before the latest migration

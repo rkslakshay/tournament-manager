@@ -155,6 +155,30 @@ needs no change.
 - **Neon → your branch → Compute → Edit:** check the size. A fixed **0.25** uses the monthly hours
   most slowly and is plenty for this site.
 
+## Watching the site
+
+Nobody is told by itself when something fails: the free plan of Vercel keeps logs for **one hour** and this
+project sends nothing to other services. So look during an event: Vercel → **Logs**, and search for `"event"`.
+Each problem is one line of JSON:
+
+| `event`                     | Meaning                                                                                             | What to do                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `database_unavailable`      | No connection to the database, or none free in time                                                 | Neon console: asleep, suspended or over its limit?                         |
+| `request_failed`            | A request ended with an unexpected error; nothing was saved                                         | Look at `at`, the place in the code                                        |
+| `change_not_saved`          | A change waited too long for others of the same tournament                                          | Once is harmless. Often: somebody sends many changes                       |
+| `limit_reached`             | A [limit](SECURITY.md#limits) refused somebody. At most one line a minute for each limit and server | `create`: many new tournaments, perhaps abuse. `refused`: many wrong codes |
+| `shared_limits_unavailable` | Limits are counted by each server alone                                                             | As for the database; a missing `RateLimit` table means a missing migration |
+| `redis_…`, `live_…`         | Live updates are late; pages still refresh every 30 seconds                                         | Check `REDIS_URL`, if you use it                                           |
+
+- **A result that was not saved** is always shown to the organizer. Progress to the next round is saved together
+  with the result or not at all, so there is no separate alarm for it.
+- **A failed migration** stops the build; the version before stays online. See the build log.
+- **Is it up?** `npm run check:live -- https://your-app.vercel.app`, before and during an event.
+- **An alarm by itself, free, not set up:** a scheduled GitHub workflow that runs `check:live`; GitHub can
+  write you an e-mail when it fails. Not more often than once an hour: each check wakes the database, and one
+  that is never left alone for 5 minutes uses 180 of its 100 free hours a month (0.25 × 720). GitHub stops such
+  workflows after 60 days without activity in the repository.
+
 ## If something goes wrong
 
 | What you see                                | What to do                                                                                      |
@@ -183,6 +207,32 @@ needs no change.
 
 **Taking the site offline:** Vercel → project → **Settings → General → Pause Project**; visitors get `503`.
 For good: delete the project there. That also deletes its variables; the data stays in Neon.
+
+## Before every release
+
+A push to `main` puts a version online and migrates the database **whether the tests passed or not**: Vercel
+does not wait for GitHub Actions. The gate has to be on GitHub.
+
+- [ ] The change came through a pull request, and `check`, `e2e` and `postgres` are green.
+- [ ] No new folder in `prisma/postgres/migrations/`, or the steps in [Migrations](#migrations) are done.
+- [ ] There is a backup from today, and a copy of it on another drive.
+- [ ] No event is running.
+- [ ] Afterwards: `npm run check:live`, and a look at the logs for the next hour.
+
+**What already checks this, on every push and on your computer:** lint, types, unit and browser tests;
+migrations applied to an empty PostgreSQL and compared with the schema (`npm run test:pg`); a unit test that
+refuses migrations which delete, rename or tighten something until a person adds them to a list, and
+migrations that exist for only one of the two databases.
+
+**What only you can set, on GitHub** (free for a public repository; as of 25 December 2026 `main` has no
+protection at all):
+
+1. **Settings → Rules → Rulesets → New branch ruleset**, for the default branch: require a pull request
+   (0 approvals: you cannot approve your own), require the status checks `check`, `e2e` and `postgres`, block
+   force pushes, restrict deletions. Leave the bypass list empty.
+2. **Settings → Advanced Security:** turn on **Dependabot alerts**. Leave automatic security updates off: they
+   open pull requests for major versions. Secret scanning and push protection are already on.
+3. Leave **Settings → Actions → General → Workflow permissions** on read-only, as it is.
 
 ## Backups
 
@@ -216,6 +266,41 @@ can be read; only restoring it into an empty database proves that it works
 window afterwards, so that it forgets the connection string.
 
 **C. The local SQLite file:** steps 1 and 2 of the [SQLite procedure](#sqlite-migrate-a-copy-then-swap).
+
+### Where to keep them
+
+**Nothing here runs by itself.** Every backup is one that you made. Keep at least two copies, and the second
+one **not on the same disk**: a broken disk, a stolen laptop or a wrong command takes the database and a backup
+beside it together. All of this costs nothing:
+
+| Copy                                                | Helps against                                       | Does not help against                                  |
+| --------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------ |
+| `podium-backups` on this computer                   | A failed migration, a tournament removed by mistake | Loss of the disk or the computer                       |
+| A USB stick or external drive, unplugged afterwards | The same, and loss of the computer                  | Loss of both at once: keep it in another place         |
+| Neon branch or snapshot                             | Mistakes in the live data                           | Loss of the Neon project or account                    |
+| Neon history                                        | Mistakes noticed the same day                       | Anything older than 6 hours, or beyond 1 GB of changes |
+
+A folder that syncs to a cloud account is a second copy too, but it gives names and results to that company,
+and it also syncs a deletion. Decide that yourself. Never keep a database that is **in use** in such a folder.
+
+Copy to the other drive (here `E:`) and compare:
+
+```powershell
+$file = Read-Host "Full path of the backup"
+$to = "E:\podium-backups"
+New-Item -ItemType Directory -Force $to | Out-Null
+$copy = Join-Path $to (Split-Path $file -Leaf)
+if (Test-Path $copy) { "STOP: $copy exists" } else { Copy-Item $file $copy }
+(Get-FileHash $file).Hash -eq (Get-FileHash $copy).Hash
+```
+
+It must say `True`. **When:** the evening before an event, each evening during it, before a migration, and
+once a month. **Keep** the last three and one of each past event; older ones hold names of players that nobody
+needs any more. **Twice a year** restore one under a new name, as described in [Recovery](#recovery): a backup
+nobody has restored is a hope.
+
+Do not keep backups only in the project folder. `.tmp` is there to be emptied, and `git clean -x` removes
+everything that Git does not know.
 
 ## Migrations
 
@@ -682,18 +767,21 @@ and make sure nobody can reach the app without that proxy.
 
 ### Sources
 
-Read on 2026-12-24. Nothing was tried on a live account.
+Read on 2026-12-24 and 25. Nothing was tried on a live account.
 
-| About                                               | Page                                                                                                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `migrate dev`, `deploy`, `reset`, lock of 10 s      | [Prisma: development and production](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production) (page for version 7) |
-| Failed migrations, `resolve`                        | [Prisma: patching and hotfixing](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/patching-and-hotfixing) (page for version 7)         |
-| `pgbouncer=true`                                    | [Prisma 6: PgBouncer](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/pgbouncer)                   |
-| Pooled and direct connections                       | [Neon: connection pooling](https://neon.com/docs/connect/connection-pooling)                                                                     |
-| Branches, history of 6 hours or 1 GB                | [Neon: plans](https://neon.com/docs/introduction/plans)                                                                                          |
-| Restore from history                                | [Neon: instant restore](https://neon.com/docs/postgres/backup-restore/branch-restore)                                                            |
-| Going back, variables, one version on the free plan | [Vercel: instant rollback](https://vercel.com/docs/instant-rollback)                                                                             |
-| Pausing (the page names no plan for it)             | [Vercel: managing projects](https://vercel.com/docs/projects/managing-projects)                                                                  |
-| `X-Forwarded-For` is replaced                       | [Vercel: request headers](https://vercel.com/docs/headers/request-headers)                                                                       |
-| Versions, use while the site runs                   | [PostgreSQL: pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)                                                                   |
-| Copying a file, journal files                       | [SQLite: how to corrupt a database](https://www.sqlite.org/howtocorrupt.html)                                                                    |
+| About                                               | Page                                                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate dev`, `deploy`, `reset`, lock of 10 s      | [Prisma: development and production](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production) (page for version 7)                              |
+| Failed migrations, `resolve`                        | [Prisma: patching and hotfixing](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/patching-and-hotfixing) (page for version 7)                                      |
+| `pgbouncer=true`                                    | [Prisma 6: PgBouncer](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/pgbouncer)                                                |
+| Pooled and direct connections                       | [Neon: connection pooling](https://neon.com/docs/connect/connection-pooling)                                                                                                  |
+| Branches, history of 6 hours or 1 GB                | [Neon: plans](https://neon.com/docs/introduction/plans)                                                                                                                       |
+| Restore from history                                | [Neon: instant restore](https://neon.com/docs/postgres/backup-restore/branch-restore)                                                                                         |
+| Logs kept for one hour                              | [Vercel: runtime logs](https://vercel.com/docs/runtime-logs)                                                                                                                  |
+| Protected branches on the free plan                 | [GitHub: protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) |
+| Scheduled workflows and their end after 60 days     | [GitHub: events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)                                     |
+| Going back, variables, one version on the free plan | [Vercel: instant rollback](https://vercel.com/docs/instant-rollback)                                                                                                          |
+| Pausing (the page names no plan for it)             | [Vercel: managing projects](https://vercel.com/docs/projects/managing-projects)                                                                                               |
+| `X-Forwarded-For` is replaced                       | [Vercel: request headers](https://vercel.com/docs/headers/request-headers)                                                                                                    |
+| Versions, use while the site runs                   | [PostgreSQL: pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)                                                                                                |
+| Copying a file, journal files                       | [SQLite: how to corrupt a database](https://www.sqlite.org/howtocorrupt.html)                                                                                                 |

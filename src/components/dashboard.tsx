@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { FormatMark } from "@/components/format/format-mark";
 import { Icon, type IconName } from "@/components/icon";
 import { CountUp } from "@/components/motion";
@@ -268,6 +275,22 @@ function TournamentRow({ overview: o }: { overview: Overview }) {
   );
 }
 
+/**
+ * Arrow keys go from card to card. Left to the browser they move a few pixels, and the list, which
+ * snaps to its cards, goes straight back to where it was.
+ */
+function moveByCard(event: KeyboardEvent<HTMLUListElement>) {
+  const list = event.currentTarget;
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  // Alt and an arrow is the browser's own "back".
+  if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const [first, second] = list.children;
+  if (!first || !second) return;
+  event.preventDefault();
+  const card = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+  list.scrollTo({ left: (Math.round(list.scrollLeft / card) + step) * card });
+}
+
 function MatchShelf({
   id,
   title,
@@ -289,6 +312,7 @@ function MatchShelf({
       </h2>
       <ul
         tabIndex={scrolls ? 0 : undefined}
+        onKeyDown={scrolls ? moveByCard : undefined}
         aria-label={scrolls ? `${title}, scroll sideways for more` : undefined}
         className={`focus-visible:-outline-offset-2 ${className}`}
       >

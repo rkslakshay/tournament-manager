@@ -25,6 +25,52 @@ test("opening a wrong admin link does not lose the access this device has", asyn
   await expect(page.getByRole("button", { name: "End live" })).toBeVisible();
 });
 
+test("the code leaves the address at once, without asking the server for the page again", async ({
+  page,
+  request,
+}) => {
+  const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Ants",
+    "Bees",
+  ]);
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (pathname === `/t/${slug}/admin`) asked.push(r.resourceType());
+  });
+  const clean = new RegExp(`/t/${slug}/admin$`);
+  await page.goto(adminUrl);
+  await expect(page).toHaveURL(clean);
+  await page.getByLabel("Ants score").fill("2");
+  // The link opened again on the same page.
+  await page.evaluate((hash) => (window.location.hash = hash), adminUrl.split("#")[1] ?? "");
+  await expect(page).toHaveURL(clean);
+  await expect(page.getByLabel("Ants score")).toHaveValue("2");
+  // It stays away when the page is drawn again, and when somebody goes elsewhere and back.
+  await page.getByRole("link", { name: "Public page" }).click();
+  await expect(page).toHaveURL(new RegExp(`/t/${slug}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(clean);
+  await expect(page.getByLabel("Ants score")).toBeVisible();
+  expect(asked.filter((kind) => kind !== "document")).toEqual([]);
+});
+
+test("a link from before codes moved behind the # leaves no code in the history", async ({
+  page,
+  request,
+}) => {
+  const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Ants",
+    "Bees",
+  ]);
+  await page.goto(adminUrl.replace("#", "?"));
+  await expect(page.getByLabel("Ants score")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/t/${slug}/admin$`));
+  const token = decodeURIComponent(adminUrl.split("#token=")[1] ?? "");
+  const kept = await page.evaluate(() => JSON.stringify(window.history.state));
+  expect(kept.includes(token)).toBe(false);
+});
+
 test("a shared computer can be made to forget a tournament", async ({ page, request }) => {
   const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
     "Ants",

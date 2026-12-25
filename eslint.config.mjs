@@ -56,6 +56,18 @@ const config = [
       ],
     },
   },
+  {
+    files: ["e2e/**/*.spec.ts", "e2e/helpers.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@playwright/test",
+          message: "Use ./test: its pages are kept away from the clipboard.",
+        },
+      ],
+    },
+  },
   prettier,
 ];
 

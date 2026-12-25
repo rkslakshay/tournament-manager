@@ -1,6 +1,5 @@
-import { expect, test as plain, type Page } from "@playwright/test";
 import { startedTournament } from "./helpers";
-import { test } from "./test";
+import { expect, test, testWithRefusals, type Page } from "./test";
 
 const NAMES = ["Ants", "Bees", "Cats", "Dogs"];
 const LEAGUE = { format: "ROUND_ROBIN" };
@@ -44,7 +43,7 @@ test("the theme is set before the page is drawn, light and dark", async ({ page,
 });
 
 // Here refusals are what is wanted.
-plain("scripts that slip into a page do not run", async ({ page, request }) => {
+testWithRefusals("scripts that slip into a page do not run", async ({ page, request }) => {
   const { slug, adminUrl } = await startedTournament(request, LEAGUE, NAMES);
   for (const path of [adminUrl, `/t/${slug}`, "/dashboard"]) {
     await page.goto(path);

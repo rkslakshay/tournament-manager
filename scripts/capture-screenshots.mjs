@@ -2,7 +2,7 @@
 // seeded demo tournaments. Uses its own database file and port, and cleans up afterwards.
 import { mkdirSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
-import { api, openPanel, startDemoServer } from "./demo-server.mjs";
+import { api, openPanel, photograph, startDemoServer } from "./demo-server.mjs";
 
 const OUT = "docs/screenshots";
 
@@ -86,14 +86,15 @@ async function shoot(
   const context = await browser.newContext({
     ...(device ?? { viewport: { width: 1280, height: 860 } }),
     colorScheme,
+    // Without motion: a picture must show the finished page, not a moment of an entrance.
+    reducedMotion: "reduce",
   });
   const page = await context.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   if (tab) await page.getByRole("tab", { name: tab }).click();
   if (act) await act(page);
-  // Long enough for the entrance animations to end.
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
+  await page.waitForTimeout(500);
+  await photograph(page, `${OUT}/${name}.png`, { fullPage });
   await context.close();
   console.log(`  ${OUT}/${name}.png`);
 }
@@ -102,7 +103,7 @@ async function shoot(
 async function shootLogo(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 400 } });
   await page.goto(`${base}/competitions`, { waitUntil: "networkidle" });
-  await page.getByRole("banner").screenshot({ path: `${OUT}/logo-navbar.png` });
+  await photograph(page.getByRole("banner"), `${OUT}/logo-navbar.png`);
   await page.setContent(
     `<body style="margin:0;display:flex;width:max-content;height:max-content;font:14px sans-serif">${[
       "#f5f7fa",
@@ -115,7 +116,7 @@ async function shootLogo(browser, base) {
       .join("")}</body>`,
     { waitUntil: "networkidle" },
   );
-  await page.locator("body").screenshot({ path: `${OUT}/logo-compact.png` });
+  await photograph(page.locator("body"), `${OUT}/logo-compact.png`);
   await page.close();
 }
 
@@ -213,11 +214,7 @@ try {
       await page.getByRole("button", { name: "Next", exact: true }).click();
     },
   });
-  const reveal = async (page) => {
-    // Sections appear as they are scrolled to, which a full-page picture never does.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-  };
-  await shoot(browser, "home-full", `${base}/`, { act: reveal });
+  await shoot(browser, "home-full", `${base}/`);
   await shoot(browser, "home-dark", `${base}/`, { colorScheme: "dark", fullPage: false });
   const manageAll = async (page) => {
     for (const url of Object.values(server.adminUrls)) {
@@ -226,7 +223,6 @@ try {
     }
     await page.goto(`${base}/dashboard`);
     await page.getByRole("heading", { name: "Tournaments", exact: true }).waitFor();
-    await page.waitForTimeout(900);
   };
   await shoot(browser, "dashboard", `${base}/dashboard`, { act: manageAll, fullPage: false });
   await shoot(browser, "dashboard-dark", `${base}/dashboard`, {

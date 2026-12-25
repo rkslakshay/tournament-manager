@@ -40,7 +40,8 @@ then a best-of-three knockout).
   taken away with a public reason; divisions with their own winners, wild cards and an overall table.
 - **Withdrawals.** Opponents win what is left, or the team's results are left out, as your rules say.
   A team can come back and play what it missed.
-- **A history of changes.** Every correction, with what it moved in tables and later rounds.
+- **A history of changes.** Results, corrections, withdrawals and point changes, with what they moved in
+  tables and later rounds. For organizers only.
 - **Built for match day.** Matches to play first, with court and time; clear a wrong result; correct a
   team name; an auto-scheduler for venues and rest; CSV export.
 - **Live public page.** Standings, fixtures, bracket and the format in pictures and words. Follow one

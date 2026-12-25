@@ -44,7 +44,7 @@ Pictures cannot show it. With "reduce motion" off in the settings of the compute
 5. Open **Teams: names, points, withdrawals** (on a phone, press **Teams** first) and rename a team. The public page follows.
 6. On the public page open **Fixtures** and choose a team under **Show**.
 7. Go to the home page: the league is under **Your tournaments**.
-8. Press **Create tournament** and make your own: name, format, review, then paste some teams.
+8. Press **Create tournament**, then **Start from scratch**, and make your own: name, format, review, then paste some teams.
 
 ## Phase 14: visual review (2026-12-23)
 
@@ -138,16 +138,14 @@ Try it: **Create tournament**, **Choose a real-world league or competition**, se
 
 ## Podium transformation (2026-12-20)
 
-Pictures in `docs/screenshots/`.
-
-| Screen       | Now                                                  | Picture                                          |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------ |
-| Landing      | Navy court hero with a working shape explorer        | `home-full.png`, `home-mobile.png`               |
-| Create       | Formats with drawings, sport rules, 12 ready shapes  | `create.png`, `templates.png`                    |
-| Designer     | Stages, who goes through, problems explained         | `designer.png`, `designer-mobile.png`            |
-| Admin        | Two columns, results per set or leg, format changes  | `admin.png`, `admin-games.png`                   |
-| Public       | What each place leads to, gold lines, **Format** tab | `standings.png`, `bracket.png`, `format-tab.png` |
-| Replace link | Stops every old admin link                           | `replace-link.png`                               |
+| Screen       | Now                                                   | Picture                                                                                                                                        |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing      | Navy court hero with a working shape explorer         | [whole page](screenshots/home-full.png), [phone](screenshots/home-mobile.png)                                                                  |
+| Create       | Formats with drawings, sport rules, ready-made shapes | [create](screenshots/create.png), [templates](screenshots/templates.png)                                                                       |
+| Designer     | Stages, who goes through, problems explained          | [desktop](screenshots/designer.png), [phone](screenshots/designer-mobile.png)                                                                  |
+| Admin        | Two columns, results per set or leg, format changes   | [one score](screenshots/admin.png), [a score per game](screenshots/admin-games.png), [the same on a phone](screenshots/admin-games-mobile.png) |
+| Public       | What each place leads to, gold lines, **Format** tab  | [table](screenshots/standings.png), [bracket](screenshots/bracket.png), [format](screenshots/format-tab.png)                                   |
+| Replace link | Stops every old admin link                            | [dialog](screenshots/replace-link.png)                                                                                                         |
 
 ## Milestone 9: visual inspection (2026-12-20)
 
@@ -209,7 +207,7 @@ All pages, desktop and phone, with a step-by-step walkthrough: [INSPECTION.md](I
 | ------------------------------------ | ------------------------------------------------- |
 | ![Error page](screenshots/error.png) | ![Bracket, phone](screenshots/bracket-mobile.png) |
 
-Unchanged screens (standings, brackets, Swiss, dark mode) are in the [README](../README.md).
+Standings, brackets and dark mode are in the [README](../README.md); a Swiss table is [here](screenshots/swiss.png).
 
 **Working or placeholder?** Everything shown works against the database. The only illustration is the
 "Saturday League" table on the home page, which is labelled "Example". There are no placeholder

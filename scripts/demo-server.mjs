@@ -1,7 +1,8 @@
-// Shared by `npm run screenshots` and `npm run demo-gif`: a production build of the app on its own
+// Shared by `npm run screenshots`, `inspection` and `demo-gif`: a production build of the app on its own
 // port and SQLite file, with the demo tournaments seeded. `stop()` kills it and deletes the data.
 import { spawn, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
+import sharp from "sharp";
 
 /**
  * @param {{ port: number, dbName: string }} options
@@ -63,6 +64,12 @@ export async function startDemoServer({ port, dbName }) {
   }
   stop();
   throw new Error("Server did not start");
+}
+
+/** Photograph a page or an element into a PNG of 256 colours: a third of the size, and looks the same. */
+export async function photograph(target, path, options) {
+  const png = await target.screenshot(options);
+  await sharp(png).png({ palette: true, quality: 95, effort: 10 }).toFile(path);
 }
 
 /** JSON API call with an optional admin token. */

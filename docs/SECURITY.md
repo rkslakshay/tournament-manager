@@ -43,8 +43,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   a request, not protection. There is no `robots.txt`: a crawler that may not open a page would not see
   the header.
 - **Uploads:** none. Podium accepts no files.
-- **HTML:** React escapes everything a visitor typed. `dangerouslySetInnerHTML` is used once, for the fixed
-  script that sets the theme.
+- **HTML:** React escapes everything a visitor typed. `dangerouslySetInnerHTML` is used once, for a fixed
+  script in `src/app/layout.tsx` that sets the light or dark theme; no input reaches it.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
   start with `https://`, and links open in a new tab with `rel="noreferrer"`.
 - **Own templates:** kept in the browser's `localStorage` only, and checked with zod when read, so a

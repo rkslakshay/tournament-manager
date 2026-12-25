@@ -26,7 +26,9 @@ DRAFT ──► REGISTRATION ──► IN_PROGRESS ──► COMPLETED
 - DRAFT: name, sport, and format being configured.
 - REGISTRATION: teams can be added/removed/reseeded.
 - IN_PROGRESS: fixtures generated and locked; teams can no longer change.
-- COMPLETED: all matches finished (or organizer closes manually).
+- COMPLETED: all matches finished. Changing a result can take it back to IN_PROGRESS.
+- ARCHIVED: allowed by the rules, but nothing in the app archives a tournament yet. New ones start in
+  REGISTRATION, so DRAFT is not used either.
 
 ### Match lifecycle
 
@@ -50,7 +52,7 @@ Stage      { id, tournamentId, order, type(ROUND_ROBIN|GROUP|SWISS|SINGLE_ELIM|D
 Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL)?,
              homeTeamId?, awayTeamId?, homeSource(JSON)?, awaySource(JSON)?,
              status, homeScore?, awayScore?, games(JSON)?, winnerTeamId?,
-             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|WALKOVER|NO_RESULT)?,
+             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|REVISED_TARGET|NO_RESULT|WALKOVER)?,
              details(JSON)?, scheduledAt?, venueId?, version }
 Venue      { id, tournamentId, name }
 Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
@@ -86,7 +88,7 @@ formats use the generators below directly. What each part can and cannot do is i
 
 ### 3.1 round-robin
 
-`generateRoundRobin(teamIds, { legs, seed? }) -> Fixture[]`
+`generateRoundRobin(teamIds, { legs?, seed? }) -> { fixtures, byes, rounds }`
 
 - Circle method: fix team 0, rotate the rest each round.
 - Odd team count: add a `null` bye slot; matches against it are dropped and recorded as byes.
@@ -213,7 +215,7 @@ never waits for a tournament. Rules: [SECURITY.md](SECURITY.md#limits).
 
 ## 5. Real-time
 
-- SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchId}` after commit.
+- SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchIds}` after commit.
 - Public page opens `EventSource('/api/t/{slug}/events')`. On event, it refetches the view (simple and consistent), with polling fallback.
 - Several server instances need Redis to see each other's events; without it, viewers catch up by polling. A removed tournament sends `tournament_removed` and ends the stream.
 

@@ -1,7 +1,7 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run: **576 unit and integration tests, 283 of them engine tests, 45 Playwright
+last verified run: **696 unit and integration tests, 290 of them engine tests, 111 Playwright
 runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 ## Architecture and design
@@ -199,8 +199,9 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 **25. Isn't a token in the URL risky?**
 
-- Somewhat: URLs land in history and logs. The admin page moves the token from `?token=` into
-  localStorage and strips it from the address bar. It also covers it in the demo GIF.
+- Somewhat: URLs land in the browser history. The token sits after `#`, which browsers never send to a
+  server, so it stays out of server logs. The admin page moves it into localStorage and strips it from
+  the address bar.
 - A real product would use accounts or a short-lived exchange code instead.
 
 **26. How do you protect against abuse and bad input?**
@@ -259,8 +260,8 @@ Say these before someone else finds them:
 - **The Swiss pairing is Monrad-style**, not the official FIDE Dutch system; colour balance only
   counts home games.
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.
-- **No accounts.** Losing the admin link means losing control. There is no audit log of who changed
-  what.
+- **No accounts.** Losing the admin link means losing control. The history says what
+  changed and when, but not who.
 - **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` is clean because patched
   packages are forced inside them (`overrides`); the upgrades themselves are still to come.
 - **How it was built:** with an AI coding assistant, under a written spec and roadmap I directed.

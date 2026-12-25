@@ -169,7 +169,7 @@ Open the public link in another window to watch it update.
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
 Measured on 25 December 2026: **858 unit and integration tests, 331 server tests on PostgreSQL 17 and
-127 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
+129 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -257,6 +257,8 @@ Plain statements, so nobody overclaims:
 - **Limits against misuse are simple.** Creating and changing is counted across servers, reading per
   server ([SECURITY](docs/SECURITY.md#limits)).
 - **Removing a tournament cannot be undone** without a backup of the database.
+- **On a slow connection, a name typed before the page has finished loading is lost** when a sport is
+  chosen; the form then asks for it again.
 - **Not every rule in sport fits.** Rain targets, replays, team ties and others are listed in
   [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGINE.md#not-supported). Sport defaults are common conventions,
   not any federation's rule book.
@@ -267,8 +269,9 @@ Plain statements, so nobody overclaims:
   its winner.
 - **Accounts are not built.** The dashboard lists your tournaments on the device you used; elsewhere
   you need the admin link. The database owner can replace a lost one.
-- `npm audit` still reports advisories, whose fixes need major upgrades. None is known to be open to
-  attack here; each is explained in [PRODUCTION_READINESS](PRODUCTION_READINESS.md#dependencies).
+- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` found nothing on 25 December
+  2026, because patched packages are forced inside them
+  ([PRODUCTION_READINESS](PRODUCTION_READINESS.md#dependencies)).
 
 ## Roadmap
 

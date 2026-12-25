@@ -12,14 +12,14 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 - Built a full-stack tournament manager (Next.js, TypeScript, Prisma, PostgreSQL) that generates
   fixtures for 5 formats, derives live standings and brackets, and pushes updates to viewers over
-  Server-Sent Events. 696 automated tests.
+  Server-Sent Events. 858 automated unit and integration tests.
 
 **Technical**
 
 - Designed a pure TypeScript engine modelling brackets as a DAG of match "sources". One idempotent
   propagation pass resolves byes, double-elimination losers brackets, group qualifiers and
   retroactive edits.
-- Tested it with 290 engine tests, including property-based tests (fast-check), at 99.9% line
+- Tested it with 299 engine tests, including property-based tests (fast-check), at 100% line
   coverage. Built a backtracking Swiss pairer that never repeats an opponent when avoidable.
 
 **Impact-focused**
@@ -37,7 +37,7 @@ ready format or build one from stages, and it draws the fixtures. Each result
 instantly updates the standings and brackets, and fans see it live on a public page. The core is a
 pure TypeScript engine that treats a bracket as a graph. Every match says where its players come
 from, so a single function handles byes, losers brackets and even editing a result after later
-rounds were played. It has almost seven hundred tests, including property-based tests that play
+rounds were played. It has more than 850 tests, including property-based tests that play
 thousands of random tournaments."
 
 ## 2-minute demo script
@@ -56,7 +56,7 @@ thousands of random tournaments."
    tells me the semi-final was played by the wrong team and asks before resetting it."
 7. **Other formats (15 s).** Open `/t/demo-swiss`: "Swiss pairing never repeats opponents; ties
    broken by Buchholz." Download the standings CSV.
-8. **Close (10 s).** "Almost 700 tests, including property-based tests of the bracket rules, and
+8. **Close (10 s).** "More than 850 tests, including property-based tests of the bracket rules, and
    it's checked against a real PostgreSQL in CI."
 
 ## LinkedIn project description

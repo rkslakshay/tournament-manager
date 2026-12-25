@@ -1,8 +1,8 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run: **696 unit and integration tests, 290 of them engine tests, 111 Playwright
-runs, engine coverage 99.9% of lines and 96.9% of branches.**
+last verified run (25 December 2026): **858 unit and integration tests, 299 of them engine tests, 331
+server tests on PostgreSQL, 129 Playwright runs, engine coverage 100% of lines and 95.2% of branches.**
 
 ## Architecture and design
 
@@ -164,7 +164,7 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 **20. What if a viewer misses an event?**
 
 - Events carry no data, only "something changed", and the client refetches the full view. It also
-  refetches after every reconnect, when the tab becomes visible, and every 30 seconds.
+  refetches each time it connects, when the tab becomes visible, and every 30 seconds.
 - If SSE keeps failing, it falls back to polling every 10 seconds.
 
 **21. How would this scale to thousands of viewers?**
@@ -207,8 +207,10 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 **26. How do you protect against abuse and bad input?**
 
 - Every request body is validated with zod. Services re-check state transitions (for example, no
-  team changes after the start). Write endpoints are rate-limited per IP, _before_ the token check,
-  so guessing is throttled too.
+  team changes after the start). New tournaments and wrong codes are limited per network address, changes
+  with the right code per tournament, all counted in the database. So guessing is throttled, and a
+  stranger on the same Wi-Fi cannot lock an organizer out ([SECURITY.md](SECURITY.md#limits)).
+- A Content-Security-Policy, with a nonce on pages that show what people typed, stops scripts that slip in.
 - CSV export neutralises spreadsheet formula injection, since team names are user input.
 
 ## Testing and quality

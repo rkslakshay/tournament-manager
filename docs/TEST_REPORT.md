@@ -3,6 +3,35 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## All finished branches together (2026-12-25)
+
+On `integration/podium-release-candidate`. Unit, PostgreSQL and the first browser run were on merge `1344221`; that
+browser run failed once, for a real reason (below). The browser runs in the table are with the fix, `7203d17`.
+
+| Where                                          | Check                                                                | Result                                                                                  |
+| ---------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| This computer                                  | `npm run test:cov`                                                   | 858 passed, 4 skipped; engine 100% of lines, 95.2% of branches                          |
+| This computer                                  | Lint, types, `npm audit`                                             | Clean, clean, 0 found                                                                   |
+| This computer, PostgreSQL 17 thrown away after | `npm run test:pg`                                                    | 331 passed; no difference between migrations and schema                                 |
+| This computer, production build                | `npm run test:e2e` (Chromium, desktop and phone)                     | 129 passed, 3 skipped (made for the other screen size)                                  |
+| This computer, production build                | The desktop tests in Firefox                                         | 64 passed, 1 skipped, 1 failed: the test cannot ask Firefox for the clipboard           |
+| This computer, production build                | The desktop tests in WebKit                                          | 53 passed, 1 skipped, 12 failed; 11 pass when the test waits 0.8 s after loading a page |
+| This computer, production build                | Public page inside another site, three browsers                      | Shown and usable; admin page and dashboard refused                                      |
+| This computer, production build                | `no-store` on admin page, dashboard, history, admin link, wrong code | Present                                                                                 |
+| This computer, production build                | Database locked by another program                                   | 503 with a clear message after 11 s, nothing changed, the same change works afterwards  |
+| This computer, production build                | Database missing                                                     | 500 without details of the database                                                     |
+| This computer, production build                | Log during all that                                                  | No names, no codes                                                                      |
+| GitHub CI                                      | &nbsp;                                                               | **Not run** for this branch: it is not pushed                                           |
+| Vercel, Neon                                   | &nbsp;                                                               | **Never run**                                                                           |
+
+- **The failure:** the public page of a cup stayed on "2 of 3 matches played" after the final. The result was saved
+  after the page was made and before it listened for changes. `e2e/realtime.spec.ts` now does that on purpose.
+- **WebKit and early typing:** the tests type before the scripts of the page are ready. In Chromium the same
+  happens when scripts take 1.5 s: the name of a new tournament is lost when a sport is chosen (3 of 3 tries).
+- **The twelfth in WebKit:** arrow keys do not move "Live now" on the dashboard of a narrow screen, because the list
+  snaps back to its start. Playwright's WebKit is not Safari; no Apple device was used.
+- The clipboard test passes in both without reading the clipboard back.
+
 ## Packages without known vulnerabilities (2026-12-25)
 
 Each of the four steps was tested alone; the last run started from an empty `node_modules` (`npm ci`).

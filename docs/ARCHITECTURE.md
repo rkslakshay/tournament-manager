@@ -216,7 +216,7 @@ never waits for a tournament. Rules: [SECURITY.md](SECURITY.md#limits).
 ## 5. Real-time
 
 - SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchIds}` after commit.
-- Public page opens `EventSource('/api/t/{slug}/events')`. On event, it refetches the view (simple and consistent), with polling fallback.
+- Public page opens `EventSource('/api/t/{slug}/events')`. On every event, and each time it connects, it refetches the view (simple and consistent), with polling fallback.
 - Several server instances need Redis to see each other's events; without it, viewers catch up by polling. A removed tournament sends `tournament_removed` and ends the stream.
 
 ## 6. Security

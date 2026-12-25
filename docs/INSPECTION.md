@@ -2,6 +2,8 @@
 
 Every picture is the running app, taken by `npm run inspection`, which plays one tournament ("Sunday
 Cup") through the real screens. Codes are masked.
+The pictures were taken on 2026-12-24, before **Remove tournament** on the admin page and **Privacy and
+contact** at the bottom of every page were added; those two are not in them.
 
 ## The walkthrough, with pictures
 

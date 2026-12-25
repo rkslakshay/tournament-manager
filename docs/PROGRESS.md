@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-25: The finished branches in one place
+
+- **`integration/podium-release-candidate`** joins the work on scheduling, limits, removal, privacy, migrations, policy, log and packages with the new pictures and corrected documents, in two ordinary merges. All 28 commits are kept as they were.
+- **Conflicts** were in six documents, none in code or pictures. The newer facts stayed; what only the picture branch had corrected was carried over. Both logs of 2026-12-24 are kept.
+- **Found by the whole browser suite, and fixed:** a result saved between making the public page and starting to listen for changes was missed for up to 30 seconds. The page now reads the tournament each time it starts listening: one more small request per visit. A new test failed before and passes now. Hiding a tab also cancels a read that is still waiting.
+- **Documents that were no longer true:** test numbers in README, RESUME, INTERVIEW_NOTES and CODE_TOUR; "`npm audit` still reports advisories"; removal "not built"; limits "per IP". The pictures do not show **Remove tournament** and the privacy link, and now say so.
+- **Found, not fixed (15.10):** see [ROADMAP.md](ROADMAP.md). Both were there before.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
 ## 2026-12-25: No known vulnerable packages left
 
 - **`npm audit`:** 14 packages before, 0 now. Four steps, each tested alone: Vitest 4.1.12, zod 4.6.7, `postcss` 8.5.35 inside Next.js, `effect` 3.22.6 and `deepmerge-ts` 8.0.2 inside Prisma ([PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md)). No new package of our own.

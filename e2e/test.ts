@@ -5,7 +5,8 @@ export { expect, type APIRequestContext, type Locator, type Page } from "@playwr
 /**
  * WebKit, and any browser with a window, use the clipboard of the computer, with whatever somebody
  * has copied there. So no page of a test gets it: what the app copies is noted on the page instead
- * (`<html data-copied>`), and nothing can be read. The paste keys go around this; ESLint refuses them.
+ * (`<html data-copied>`), and nothing can be read. The paste keys, and dragging
+ * in WebKit, go around this; ESLint refuses them.
  */
 function withoutClipboard(browser: Browser): Browser {
   const newContext = browser.newContext.bind(browser);

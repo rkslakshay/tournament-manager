@@ -51,7 +51,7 @@ const config = [
         "error",
         ...[
           "Literal[value=/clipboard-read|\\+(v|insert)$/i]",
-          "Identifier[name=/^(readText|execCommand|grantPermissions)$/]",
+          "Identifier[name=/^(readText|execCommand|grantPermissions|dragTo|dragAndDrop)$/]",
         ].map((selector) => ({ selector, message: "Tests must not touch the real clipboard." })),
       ],
     },

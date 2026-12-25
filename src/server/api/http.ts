@@ -2,6 +2,7 @@ import { ZodError, type ZodType, type ZodTypeDef } from "zod";
 import type { ApiErrorBody } from "@/lib/api-schemas";
 import { BROKEN_TEXT, isCleanText } from "@/lib/text";
 import { notFound, ServiceError } from "../errors";
+import { failureEvent, report } from "../log";
 
 /** JSON response with the given status. */
 export function json<T>(data: T, status = 200, headers?: HeadersInit): Response {
@@ -14,6 +15,7 @@ const NOT_KEPT = { "Cache-Control": "no-store" };
 /** Map any thrown value to the standard `{ error: { code, message, details } }` response. */
 export function errorResponse(error: unknown): Response {
   if (error instanceof ServiceError) {
+    if (error.code === "BUSY") report("change_not_saved", error);
     const body: ApiErrorBody = { error: { code: error.code, message: error.message } };
     if (error.details !== undefined) body.error.details = error.details;
     const headers = error.code === "RATE_LIMITED" ? retryAfter(error.details) : undefined;
@@ -26,7 +28,7 @@ export function errorResponse(error: unknown): Response {
       NOT_KEPT,
     );
   }
-  console.error(error);
+  report(failureEvent(error), error);
   return json<ApiErrorBody>(
     { error: { code: "INTERNAL", message: "Something went wrong" } },
     500,

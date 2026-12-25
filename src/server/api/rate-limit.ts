@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { getDb } from "../db";
 import { ServiceError } from "../errors";
+import { report, warnOnceAMinute } from "../log";
 import { clientAddress, UNKNOWN_CLIENT } from "./client-address";
 
 export interface RateLimiterOptions {
@@ -81,10 +82,10 @@ export class SharedLimit {
    * what remains when the shared count cannot be reached.
    */
   async enforce(key: string, factor = 1): Promise<void> {
-    refuseIf(this.local.hit(key, factor));
+    refuseIf(this.local.hit(key, factor), this.name);
     const shared = await this.countShared(key);
     if (shared && shared.count > this.max * factor)
-      refuseIf({ allowed: false, retryAfterSeconds: shared.retryAfterSeconds });
+      refuseIf({ allowed: false, retryAfterSeconds: shared.retryAfterSeconds }, this.name);
   }
 
   private async countShared(key: string) {
@@ -110,11 +111,15 @@ export class SharedLimit {
   }
 }
 
-function refuseIf({ allowed, retryAfterSeconds }: Omit<RateDecision, "remaining">): void {
-  if (!allowed)
-    throw new ServiceError("RATE_LIMITED", "Too many requests. Please slow down.", {
-      retryAfterSeconds,
-    });
+function refuseIf(
+  { allowed, retryAfterSeconds }: Omit<RateDecision, "remaining">,
+  limit: string,
+): void {
+  if (allowed) return;
+  warnOnceAMinute("limit_reached", limit);
+  throw new ServiceError("RATE_LIMITED", "Too many requests. Please slow down.", {
+    retryAfterSeconds,
+  });
 }
 
 const CLEAN_UP_EVERY = 10 * MINUTE;
@@ -131,8 +136,8 @@ let nextReport = 0;
 function reportUnavailable(now: number, error: unknown): void {
   if (now < nextReport) return;
   nextReport = now + MINUTE;
-  const code = (error as { code?: unknown } | null)?.code ?? "unknown";
-  console.error(`Rate limits are counted by this server alone: no shared count (${code})`);
+  // Limits are now counted by this server alone.
+  report("shared_limits_unavailable", error);
 }
 
 const WRITES = envNumber("RATE_LIMIT_WRITES_PER_MINUTE", 120);
@@ -164,7 +169,7 @@ const reads = new RateLimiter({
 
 export function limitRead(request: Request): void {
   const client = clientAddress(request);
-  refuseIf(reads.hit(client, client === UNKNOWN_CLIENT ? UNKNOWN_FACTOR : 1));
+  refuseIf(reads.hit(client, client === UNKNOWN_CLIENT ? UNKNOWN_FACTOR : 1), "read");
 }
 
 /** Live connections this server holds. A page that is refused one asks every 10 seconds instead. */
@@ -178,7 +183,7 @@ export function takeStream(request: Request): () => void {
   const client = clientAddress(request);
   const own = streams.get(client) ?? 0;
   const full = client !== UNKNOWN_CLIENT && own >= MAX_STREAMS_PER_CLIENT;
-  refuseIf({ allowed: !full && openStreams < MAX_STREAMS, retryAfterSeconds: 60 });
+  refuseIf({ allowed: !full && openStreams < MAX_STREAMS, retryAfterSeconds: 60 }, "live");
   streams.set(client, own + 1);
   openStreams += 1;
   let given = false;

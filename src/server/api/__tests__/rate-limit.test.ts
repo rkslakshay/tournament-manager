@@ -161,6 +161,7 @@ describe("SharedLimit", () => {
     }
     // Said once, without the details of the database.
     expect(log).toHaveBeenCalledTimes(1);
+    expect(String(log.mock.calls[0])).toContain("shared_limits_unavailable");
     expect(String(log.mock.calls[0])).not.toContain("secret");
     // One of the four was counted by both; the second server allows the other three.
     expect(await attempts([b!], 6)).toBe(3);

@@ -43,6 +43,19 @@ const config = [
       ],
     },
   },
+  {
+    // The clipboard of the computer holds what somebody copied: passwords, letters. See e2e/test.ts.
+    files: ["e2e/**/*.ts", "scripts/**/*.mjs"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "Literal[value=/clipboard-read|\\+(v|insert)$/i]",
+          "Identifier[name=/^(readText|execCommand|grantPermissions)$/]",
+        ].map((selector) => ({ selector, message: "Tests must not touch the real clipboard." })),
+      ],
+    },
+  },
   prettier,
 ];
 

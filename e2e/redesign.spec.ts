@@ -121,26 +121,7 @@ test("a dashboard that cannot load does not say it is empty", async ({ page, req
   await expect(page.getByRole("heading", { name: "Tournaments", exact: true })).toBeVisible();
 });
 
-test("Share copies the public address, never the admin one", async ({
-  page,
-  request,
-  context,
-  browserName,
-}) => {
-  // Playwright can allow reading the clipboard in Chromium only. WebKit even uses the clipboard of
-  // the computer, with whatever somebody has copied there. So elsewhere: what the page hands over.
-  const real = browserName === "chromium";
-  if (real) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  else
-    await page.addInitScript(() => {
-      let copied = "";
-      Object.defineProperty(navigator, "clipboard", {
-        value: {
-          writeText: async (text: string) => void (copied = text),
-          readText: async () => copied,
-        },
-      });
-    });
+test("Share copies the public address, never the admin one", async ({ page, request }) => {
   const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
     "Red Lions",
     "Blue Sharks",
@@ -148,7 +129,9 @@ test("Share copies the public address, never the admin one", async ({
   await page.goto(adminUrl);
   await page.getByRole("button", { name: "Copy public link" }).click();
   await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+  // Noted by e2e/test.ts; the clipboard of the computer is never touched.
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-copied",
     `${new URL(page.url()).origin}/t/${slug}`,
   );
 });

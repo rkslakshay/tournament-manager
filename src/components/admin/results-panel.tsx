@@ -6,7 +6,7 @@ import { Chips } from "@/components/ui/chips";
 import { useMoves } from "@/components/use-moves";
 import { Progress } from "@/components/progress";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ApiError } from "@/lib/api-client";
+import { failureText } from "@/lib/api-client";
 import type { PublicMatch, PublicView } from "@/lib/public-view";
 import {
   indexMatches,
@@ -171,15 +171,11 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
       const warning = resetWarning(error);
       if (warning) {
         setPending({ match, submission, warning });
-      } else if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-        actions.notify(error.message, "error");
-        await actions.refresh();
       } else {
-        actions.notify(
-          error instanceof ApiError ? error.message : "Could not save the result.",
-          "error",
-        );
+        actions.notify(failureText(error), "error");
       }
+      // `before` can be out of date, and without an answer the result may be saved all the same.
+      await actions.refresh();
     } finally {
       setSavingId(null);
     }

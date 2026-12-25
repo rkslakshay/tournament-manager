@@ -14,6 +14,15 @@ export class ApiError extends Error {
 }
 
 /**
+ * What to tell somebody whose change failed. Without an answer the request may have arrived all the
+ * same, so that text must not say that nothing was saved.
+ */
+export const failureText = (error: unknown): string =>
+  error instanceof ApiError
+    ? error.message
+    : "No answer from the server. Check on this page whether it was saved.";
+
+/**
  * Call the JSON API. Sends the admin token as a bearer token when given, and throws an
  * `ApiError` for non-2xx responses.
  */

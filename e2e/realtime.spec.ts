@@ -1,5 +1,5 @@
-import { expect, test } from "./test";
-import { startedTournament } from "./helpers";
+import { expect, test, type Page } from "./test";
+import { openSection, startedTournament } from "./helpers";
 
 test("a result entered in admin appears on an open public page without reload", async ({
   browser,
@@ -122,6 +122,22 @@ test("a result saved while the page is still connecting is not missed", async ({
   await expect(page.getByText("Champion: Ants")).toBeVisible();
 });
 
+/** Keeps the numbers of played matches the page has shown, in order, in `<html data-shown>`. */
+const noteWhatIsShown = (page: Page) =>
+  page.evaluate(() => {
+    const seen = () => /(\d) of 6 matches played/.exec(document.body.innerText)?.[1] ?? "";
+    const note = () => {
+      const { shown = "" } = document.documentElement.dataset;
+      if (!shown.endsWith(seen())) document.documentElement.dataset.shown = shown + seen();
+    };
+    document.documentElement.dataset.shown = seen();
+    new MutationObserver(note).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+
 test("an older answer that arrives late does not bring back an older score", async ({
   page,
   request,
@@ -166,23 +182,79 @@ test("an older answer that arrives late does not bring back an older score", asy
   await save(1);
   await expect(played(2)).toBeVisible();
 
-  await page.evaluate(() => {
-    const seen = () => /(\d) of 6 matches played/.exec(document.body.innerText)?.[1] ?? "";
-    const note = () => {
-      const { shown = "" } = document.documentElement.dataset;
-      if (!shown.endsWith(seen())) document.documentElement.dataset.shown = shown + seen();
-    };
-    document.documentElement.dataset.shown = seen();
-    new MutationObserver(note).observe(document.body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
-  });
+  await noteWhatIsShown(page);
   const late = page.waitForResponse(`**/api/t/${slug}`);
   deliver();
   await (await late).finished();
   await save(2);
   await expect(played(3)).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-shown", "23");
+});
+
+test("a saved result does not disappear behind an answer from before it", async ({
+  page,
+  request,
+}) => {
+  const { slug, headers, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Ants",
+    "Bees",
+    "Cats",
+    "Dogs",
+  ]);
+  const first = page.waitForResponse(`**/api/t/${slug}`);
+  await page.goto(adminUrl);
+  await openSection(page, "Results");
+  await first;
+
+  // Another organizer marks a match live. The answer with that is held back, as are all after it.
+  const held: Array<() => Promise<void>> = [];
+  await page.route(`**/api/t/${slug}`, async (route) => {
+    const response = await route.fetch();
+    held.push(() => route.fulfill({ response }));
+  });
+  const view = await (await request.get(`/api/t/${slug}`)).json();
+  await request.put(`/api/t/${slug}/matches/${view.stages[0].matches[5].id}/status`, {
+    headers,
+    data: { status: "LIVE" },
+  });
+  await expect.poll(() => held.length).toBe(1);
+
+  const form = page.getByRole("form").first();
+  await form.getByRole("spinbutton").nth(0).fill("2");
+  await form.getByRole("spinbutton").nth(1).fill("1");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Result saved")).toBeVisible();
+  await expect(page.getByText("1 of 6 matches played")).toBeVisible();
+  await noteWhatIsShown(page);
+  const late = page.waitForResponse(`**/api/t/${slug}`);
+  await held[0]!();
+  await (await late).finished();
+  // Two drawings later the page would have shown it.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect(page.locator("html")).toHaveAttribute("data-shown", "1");
+});
+
+test("a result whose answer is lost is shown as what it is: saved", async ({ page, request }) => {
+  const { slug, adminUrl } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Ants",
+    "Bees",
+    "Cats",
+    "Dogs",
+  ]);
+  // Without live updates, so that only what the page does itself counts.
+  await page.route("**/events", (route) => route.abort());
+  await page.goto(adminUrl);
+  await openSection(page, "Results");
+  await page.route(`**/api/t/${slug}/matches/*/result`, async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const form = page.getByRole("form").first();
+  await form.getByRole("spinbutton").nth(0).fill("2");
+  await form.getByRole("spinbutton").nth(1).fill("1");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("No answer from the server")).toBeVisible();
+  await expect(page.getByText("1 of 6 matches played")).toBeVisible({ timeout: 3_000 });
 });

@@ -12,7 +12,7 @@ import { TournamentHeader } from "@/components/tournament-header";
 import { useSlide } from "@/components/use-slide";
 import { useLiveView } from "@/components/use-live-view";
 import { play, T } from "@/lib/motion";
-import { apiFetch, ApiError } from "@/lib/api-client";
+import { ApiError, apiFetch, failureText } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 import { DeviceAccess } from "./device-access";
 import { FormatPanel } from "./format-panel";
@@ -48,7 +48,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const slug = initialView.tournament.slug;
   const { token, confirm, reject, replace, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
-  const { view, setView, removed, refresh: reload } = useLiveView(initialView);
+  const { view, setView, removed, refresh } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
@@ -111,10 +111,6 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     return () => document.removeEventListener("visibilitychange", check);
   }, [token, api, notify]);
 
-  const refresh = useCallback(async () => {
-    setView(await apiFetch<PublicView>(`/api/t/${slug}`));
-  }, [slug, setView]);
-
   const run = useCallback(
     async (write: () => Promise<unknown>, success: string, tone: Tone = "success") => {
       setBusy(true);
@@ -124,10 +120,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         notify(success, tone);
         return true;
       } catch (error) {
-        notify(
-          error instanceof ApiError ? error.message : "Something went wrong. Try again.",
-          "error",
-        );
+        notify(failureText(error), "error");
+        await refresh();
         return false;
       } finally {
         setBusy(false);
@@ -205,7 +199,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
                 onReplace={replace}
                 onRemoved={() => {
                   forget();
-                  void reload();
+                  void refresh();
                 }}
               />
             ),

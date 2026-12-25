@@ -27,14 +27,16 @@ const MAX_SSE_ERRORS = 3;
  */
 export function useLiveView(initialView: PublicView): {
   view: PublicView;
+  /** Show this view; an answer that was asked for earlier no longer replaces it. */
   setView: (view: PublicView) => void;
+  /** Ask again. Without an answer the last good view stays. */
   refresh: () => Promise<void>;
   mode: LiveMode;
   /** The organizer has removed the tournament. */
   removed: boolean;
 } {
   const slug = initialView.tournament.slug;
-  const [view, setView] = useState(initialView);
+  const [view, show] = useState(initialView);
   const [mode, setMode] = useState<LiveMode>("connecting");
   const [removed, setRemoved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -42,19 +44,23 @@ export function useLiveView(initialView: PublicView): {
   const asked = useRef(0);
   const shown = useRef(0);
 
+  const showAs = useCallback((number: number, answer: PublicView) => {
+    // On a bad connection an older answer can arrive after a newer one.
+    if (number < shown.current) return;
+    shown.current = number;
+    show(answer);
+  }, []);
+  const setView = useCallback((next: PublicView) => showAs(++asked.current, next), [showAs]);
+
   const refresh = useCallback(async () => {
     const mine = ++asked.current;
     try {
-      const answer = await apiFetch<PublicView>(`/api/t/${slug}`);
-      // On a bad connection an older answer can arrive after a newer one.
-      if (mine < shown.current) return;
-      shown.current = mine;
-      setView(answer);
+      showAs(mine, await apiFetch<PublicView>(`/api/t/${slug}`));
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") setRemoved(true);
       // Otherwise keep showing the last good view; the next event or poll will try again.
     }
-  }, [slug]);
+  }, [slug, showAs]);
 
   const scheduleRefresh = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);

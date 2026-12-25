@@ -35,20 +35,21 @@ const inView = (shelf: Locator) =>
     });
   });
 
-/** Where the list rests: the same place for a quarter of a second, in case it is pulled back. */
-const rest = (shelf: Locator) =>
-  shelf.evaluate(
-    (list) =>
+/** Where a list or the page rests: in one place for a quarter of a second, if it is pulled back. */
+const rest = (scroller: Locator, side: "scrollLeft" | "scrollTop" = "scrollLeft") =>
+  scroller.evaluate(
+    (list, side) =>
       new Promise<number>((resolve) => {
-        let at = list.scrollLeft;
+        let at = list[side];
         let since = performance.now();
         const look = (now: number) => {
-          if (list.scrollLeft !== at) [at, since] = [list.scrollLeft, now];
+          if (list[side] !== at) [at, since] = [list[side], now];
           if (now - since > 250) resolve(at);
           else requestAnimationFrame(look);
         };
         requestAnimationFrame(look);
       }),
+    side,
   );
 
 for (const reducedMotion of ["no-preference", "reduce"] as const)
@@ -101,12 +102,14 @@ test("up and down still move the page, not the live matches", async ({ page, req
   await page.keyboard.press("ArrowRight");
   const sideways = await rest(shelf);
   expect(sideways).toBeGreaterThan(0);
+  const whole = page.locator("html");
   await page.evaluate(() => window.scrollTo(0, 100));
+  const start = await rest(whole, "scrollTop");
   await page.keyboard.press("ArrowDown");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  const lower = await page.evaluate(() => window.scrollY);
+  const lower = await rest(whole, "scrollTop");
+  expect(lower).toBeGreaterThan(start);
   await page.keyboard.press("ArrowUp");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(lower);
+  expect(await rest(whole, "scrollTop")).toBeLessThan(lower);
   expect(await rest(shelf)).toBe(sideways);
 });
 

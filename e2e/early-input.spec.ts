@@ -108,3 +108,28 @@ test("the search of real competitions finds what was typed early", async ({ page
   await expect(page.getByRole("searchbox")).toHaveValue("wimbledon");
   await expect(page).toHaveURL(/q=wimbledon/);
 });
+
+test("choices made early count together: a list, a box and a slider", async ({ page }) => {
+  const arrive = await openWithoutScripts(page, "/competitions");
+  await page.getByRole("searchbox").fill("cup");
+  const filters = page.getByRole("search");
+  const phone = filters.getByText("Filters", { exact: true });
+  if (await phone.isVisible()) await phone.click();
+  await filters
+    .getByLabel("Sport", { exact: true })
+    .locator("visible=true")
+    .selectOption("Cricket");
+  await filters.getByRole("checkbox").locator("visible=true").check();
+  arrive();
+  await expect(page).toHaveURL(/q=cup/);
+  await expect(page).toHaveURL(/sport=Cricket/);
+  await expect(page).toHaveURL(/verified=/);
+  await expect(page.getByRole("searchbox")).toHaveValue("cup");
+  await expect(filters.getByRole("checkbox").locator("visible=true")).toBeChecked();
+
+  const arriveAgain = await openWithoutScripts(page, "/");
+  await page.getByRole("slider").fill("20");
+  arriveAgain();
+  await expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", "20 teams");
+  await expect(page.getByRole("slider")).toHaveValue("20");
+});

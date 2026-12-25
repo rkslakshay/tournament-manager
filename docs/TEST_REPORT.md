@@ -3,6 +3,45 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Migration and recovery (2026-12-24 and 25)
+
+Windows 11, NTFS, Node 24.19, Prisma 6.19.3. Throwaway copies of a database from before the latest migration
+(13 tournaments, 97 teams, 224 matches, 138 changes), and a throwaway PostgreSQL 17 filled with the same rows.
+The SQLite commands were taken out of the runbook itself and run in a separate folder.
+
+| SQLite                                       | Result                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| Backup, then compared                        | Same checksum; read-only                                                  |
+| Migrate a copy, compare every row, swap      | All rows the same; the original kept                                      |
+| Migration that fails in its second statement | First statement stayed, `P3018`, then `P3009`; the original unchanged     |
+| Rename while a program has the file open     | Refused, nothing renamed                                                  |
+| Swap interrupted between the two renames     | Both files whole; back to the same checksum                               |
+| The same, and the app started meanwhile      | It made an empty file of 0 bytes; moved aside, then as above              |
+| Copy cut short                               | Reported as damaged                                                       |
+| Program killed while writing                 | Database alone: unreadable. With its journal: repaired, all rows the same |
+| Restore under a new name, migrate it, swap   | All rows the same; the broken file and its journal kept                   |
+| Production build on a restored file          | 13 of 13 tournaments open; matches as in the file                         |
+
+| PostgreSQL 17                                                  | Result                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| `pg_dump` 18, restored into an empty database                  | All rows the same                                             |
+| Restore into a database with tables                            | Refused                                                       |
+| `npm run db:pg:deploy` on the restored copy, then on the first | All rows the same; structure matches the schema               |
+| Only `DIRECT_URL` points to it                                 | That database is migrated                                     |
+| Error in the second statement of the second new file           | First file kept, nothing of the second; `P3018`, then `P3009` |
+| `migrate resolve --rolled-back`, file repaired, deploy         | Applied                                                       |
+| Connection ended in the middle of a file                       | Nothing of it kept; marked as failed                          |
+| Another transaction reads the table for 4 seconds              | `ALTER TABLE` waited 4 seconds                                |
+
+| Check                         | Result                                                  |
+| ----------------------------- | ------------------------------------------------------- |
+| Lint, types, production build | Clean                                                   |
+| Unit tests                    | 835 passed in 78 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL      | 326 passed in 35 files                                  |
+| Browser tests                 | Not repeated: nothing in the app changed                |
+
+Not tried: anything on Neon or Vercel, a power cut, macOS, Linux and network drives.
+
 ## Limits, public view, removal and privacy (2026-12-24)
 
 Windows 11, local production builds, throwaway databases. "Before" is the build of the previous entry.

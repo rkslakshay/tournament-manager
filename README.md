@@ -150,6 +150,9 @@ npm run db:seed        # optional: six demo tournaments (prints their admin link
 npm run dev            # http://localhost:3000
 ```
 
+**Updating with tournaments in your local database?** Do not run `npm run db:migrate` on it: follow
+[Migrations](docs/DEPLOYMENT.md#migrations), which works on a copy.
+
 Create a tournament at `/new`, save the admin link it shows, add teams, start, and enter results.
 Open the public link in another window to watch it update.
 
@@ -188,15 +191,15 @@ Measured on the final code: **666 unit and integration tests, 218 server tests o
 
 ## Other scripts
 
-| Command                | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `npm run db:migrate`   | Apply Prisma migrations in development                            |
-| `npm run db:seed`      | Create or replace the demo tournaments                            |
-| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one   |
-| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)              |
-| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data              |
-| `npm run inspection`   | Photograph every page, desktop and phone, into `docs/inspection/` |
-| `npm run demo-gif`     | Re-record `docs/demo.gif`                                         |
+| Command                | What it does                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`   | Make migrations, or create a new local database. Not for one you want to keep: [Migrations](docs/DEPLOYMENT.md#migrations) |
+| `npm run db:seed`      | Create or replace the demo tournaments                                                                                     |
+| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one                                                            |
+| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)                                                                       |
+| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data                                                                       |
+| `npm run inspection`   | Photograph every page, desktop and phone, into `docs/inspection/`                                                          |
+| `npm run demo-gif`     | Re-record `docs/demo.gif`                                                                                                  |
 
 ## API
 

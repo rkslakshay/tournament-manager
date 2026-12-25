@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-25: A safe way to migrate and to recover
+
+- **Found:** the guide told people to migrate a local database in place. With SQLite a migration that fails halfway keeps its first half. The backup command for the live database always wrote to the same file name, and so replaced the backup before it. The README offered `prisma migrate dev`, which may offer to reset the database, without a warning.
+- **Now** there is one runbook, [DEPLOYMENT.md](DEPLOYMENT.md#migrations): checks before, a separate procedure for SQLite (migrate a copy, then swap) and PostgreSQL (rehearse, then deploy), checks after, and recovery. It says what was tried and what was only read.
+- **New:** `scripts/check-sqlite.mjs` reads a SQLite file and says whether it is whole and still holds every row of an earlier one. It changes nothing and needs no dependency.
+- **Learned by trying:** the app makes an empty database file when its own is missing, which looks like lost data; `DIRECT_URL` alone decides which PostgreSQL database is migrated.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No change to the app, the schema or the migrations. Not pushed, not deployed.
+
 ## 2026-12-24: Limits that hold, faster public pages, removing a tournament, privacy
 
 - **Limits** were kept in the memory of each server and believed whatever address a client claimed, so two servers allowed twice as much and a made-up address allowed everything. Wrong codes also used up the limit of an organizer on the same Wi-Fi. They are now counted in the database, per tournament for organizers, and only addresses added by a known proxy count ([SECURITY.md](SECURITY.md#limits)).

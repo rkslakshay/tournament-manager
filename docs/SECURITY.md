@@ -108,6 +108,8 @@ seconds instead.
 
 ## Migrations
 
+How to change a database that holds data, and how to get back: [DEPLOYMENT.md](DEPLOYMENT.md#migrations).
+
 Phase 11 added no migration; extra meetings live inside the stored format. Checked on a disposable
 copy of the development database: `prisma migrate status` reports the schema up to date, and all 12
 existing tournaments still load through the new code. The original `prisma/dev.db` was not changed

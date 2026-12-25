@@ -6,13 +6,15 @@ and PowerShell.
 **How it fits together:** GitHub holds the code. Vercel builds it and runs the website. Neon stores
 the data. Each time the `main` branch changes on GitHub, Vercel rebuilds the site by itself.
 
-**Three rules**
+**Four rules**
 
 1. Connection strings contain a password. Paste them only into Vercel's form or the hidden-input
    commands below. Never put them in chat, a screenshot, a commit or a message to Claude.
 2. Never enter a payment card, never click "Upgrade" and never start a "Pro trial". Neon states
    that its Free plan needs no card. If any page demands one, stop there.
-3. Button names can change. If one differs from this guide, look for the closest match.
+3. If the site or your computer already holds tournaments, read [Migrations](#migrations) before you update.
+   Never let a command change the only copy of a database.
+4. Button names can change. If one differs from this guide, look for the closest match.
 
 ## Step 1. Put the latest code on GitHub
 
@@ -67,8 +69,10 @@ row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
    `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
    address, which can ask visitors to log in.
 
-From now on **every push to `main` puts that version on the live site by itself.** To approve each
-release by hand instead, do not push until you want it live.
+From now on **every push to `main` puts that version on the live site by itself, and applies its
+migrations to the live database first.** To approve each release by hand instead, do not push until you want
+it live. If a release has a new folder in `prisma/postgres/migrations/`, follow
+[PostgreSQL: rehearse, then deploy](#postgresql-rehearse-then-deploy) before pushing.
 
 ## Step 4. Tell the site its own address
 
@@ -153,55 +157,430 @@ needs no change.
 
 ## If something goes wrong
 
-| What you see                                | What to do                                                                                     |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Build: `Environment variable not found`     | The variable is missing, misspelt or not applied to Production. Fix it, then Redeploy.         |
-| Build: `P1001 Can't reach database server`  | Check both strings. Neon may have been asleep: Redeploy once.                                  |
-| Build: `P1000 Authentication failed`        | Copy the strings again from Neon's **Connect** window.                                         |
-| Build: `Invalid URL`                        | `NEXT_PUBLIC_SITE_URL` must start with `https://`.                                             |
-| Build hangs or fails at `migrate deploy`    | `DIRECT_URL` contains `-pooler`. Use the direct string.                                        |
-| A connection error naming `channel_binding` | Delete `&channel_binding=require` from both strings, then Redeploy.                            |
-| Every tournament page shows an error        | Neon console: is the project suspended (limit reached)? Vercel → **Logs** shows the last hour. |
-| Visitors are asked to log in to Vercel      | You shared a per-deployment address. Share the one under **Domains**.                          |
-| A new version broke the site                | See "Going back to an earlier version" below.                                                  |
-| Visitors see `503 DEPLOYMENT_PAUSED`        | A free limit was passed. See [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).               |
-| PowerShell: "running scripts is disabled"   | Type `npx.cmd` instead of `npx`.                                                               |
+| What you see                                | What to do                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Build: `Environment variable not found`     | The variable is missing, misspelt or not applied to Production. Fix it, then Redeploy.          |
+| Build: `P1001 Can't reach database server`  | Check both strings. Neon may have been asleep: Redeploy once.                                   |
+| Build: `P1000 Authentication failed`        | Copy the strings again from Neon's **Connect** window.                                          |
+| Build: `Invalid URL`                        | `NEXT_PUBLIC_SITE_URL` must start with `https://`.                                              |
+| Build hangs or fails at `migrate deploy`    | `DIRECT_URL` contains `-pooler`: use the direct string. `P3018`/`P3009`: [Recovery](#recovery). |
+| A connection error naming `channel_binding` | Delete `&channel_binding=require` from both strings, then Redeploy.                             |
+| Every tournament page shows an error        | Neon console: is the project suspended (limit reached)? Vercel → **Logs** shows the last hour.  |
+| Visitors are asked to log in to Vercel      | You shared a per-deployment address. Share the one under **Domains**.                           |
+| A new version broke the site                | See "Going back to an earlier version" below.                                                   |
+| Visitors see `503 DEPLOYMENT_PAUSED`        | A free limit was passed. See [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).                |
+| PowerShell: "running scripts is disabled"   | Type `npx.cmd` instead of `npx`.                                                                |
 
 ## Going back to an earlier version
 
 1. Vercel → project page → **Instant Rollback** → Continue → Confirm. It takes seconds. The free plan
    goes back **one** version only, so check each release before making the next.
-2. It brings back the old code, **not old data**, and not old environment variables. Tournaments stay
-   as they are. If the data itself is damaged, use "Restoring" below.
+2. It brings back the old code, **not old data**: tournaments stay as they are, and so does a migration that
+   was applied. Changes to environment variables do not reach it. If the data itself is damaged, see
+   [Recovery](#recovery).
 3. After a rollback, new pushes no longer go live by themselves. When a repaired version is ready, use
    **Manage** on the same tile to put it live.
 
-**Taking the site offline completely:** Vercel → project → Settings → delete the project. The data
-stays in Neon, and the project can be imported again (step 3).
+**Taking the site offline:** Vercel → project → **Settings → General → Pause Project**; visitors get `503`.
+For good: delete the project there. That also deletes its variables; the data stays in Neon.
 
 ## Backups
 
-Take one before every real event. Both methods cover **all** tournaments.
+Take one before every real event and before every [migration](#migrations). Both methods cover **all**
+tournaments.
 
-**A. Neon branch (one minute, recommended).** Neon → **Branches** → create a branch from the main
-one, with current data, named like `before-cup-2027-01-10`. The Free plan allows 10 in total, so
-delete old ones.
+**A. Neon branch (one minute).** Neon → **Branches** → create a branch from the main one, with current
+data, named like `before-cup-2027-01-10`. The Free plan allows 10 in total, so delete old ones. It lives in
+the same Neon project: it does not help if the project or the account is gone. Take B as well.
 
-**B. A file on your computer.** Uses the PostgreSQL 18 tools already installed on this PC. Enter
-the direct string again (first command), save the file (second), then close the window:
+**B. A file on your computer.** Uses the PostgreSQL 18 tools already installed on this PC. It may run while
+the site is in use. Paste the direct string into the first command, not into the others:
 
 ```powershell
 $env:BACKUP_URL = Read-Host "Paste the DIRECT connection string"
 ```
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" --no-owner --format=custom --file="$HOME\Documents\tournament-backup.dump" $env:BACKUP_URL
+New-Item -ItemType Directory -Force "$HOME\podium-backups" | Out-Null
+$pg = "C:\Program Files\PostgreSQL\18\bin"
+$dump = "$HOME\podium-backups\podium-$(Get-Date -Format 'yyyyMMdd-HHmmss').dump"
+& "$pg\pg_dump.exe" --no-owner --format=custom --file="$dump" $env:BACKUP_URL
+"exit code $LASTEXITCODE (0 is good)"
+(& "$pg\pg_restore.exe" --list $dump | Select-String "TABLE DATA").Count
+Get-FileHash $dump
 ```
 
-**Restoring.** Damage from the last 6 hours: Neon → **Restore** → pick a time just before it.
-Older: restore from the branch. This rewinds every tournament, so first create a branch of the
-current state. To load a backup file, create a new empty Neon project and run `pg_restore.exe
---no-owner --dbname=<its direct string> <file>`, then point Vercel's two variables at it.
+The last number of tables must be 8 (7 before the migration of 24 December 2026). This shows that the file
+can be read; only restoring it into an empty database proves that it works
+([how](#postgresql-restore-a-backup)). The file holds every name and result: keep it private. Close the
+window afterwards, so that it forgets the connection string.
+
+**C. The local SQLite file:** steps 1 and 2 of the [SQLite procedure](#sqlite-migrate-a-copy-then-swap).
+
+## Migrations
+
+**The one place for changing the structure of a database that holds data, and for getting back when that
+goes wrong.** Other documents link here.
+
+| You have                               | Use                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| No database yet, on your computer      | `npx prisma migrate deploy`: creates the file named in `.env`         |
+| A local SQLite file with tournaments   | [SQLite: migrate a copy, then swap](#sqlite-migrate-a-copy-then-swap) |
+| No database yet, on the host           | Steps 1 to 3 at the top: the first build creates the tables           |
+| A PostgreSQL database with tournaments | [PostgreSQL: rehearse, then deploy](#postgresql-rehearse-then-deploy) |
+| Something already went wrong           | [Recovery](#recovery). Until then start, delete and overwrite nothing |
+
+**Never on a database you want to keep:**
+
+- `prisma migrate reset` empties it.
+- `npm run db:migrate` (`prisma migrate dev`) changes the file directly and may offer to reset it. It is for
+  making new migrations, with a database you can lose. Answer such a question with no.
+- `prisma db push` and `npm run db:seed` on the live site during an event. The seed replaces the six
+  `demo-…` tournaments.
+
+**There is no way back in the migrations themselves.** Prisma has none for these files, and an older version
+of the code does not undo them. The way back is the backup, and it loses what was entered since. So:
+
+### Before any migration
+
+- [ ] Nobody needs the app for the next half hour.
+- [ ] You know which database it is: the path of the file, or host and name as `migrate status` prints them.
+- [ ] You read the new files in `prisma/migrations/` (for the host: `prisma/postgres/migrations/`). `DROP`,
+      `RENAME`, a changed column type, `DELETE` or `UPDATE` can lose data or break the version still running.
+- [ ] Everything that writes is stopped (SQLite), or the migration works with the running version (host).
+- [ ] There is a new backup with date and time in its name. It overwrote nothing and was checked.
+- [ ] Checksum (SQLite) and row counts are noted.
+- [ ] There is room for three more copies of the database.
+- [ ] You read [Recovery](#recovery) and know which part you would use.
+
+### SQLite: migrate a copy, then swap
+
+**Why not directly:** with SQLite, a migration that fails halfway keeps the first half. Tried: the first of
+three statements stayed, the others were missing, and Prisma refused to go on. On a copy that costs nothing.
+
+Use one PowerShell window in the project folder for all steps, because later ones use the names set in
+step 1. Go on only when a step shows what is described. The file is `prisma/dev.db` here.
+
+**1. Look.** Stop the app (`Ctrl+C` where `npm run dev` runs) and every other program that has the file open.
+
+```powershell
+$db = "prisma\dev.db"
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$backup = "$HOME\podium-backups\dev-$stamp.db"
+"Setting of this window, must be empty: [$env:DATABASE_URL]"
+Select-String "^DATABASE_URL" .env | ForEach-Object Line
+[IO.File]::Open((Resolve-Path $db), "Open", "Read", "None").Close()
+node scripts/check-sqlite.mjs $db
+```
+
+`.env` must say `file:./dev.db` (paths start at the folder `prisma/`). A red error about "another process"
+means that a program still has the file open. `check-sqlite` only reads; it must end with `OK`. Keep what it
+prints: checksum and rows per table. If it names a `-journal` file, go to
+[Recovery](#sqlite-after-a-crash-or-power-cut).
+
+**2. Back up.**
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\podium-backups" | Out-Null
+if (Test-Path $backup) { "STOP: $backup exists" } else { Copy-Item $db $backup }
+(Get-Item $backup).IsReadOnly = $true
+node scripts/check-sqlite.mjs $backup $db
+(Get-FileHash $backup).Hash -eq (Get-FileHash $db).Hash
+```
+
+It must end with `OK: whole, and nothing of the earlier file is lost` and `True`. A backup on the same disk
+does not survive that disk: copy it somewhere else too.
+
+**3. Migrate a copy.** The file in use is not touched.
+
+```powershell
+$staged = "dev-staged-$stamp.db"
+Copy-Item $backup "prisma\$staged"
+(Get-Item "prisma\$staged").IsReadOnly = $false
+$env:DATABASE_URL = "file:./$staged"
+npx prisma migrate status
+```
+
+The line `Datasource "db"` must name `dev-staged-…`, and the list must hold only the migrations you expect.
+This command changes nothing; its exit code is 1 while something is waiting.
+
+```powershell
+npx prisma migrate deploy
+npx prisma migrate status
+npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+Remove-Item Env:DATABASE_URL
+node scripts/check-sqlite.mjs "prisma\$staged" $backup
+```
+
+It must say `Database schema is up to date!`, `No difference detected.` and `OK: whole, and nothing of the
+earlier file is lost`. That last check compares every row in every column the old file had. A migration that
+changes or removes data on purpose is reported there: then look at each `PROBLEM` line and decide.
+
+**If anything is different, stop.** Your database is unchanged. Keep the copy to look at, repair the
+migration, and start again at step 1.
+
+**4. Try the app on the copy.**
+
+```powershell
+$env:DATABASE_URL = "file:./$staged"
+npm run dev
+```
+
+Open a few public pages at `http://localhost:3000`. Change nothing: this file replaces the real one. Stop
+the app with `Ctrl+C`, then:
+
+```powershell
+Remove-Item Env:DATABASE_URL
+node scripts/check-sqlite.mjs "prisma\$staged" $backup
+(Get-FileHash $backup).Hash -eq (Get-FileHash $db).Hash
+```
+
+`OK` and `True`. `False` means that somebody changed the real database since step 2: start again at step 1,
+or those changes are lost.
+
+**5. Swap.** Two renames. The original stays, under another name.
+
+```powershell
+Rename-Item $db "dev-old-$stamp.db"
+Rename-Item "prisma\$staged" "dev.db"
+node scripts/check-sqlite.mjs $db $backup
+npx prisma migrate status
+```
+
+On Windows a rename refuses to replace a file, and refuses while a program has the file open; then neither
+happens. Between the two there is for a moment no `dev.db`. If it stops there, nothing is lost:
+[Recovery](#sqlite-the-swap-was-interrupted).
+
+**6. Afterwards.** Start the app and go through [After any migration](#after-any-migration). Keep
+`dev-old-….db` and the backup until the app was used normally for some days.
+
+### PostgreSQL: rehearse, then deploy
+
+The build on the host runs `npm run build:prod`, and that runs `prisma migrate deploy` with
+`prisma/postgres/schema.prisma`. So **a push to `main` migrates the live database**, without asking, while the
+version before still serves visitors. Back up **before** you push.
+
+What differs from SQLite:
+
+- **A file that fails leaves nothing of itself.** PostgreSQL runs a migration file sent by Prisma as one
+  transaction. Tried with an error in the second statement and with a connection cut in the middle. This does
+  not hold for a file with its own `BEGIN`/`COMMIT`, or `CREATE INDEX CONCURRENTLY`; none here has them.
+- **Files before it stay.** With three new files and an error in the second, the first is applied.
+- **After a failure every deploy stops** (`P3009`) until somebody decides. The version before stays online.
+- **A migration waits, and makes others wait.** `ALTER TABLE` needs the table for itself, so a long
+  transaction holds it up, and meanwhile others wait for it. Avoid the hours of an event.
+- **`DIRECT_URL` alone decides what is migrated.** `DATABASE_URL` is used by the app. Two strings of two
+  different databases therefore migrate one and use the other, and no command warns.
+
+You need PostgreSQL 17 (tried) or 18 (what the guide has you create; not tried), a direct connection, and a
+role that may create tables. Backup tools must not be older than the server.
+
+**1. Note the counts.** Neon → **SQL Editor**, database of the live site:
+
+```sql
+SELECT 'Tournament' AS "table", count(*) FROM "Tournament"
+UNION ALL SELECT 'Team', count(*) FROM "Team"
+UNION ALL SELECT 'Stage', count(*) FROM "Stage"
+UNION ALL SELECT 'Match', count(*) FROM "Match"
+UNION ALL SELECT 'Venue', count(*) FROM "Venue"
+UNION ALL SELECT 'Change', count(*) FROM "Change";
+```
+
+**2. Back up:** [A and B](#backups).
+
+**3. Rehearse on a copy.** The Neon branch from step 2 would do, but it is your backup: create a **second**
+branch, `rehearsal-…`, and copy its **direct** string. In a new PowerShell window:
+
+```powershell
+$env:DIRECT_URL = Read-Host "Paste the DIRECT string of the REHEARSAL branch"
+$env:DATABASE_URL = $env:DIRECT_URL
+npx prisma migrate status --schema prisma/postgres/schema.prisma
+```
+
+Compare the host in the line `Datasource "db"` with the live one: it must be **different**. Then:
+
+```powershell
+npm run db:pg:deploy
+npx prisma migrate status --schema prisma/postgres/schema.prisma
+npx prisma migrate diff --from-schema-datasource prisma/postgres/schema.prisma --to-schema-datamodel prisma/postgres/schema.prisma --exit-code
+```
+
+It must say `Database schema is up to date!` and `No difference detected.` Run the counts of step 1 on the
+rehearsal branch: they must be the same. Close the window and delete the rehearsal branch.
+
+**4. Can the running version live with the new structure?** Added tables, and added columns that are optional
+or have a default: yes. Anything else: split it over two releases, or keep visitors out meanwhile with Vercel →
+project → **Settings → General → Pause Project** (visitors get `503`; resuming takes a few minutes). Whether a
+project builds while it is paused has not been tried.
+
+**5. Deploy.** Push to `main` and read the build log: `All migrations have been successfully applied`, then
+the Next.js build. If the migration works and the build after it fails, the database is already new while the
+old version runs on; that is why step 4 matters.
+
+**6. Afterwards.** Counts again, then [After any migration](#after-any-migration). On the live site:
+`npm run check:live -- https://your-app.vercel.app`.
+
+### After any migration
+
+- [ ] `migrate status` says `Database schema is up to date!`.
+- [ ] Counts are as before, or higher where people went on working.
+- [ ] SQLite: `check-sqlite` with the backup as second file says `OK`, **before** the app is used again. Later
+      differences are normal: opening an admin link already writes a count to `RateLimit`.
+- [ ] The dashboard, a league table, a bracket and a finished tournament look right.
+- [ ] An admin link opens. In a tournament made for this, a result can be saved and appears on its public page.
+- [ ] No errors in the terminal, or in Vercel → **Logs**.
+- [ ] Backup and old file are still there, and you know until when you keep them.
+
+### Recovery
+
+First rule: **change nothing before there is a copy of what is left.** Second: restore next to the damaged
+database, never over it. A restore loses everything entered since the backup.
+
+#### SQLite: the migration failed
+
+It failed on the copy, so nothing happened to `dev.db`. `P3018` names the statement; `P3009` says that an
+earlier attempt is still marked as failed. Do not repair the copy: rename it to look at later, repair the
+migration, and start again at step 1.
+
+If somebody did run it on the only file: stop the app, [restore the backup](#sqlite-restore-a-backup). Without
+a backup, copy the file first. Then find out which statements took effect, complete or undo the rest by hand
+**on a copy**, and mark the migration there with `npx prisma migrate resolve --applied <name>` or
+`--rolled-back <name>`. This last way was not rehearsed.
+
+#### SQLite: the swap was interrupted
+
+```powershell
+Get-ChildItem prisma\dev*.db*, "$HOME\podium-backups" | Select-Object LastWriteTime, Length, FullName
+```
+
+| You see                                                | What to do                                                                                                             |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `dev.db` and `dev-staged-…`, no `dev-old-…`            | Nothing was swapped. Do step 5 again                                                                                   |
+| `dev-old-…` and `dev-staged-…`, no `dev.db`            | Second rename of step 5, or back: `Rename-Item prisma\dev-old-<time>.db dev.db`                                        |
+| The same, and a `dev.db` of **0 bytes**                | The app was started meanwhile and made an empty file. Stop it, `Rename-Item prisma\dev.db dev-empty.db`, then as above |
+| `dev.db` and `dev-old-…`, no `dev-staged-…`            | The swap is done. Go on with the check in step 5                                                                       |
+| `check-sqlite` says `malformed` about one of the files | A copy was cut short. Rename it, and copy again from the backup                                                        |
+
+An empty list of tournaments after a swap is most likely that empty file, not lost data.
+
+#### SQLite: after a crash or power cut
+
+A file `dev.db-journal` next to the database is the undo list of a change that was not finished. **Never
+delete it, and never copy or rename one without the other:** tried, and the database alone was unreadable.
+
+1. Stop everything that uses the database. Copy both files together:
+
+   ```powershell
+   $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+   New-Item -ItemType Directory "$HOME\podium-backups\crash-$stamp" | Out-Null
+   Copy-Item prisma\dev.db, prisma\dev.db-journal "$HOME\podium-backups\crash-$stamp"
+   ```
+
+2. Start the app and open the dashboard and a tournament. SQLite undoes the unfinished change by itself.
+3. Stop the app and run `node scripts/check-sqlite.mjs prisma\dev.db`. `OK`: done. Otherwise restore.
+
+#### SQLite: restore a backup
+
+Stop the app. The backup is copied, checked and only then put in place; the damaged file is kept.
+
+```powershell
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$backup = Read-Host "Full path of the backup"
+$restored = "dev-restored-$stamp.db"
+Copy-Item $backup "prisma\$restored"
+(Get-Item "prisma\$restored").IsReadOnly = $false
+node scripts/check-sqlite.mjs "prisma\$restored" $backup
+$env:DATABASE_URL = "file:./$restored"
+npx prisma migrate status
+```
+
+It must say `OK`. If migrations are waiting, the backup is older than the code: run `npx prisma migrate deploy`
+now, on this copy, and check it again. Try the app on it as in step 4 above, stop it, then:
+
+```powershell
+Remove-Item Env:DATABASE_URL
+if (Test-Path prisma\dev.db-journal) { Rename-Item prisma\dev.db-journal "dev-broken-$stamp.db-journal" }
+if (Test-Path prisma\dev.db) { Rename-Item prisma\dev.db "dev-broken-$stamp.db" }
+Rename-Item "prisma\$restored" "dev.db"
+node scripts/check-sqlite.mjs prisma\dev.db
+```
+
+`dev-broken-…` is there to find out what happened, and may hold results entered after the backup.
+
+#### PostgreSQL: the migration failed
+
+The build stops, and visitors keep the version before. Nothing of the failed file is in the database, but
+files before it are.
+
+1. Take a [backup](#backups) of this state too.
+2. See what is marked as failed. In a new window, with `DIRECT_URL` and `DATABASE_URL` set to the live
+   **direct** string as in step 3 above:
+
+   ```powershell
+   npx prisma migrate status --schema prisma/postgres/schema.prisma
+   ```
+
+3. Find the cause in the build log (`P3018` shows statement and reason). Repair the file and rehearse it on a
+   new branch. Only a file that was never applied anywhere may be edited; otherwise write a new one.
+4. Allow it to run again. This changes only Prisma's list, and is only right because PostgreSQL undid the
+   file. If the file has its own `COMMIT` or `CONCURRENTLY`, look first which parts exist:
+
+   ```powershell
+   npx prisma migrate resolve --rolled-back <name of the migration> --schema prisma/postgres/schema.prisma
+   ```
+
+5. Push the repaired version. **Interrupted** (connection lost, build cancelled): the same steps.
+
+`P1002` (timed out waiting for a lock): two migrations at once, or `DIRECT_URL` has the `-pooler` address.
+Check it, wait a minute, then Redeploy.
+
+#### PostgreSQL: restore a backup
+
+- **The last 6 hours, or up to 1 GB of changes:** Neon → main branch → **Backup & Restore → Restore from
+  history** → a time just before the damage. It rewinds **all** tournaments and interrupts connections for some
+  seconds; the connection strings stay. Neon keeps the state before it as a branch `…_old_…`: do not delete it
+  until you are sure. It counts towards the 10 branches.
+- **From your own branch:** point Vercel's two variables at that branch and redeploy, or restore the main
+  branch from it. Neon warns that the main branch then becomes a child of the other one.
+- **From a file:** into a **new, empty** database, for example a new Neon project. Never into the damaged one;
+  `pg_restore` stops there, because the tables exist. In a new window:
+
+  ```powershell
+  $env:RESTORE_URL = Read-Host "Paste the DIRECT string of the NEW, EMPTY database"
+  ```
+
+  ```powershell
+  $dump = Read-Host "Full path of the .dump file"
+  $pg = "C:\Program Files\PostgreSQL\18\bin"
+  & "$pg\pg_restore.exe" --no-owner --exit-on-error --single-transaction --dbname="$env:RESTORE_URL" $dump
+  "exit code $LASTEXITCODE (0 is good)"
+  ```
+
+  Compare the counts, then give Vercel **both** strings of the new database, pooled and direct, and redeploy.
+  The build applies any missing migration. Keep the damaged database until you know what happened.
+
+### What was tried, and what was not
+
+On 2026-12-24, on Windows 11 with NTFS, Node 24.19 and Prisma 6.19.3, on throwaway copies of a database with
+13 tournaments and 224 matches. Results: [TEST_REPORT.md](TEST_REPORT.md).
+
+- **Tried:** every step for SQLite, including a failed migration, an interrupted swap, a copy cut short, a
+  program killed while writing, and the app on a restored file. On PostgreSQL 17 on this computer: backup,
+  restore, migration of a filled copy, a failed and a cut-off migration, `resolve --rolled-back`.
+- **Read in the official documentation, not tried:** everything about Neon and Vercel
+  ([sources](#sources)).
+- **Not tried:** a power cut during a rename (no promise is made that the swap is atomic); network drives,
+  OneDrive folders, macOS and Linux. There `mv` replaces files without asking and also works while the app
+  runs: use `mv -n` and make sure yourself that the app is stopped.
+
+### Databases from before 24 December 2026
+
+The migration `rate_limit_and_revision` adds a column with a default and a new table. It changes no existing
+row, and the version before works with it. A local database needs it once, or the app cannot read tournaments:
+[SQLite: migrate a copy, then swap](#sqlite-migrate-a-copy-then-swap).
+
+Whoever changes tournaments directly in the database must also raise `revision` of that tournament;
+otherwise servers keep showing the view from before.
 
 ## Lost or leaked admin link
 
@@ -244,9 +623,14 @@ admin page instead.) This also makes the old link stop working.
 | `TRUSTED_PROXIES`              | no on Vercel | How many proxies of your own add to `X-Forwarded-For`. Vercel counts as `1` by itself. Elsewhere the default is `0`: all visitors share one larger limit |
 
 `vercel.json` runs `npm run build:prod`: generate the PostgreSQL client, apply pending migrations
-over `DIRECT_URL`, then `next build`. Migrations run before the new version goes live, so every
-future migration must also work with the version already running (add columns; do not rename or
-drop them in the same release).
+over `DIRECT_URL`, then `next build`. What that means for a site with data: [Migrations](#migrations).
+
+**Connections.** The app sets no pool size of its own, so every server opens up to Prisma's default number;
+on a host with many servers the pooled string keeps that within the limit of the database. A change to a
+tournament is one transaction, and its only setting is `SET LOCAL`, which ends with it: Neon's documentation
+allows both on a pooled connection. Not tried on Neon itself. `pgbouncer=true` turns off prepared statements.
+It is the careful choice; Prisma now advises against it from PgBouncer 1.21, and Neon names 1.22, so it can be
+left out once the site is known to work without.
 
 ### Two schemas
 
@@ -258,7 +642,8 @@ Prisma cannot pick its database provider from an environment variable, so:
 
 After changing the schema:
 
-1. `npm run db:migrate` (creates the SQLite migration),
+1. `npm run db:migrate` (creates the SQLite migration). Not with a database you want to keep: set
+   `$env:DATABASE_URL = "file:./scratch.db"` in that window first,
 2. `npm run db:pg:schema`,
 3. create the matching PostgreSQL migration, for example against a scratch Postgres database with
    `npx prisma migrate dev --schema prisma/postgres/schema.prisma`, or offline with
@@ -295,15 +680,20 @@ cannot be reached: [SECURITY.md](SECURITY.md#limits).
 On your own server, put a proxy in front that sets or adds to `X-Forwarded-For`, set `TRUSTED_PROXIES=1`,
 and make sure nobody can reach the app without that proxy.
 
-### Databases from before 24 December 2026
+### Sources
 
-The migration `rate_limit_and_revision` adds a column with a default and a new table. It changes no
-existing row, and the version before works with it. `npm run build:prod` applies it. A local database needs
-it once, or the app cannot read tournaments: make a copy of the file, then
+Read on 2026-12-24. Nothing was tried on a live account.
 
-```powershell
-npx prisma migrate deploy
-```
-
-Whoever changes tournaments directly in the database must also raise `revision` of that tournament;
-otherwise servers keep showing the view from before.
+| About                                               | Page                                                                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `migrate dev`, `deploy`, `reset`, lock of 10 s      | [Prisma: development and production](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production) (page for version 7) |
+| Failed migrations, `resolve`                        | [Prisma: patching and hotfixing](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/patching-and-hotfixing) (page for version 7)         |
+| `pgbouncer=true`                                    | [Prisma 6: PgBouncer](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/pgbouncer)                   |
+| Pooled and direct connections                       | [Neon: connection pooling](https://neon.com/docs/connect/connection-pooling)                                                                     |
+| Branches, history of 6 hours or 1 GB                | [Neon: plans](https://neon.com/docs/introduction/plans)                                                                                          |
+| Restore from history                                | [Neon: instant restore](https://neon.com/docs/postgres/backup-restore/branch-restore)                                                            |
+| Going back, variables, one version on the free plan | [Vercel: instant rollback](https://vercel.com/docs/instant-rollback)                                                                             |
+| Pausing (the page names no plan for it)             | [Vercel: managing projects](https://vercel.com/docs/projects/managing-projects)                                                                  |
+| `X-Forwarded-For` is replaced                       | [Vercel: request headers](https://vercel.com/docs/headers/request-headers)                                                                       |
+| Versions, use while the site runs                   | [PostgreSQL: pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)                                                                   |
+| Copying a file, journal files                       | [SQLite: how to corrupt a database](https://www.sqlite.org/howtocorrupt.html)                                                                    |

@@ -102,17 +102,17 @@ Practise these on purpose.
 - [ ] **Closed the admin page:** open the saved admin link on another device. **(must)**
 - [ ] **Internet drops while saving:** an error appears. Reconnect, check the score, save again.
 
-| Mistake                          | What to do                                                                              |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| Saved a score on the wrong match | **Finished** → **Clear…** on that match, then enter the score on the right one          |
-| Forfeited the wrong team         | Enter the real score and press **Update**, or use **Forfeit…** again for the other team |
-| Wrong team name after the start  | **Teams** on the admin page, then its name                                              |
-| Missing team after the start     | Create a new tournament. Practical only before many results exist                       |
-| Started with the wrong format    | Create a new tournament and share the new link                                          |
-| Auto-scheduled with wrong times  | Run **Schedule** again; finished and live matches keep their slots                      |
-| Lost or leaked the admin link    | "Lost or leaked admin link" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)                 |
-| Data badly damaged               | Neon restore (last 6 hours) or your branch. It rewinds **all** tournaments              |
-| Site down                        | Carry on with your paper copy and enter the results later                               |
+| Mistake                          | What to do                                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Saved a score on the wrong match | **Finished** → **Clear…** on that match, then enter the score on the right one                  |
+| Forfeited the wrong team         | Enter the real score and press **Update**, or use **Forfeit…** again for the other team         |
+| Wrong team name after the start  | **Teams** on the admin page, then its name                                                      |
+| Missing team after the start     | Create a new tournament. Practical only before many results exist                               |
+| Started with the wrong format    | Create a new tournament and share the new link                                                  |
+| Auto-scheduled with wrong times  | Run **Schedule** again; finished and live matches keep their slots                              |
+| Lost or leaked the admin link    | "Lost or leaked admin link" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)                         |
+| Data badly damaged               | "Recovery" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#recovery). It rewinds **all** tournaments |
+| Site down                        | Carry on with your paper copy and enter the results later                                       |
 
 ## 10. Afterwards
 

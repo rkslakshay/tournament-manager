@@ -197,4 +197,5 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 15.1 Fast scheduling, one match limit, refused broken text
 - [x] 15.2 Changes to one tournament, one after the other
 - [x] 15.3 Limits across servers, one kept public view, removing a tournament, privacy page
+- [x] 15.5 One tried runbook for migrations, backups and recovery
 - [ ] 15.4 A private contact address, and a check of the privacy page (owner, see [BLOCKERS.md](../BLOCKERS.md))

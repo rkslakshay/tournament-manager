@@ -94,3 +94,30 @@ test("a hidden tab disconnects, and catches up when it is shown again", async ({
   await setVisibility("visible");
   await expect(page.getByRole("heading", { name: "Live now" })).toBeVisible();
 });
+
+test("a result saved while the page is still connecting is not missed", async ({
+  page,
+  request,
+}) => {
+  const { slug, headers } = await startedTournament(request, { format: "SINGLE_ELIM" }, [
+    "Ants",
+    "Bees",
+  ]);
+  // The page is made before the result, and listens for changes only after it.
+  let connect = () => {};
+  const saved = new Promise<void>((resolve) => (connect = resolve));
+  await page.route("**/events", async (route) => {
+    await saved;
+    await route.continue();
+  });
+  await page.goto(`/t/${slug}`);
+  const view = await (await request.get(`/api/t/${slug}`)).json();
+  const match = view.stages[0].matches[0];
+  const response = await request.put(`/api/t/${slug}/matches/${match.id}/result`, {
+    headers,
+    data: { homeScore: 2, awayScore: 0 },
+  });
+  expect(response.ok()).toBe(true);
+  connect();
+  await expect(page.getByText("Champion: Ants")).toBeVisible();
+});

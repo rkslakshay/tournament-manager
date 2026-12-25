@@ -19,7 +19,7 @@ const MAX_SSE_ERRORS = 3;
 /**
  * Keep a tournament view fresh. Subscribes to `/api/t/:slug/events` and refetches the whole view
  * whenever something changes: always the full current state, never a patch, so missed events
- * cannot leave the page wrong. Also refetches after reconnecting.
+ * cannot leave the page wrong. Also refetches each time it starts listening.
  * If SSE is unavailable or keeps failing, polls every 10 seconds instead.
  *
  * A hidden tab disconnects, and catches up when it is shown again: tabs left open in the
@@ -58,7 +58,6 @@ export function useLiveView(initialView: PublicView): {
     let source: EventSource | null = null;
     let interval: ReturnType<typeof setInterval> | undefined;
     let errors = 0;
-    let wasDisconnected = false;
 
     const disconnect = () => {
       source?.close();
@@ -75,27 +74,26 @@ export function useLiveView(initialView: PublicView): {
     const connect = () => {
       if (typeof EventSource === "undefined") return startPolling();
       errors = 0;
-      wasDisconnected = false;
       interval = setInterval(() => void refresh(), LIVE_RESYNC_MS);
       source = new EventSource(`/api/t/${slug}/events`);
       source.onopen = () => {
         errors = 0;
         setMode("live");
-        if (wasDisconnected) scheduleRefresh();
-        wasDisconnected = false;
+        // Also the first time: a change may have come between making the page and listening.
+        scheduleRefresh();
       };
       source.addEventListener("match_updated", scheduleRefresh);
       source.addEventListener("tournament_updated", scheduleRefresh);
       source.addEventListener("tournament_removed", scheduleRefresh);
       source.onerror = () => {
         errors += 1;
-        wasDisconnected = true;
         if (errors >= MAX_SSE_ERRORS || source?.readyState === EventSource.CLOSED) startPolling();
       };
     };
 
     const onVisibilityChange = () => {
       disconnect();
+      if (timer.current) clearTimeout(timer.current);
       if (document.visibilityState === "hidden") return;
       scheduleRefresh();
       connect();

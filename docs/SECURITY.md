@@ -26,9 +26,10 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   most 20 problems. This was added against GHSA-mrhx-c7xc-m3w5 in zod 3, where one request could keep the
   server busy for seconds. zod 4 stops at the length of a list itself; the limits stay as a second line.
 - **Rate limits:** see [Limits](#limits) below.
-- **Removing a tournament:** needs its admin code and its name, checked on the server. The code is
-  checked again when the removal gets its turn, so a link replaced in the meantime cannot do it. Other
-  changes check it once, when they arrive: one that was already waiting for its turn is still saved.
+- **Every change checks the admin code twice:** when it arrives, and again in the statement with which
+  it gets its turn. So once a link is replaced, nothing sent with the old one is saved any more, not
+  even a change that was already waiting, and an old link cannot make a new one.
+- **Removing a tournament:** also needs its name, checked on the server.
 - **Database:** Prisma's query builder. The only raw SQL in the application is one fixed statement
   that sets how long a change waits for its turn; nothing a visitor sends ends up in it.
 - **Errors:** unexpected errors answer `Something went wrong` (500) and the details go to the server

@@ -8,7 +8,7 @@ import {
   type TournamentConfig,
   type TournamentConfigInput,
 } from "@/lib/tournament-config";
-import { changeTournament, type Db, type Tx } from "../db";
+import { changeTournament, whyRefused, type Admin, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
@@ -83,14 +83,14 @@ function withOrigin({ basedOn, ...config }: TournamentConfig): TournamentConfig 
  */
 export async function changeFormat(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   input: TournamentConfigInput,
 ): Promise<void> {
   const parsed = tournamentConfigSchema.safeParse(input);
   if (!parsed.success) {
     throw new ServiceError("VALIDATION", "Invalid format", parsed.error.flatten());
   }
-  const slug = await changeTournament(db, tournamentId, async (tx) => {
+  const slug = await changeTournament(db, admin, async (tx, tournamentId) => {
     const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
     const { slug, status, config } = toTournamentRecord(row);
@@ -149,12 +149,15 @@ export async function authorizeAdmin(
  * First half of replacing the admin link: make a new code without changing who has access. The
  * organizer saves it, then proves it works with `activateAdminLink`. Returned once, stored hashed.
  */
-export async function prepareAdminLink(db: Db, tournamentId: string): Promise<string> {
+export async function prepareAdminLink(db: Db, admin: string | Admin): Promise<string> {
   const token = generateAdminToken();
-  await db.tournament.update({
-    where: { id: tournamentId },
+  // The code once more: one that was replaced a moment ago must not lead to a new one.
+  const where = typeof admin === "string" ? { id: admin } : admin;
+  const { count } = await db.tournament.updateMany({
+    where,
     data: { pendingTokenHash: hashToken(token) },
   });
+  if (count === 0) throw await whyRefused(db, where.id);
   return token;
 }
 

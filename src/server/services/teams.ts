@@ -2,7 +2,7 @@ import type { Team } from "@/engine/types";
 import { teamBody, teamName } from "@/lib/api-schemas";
 import type { z } from "zod";
 import { MAX_TEAMS, type TournamentStatus } from "@/lib/tournament-config";
-import { changeTournament, type Db, type Tx } from "../db";
+import { changeTournament, type Admin, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
@@ -21,7 +21,7 @@ const RENAMABLE: readonly TournamentStatus[] = [...TEAM_EDITABLE, "IN_PROGRESS",
  */
 export async function addTeams(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   names: ReadonlyArray<string | z.input<typeof teamBody>>,
 ): Promise<Team[]> {
   const cleaned = names.map((n) => teamBody.safeParse(typeof n === "string" ? { name: n } : n));
@@ -31,7 +31,7 @@ export async function addTeams(
   const newNames = newTeams.map((t) => t.name);
   if (newNames.length === 0) throw new ServiceError("VALIDATION", "Provide at least one team");
 
-  return withTeamChange(db, tournamentId, async (tx) => {
+  return withTeamChange(db, admin, async (tx, tournamentId) => {
     const existing = await tx.team.findMany({ where: { tournamentId }, orderBy: { seed: "asc" } });
     if (existing.length + newNames.length > MAX_TEAMS) {
       throw new ServiceError("VALIDATION", `A tournament can have at most ${MAX_TEAMS} teams`);
@@ -57,8 +57,8 @@ export async function addTeams(
 }
 
 /** Remove a team before the start and close the gap in the seeds. */
-export async function removeTeam(db: Db, tournamentId: string, teamId: string): Promise<Team[]> {
-  return withTeamChange(db, tournamentId, async (tx) => {
+export async function removeTeam(db: Db, admin: string | Admin, teamId: string): Promise<Team[]> {
+  return withTeamChange(db, admin, async (tx, tournamentId) => {
     const deleted = await tx.team.deleteMany({ where: { id: teamId, tournamentId } });
     if (deleted.count === 0) throw new ServiceError("NOT_FOUND", "Team not found");
     const remaining = await tx.team.findMany({ where: { tournamentId }, orderBy: { seed: "asc" } });
@@ -75,7 +75,7 @@ export async function removeTeam(db: Db, tournamentId: string, teamId: string): 
  */
 export async function renameTeam(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   teamId: string,
   newName: string,
 ): Promise<Team[]> {
@@ -84,8 +84,8 @@ export async function renameTeam(
   const name = parsed.data;
   return withTeamChange(
     db,
-    tournamentId,
-    async (tx) => {
+    admin,
+    async (tx, tournamentId) => {
       const others = await tx.team.findMany({ where: { tournamentId, id: { not: teamId } } });
       if (others.some((t) => t.nameKey === nameKey(name))) {
         throw new ServiceError("DUPLICATE", `Duplicate team name: ${name}`, { names: [name] });
@@ -103,10 +103,10 @@ export async function renameTeam(
 /** Reseed: `teamIds` must list every team exactly once, strongest first. */
 export async function reorderTeams(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   teamIds: readonly string[],
 ): Promise<Team[]> {
-  return withTeamChange(db, tournamentId, async (tx) => {
+  return withTeamChange(db, admin, async (tx, tournamentId) => {
     const existing = await tx.team.findMany({ where: { tournamentId }, select: { id: true } });
     const known = new Set(existing.map((t) => t.id));
     const isPermutation =
@@ -153,16 +153,16 @@ async function writeSeeds(tx: Tx, orderedIds: readonly string[]): Promise<void> 
  */
 async function withTeamChange(
   db: Db,
-  tournamentId: string,
-  change: (tx: Tx) => Promise<void>,
+  admin: string | Admin,
+  change: (tx: Tx, tournamentId: string) => Promise<void>,
   states: { allowed: readonly TournamentStatus[]; message: string } = BEFORE_START,
 ): Promise<Team[]> {
-  const { slug, teams } = await changeTournament(db, tournamentId, async (tx) => {
+  const { slug, teams } = await changeTournament(db, admin, async (tx, tournamentId) => {
     const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
     const tournament = toTournamentRecord(row);
     assertStatus(tournament.status, states.allowed, states.message);
-    await change(tx);
+    await change(tx, tournamentId);
     return { slug: tournament.slug, teams: await listTeams(tx, tournamentId) };
   });
   eventHub.publish(slug, { type: "tournament_updated" });

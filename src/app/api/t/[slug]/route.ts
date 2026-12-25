@@ -35,9 +35,9 @@ export async function DELETE(
 ): Promise<Response> {
   return handle(async () => {
     const { slug } = await params;
-    const tournament = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug);
     const { name } = await parseBody(request, removeBody);
-    await removeTournament(getDb(), tournament.id, { name, token: bearerToken(request) });
+    await removeTournament(getDb(), admin.id, { name, token: bearerToken(request) });
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   });
 }

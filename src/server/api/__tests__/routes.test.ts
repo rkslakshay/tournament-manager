@@ -1,8 +1,8 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as createTournamentRoute } from "@/app/api/tournaments/route";
-import { GET as getViewRoute } from "@/app/api/t/[slug]/route";
+import { DELETE as removeRoute, GET as getViewRoute } from "@/app/api/t/[slug]/route";
 import { POST as addTeamsRoute } from "@/app/api/t/[slug]/teams/route";
 import {
   DELETE as removeTeamRoute,
@@ -30,6 +30,8 @@ import type { ChangeEntry } from "@/lib/changes";
 import { PUT as statusRoute } from "@/app/api/t/[slug]/matches/[matchId]/status/route";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
 import type { TestDb } from "@/server/__tests__/test-db";
+import { writes } from "@/server/api/rate-limit";
+import { activateAdminLink, prepareAdminLink } from "@/server/services/tournaments";
 import { ctx, request, useApiTestDb } from "./api-test-utils";
 
 /** Route files covered by this suite, relative to src/app/api. */
@@ -769,5 +771,85 @@ describe("/api/t/:slug/admin-link", () => {
       );
     expect(statuses[0]).toBe(401);
     expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+describe("a change that was let in just before the admin link was replaced", () => {
+  const body = {
+    names: ["Late"],
+    name: "Late",
+    config: { format: "SINGLE_ELIM" },
+    withdrawn: true,
+    adjustments: [{ points: -1, reason: "Late", stage: null }],
+    homeScore: 1,
+    awayScore: 0,
+    expectedVersion: 0,
+    status: "LIVE",
+    venues: ["Late"],
+    startTime: "2027-01-10T04:30:00Z",
+    slotMinutes: 30,
+  };
+  // Every request that changes a tournament. Its text is what the test for forgotten routes reads.
+  const changes = {
+    "DELETE t/[slug]": removeRoute,
+    "POST t/[slug]/admin-link": prepareLinkRoute,
+    "PUT t/[slug]/format": formatRoute,
+    "POST t/[slug]/start": startRoute,
+    "POST t/[slug]/schedule": scheduleRoute,
+    "POST t/[slug]/teams": addTeamsRoute,
+    "PUT t/[slug]/teams/order": reorderRoute,
+    "PATCH t/[slug]/teams/[teamId]": renameTeamRoute,
+    "DELETE t/[slug]/teams/[teamId]": removeTeamRoute,
+    "PUT t/[slug]/teams/[teamId]/withdrawn": withdrawnRoute,
+    "PUT t/[slug]/teams/[teamId]/adjustments": adjustmentsRoute,
+    "PUT t/[slug]/matches/[matchId]/result": resultRoute,
+    "PUT t/[slug]/matches/[matchId]/status": statusRoute,
+    "PUT t/[slug]/matches/[matchId]/forfeit": forfeitRoute,
+    "POST t/[slug]/matches/[matchId]/clear": clearRoute,
+  } as unknown as Record<string, (r: Request, c: ReturnType<typeof ctx>) => Promise<Response>>;
+
+  it.each(Object.entries(changes))("%s is refused and changes nothing", async (path, route) => {
+    const started = /matches|withdrawn|adjustments|schedule/.test(path);
+    const { slug, adminToken } = await withTeams(["Ants", "Bees", "Cats"]);
+    if (started) await startRoute(request("POST", { token: adminToken, ip }), ctx({ slug }));
+    const load = () =>
+      t.db.tournament.findUniqueOrThrow({
+        where: { slug },
+        include: { teams: true, stages: { include: { matches: true } }, venues: true },
+      });
+    const { id, stages, teams } = await load();
+    const match = stages[0]?.matches[0];
+    // Counting the change comes right after the check of the code: replace the link just there.
+    let kept: unknown;
+    const spy = vi.spyOn(writes, "enforce").mockImplementationOnce(async () => {
+      await activateAdminLink(t.db, slug, await prepareAdminLink(t.db, id));
+      kept = await load();
+    });
+    const response = await route(
+      request(path.split(" ")[0] as string, {
+        body: {
+          ...body,
+          name: path.startsWith("DELETE t/[slug]") ? "API Cup" : body.name,
+          teamIds: teams.map((x) => x.id).reverse(),
+          teamId: match?.homeTeamId,
+        },
+        token: adminToken,
+        ip,
+      }),
+      ctx({ slug, teamId: teams[0]?.id ?? "", matchId: match?.id ?? "" }),
+    );
+    spy.mockRestore();
+    expect(response.status).toBe(401);
+    expect(await load()).toEqual(kept);
+  });
+
+  it("is tested for every route that changes a tournament", () => {
+    const root = path.join(process.cwd(), "src/app/api");
+    const found = TESTED_ROUTES.flatMap((file) =>
+      [...readFileSync(path.join(root, file), "utf8").matchAll(/function (\w+)\([\s\S]*?\n}/g)]
+        .filter(([text, method]) => method !== "GET" && text.includes("requireAdmin("))
+        .map(([, method]) => `${method} ${file.replace("/route.ts", "")}`),
+    );
+    expect(found.sort()).toEqual(Object.keys(changes).sort());
   });
 });

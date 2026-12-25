@@ -11,8 +11,8 @@ export async function DELETE(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, teamId } = await params;
-    const tournament = await requireAdmin(request, slug);
-    return json({ teams: await removeTeam(getDb(), tournament.id, teamId) });
+    const admin = await requireAdmin(request, slug);
+    return json({ teams: await removeTeam(getDb(), admin, teamId) });
   });
 }
 
@@ -23,8 +23,8 @@ export async function PATCH(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, teamId } = await params;
-    const tournament = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug);
     const { name } = await parseBody(request, renameTeamBody);
-    return json({ teams: await renameTeam(getDb(), tournament.id, teamId, name) });
+    return json({ teams: await renameTeam(getDb(), admin, teamId, name) });
   });
 }

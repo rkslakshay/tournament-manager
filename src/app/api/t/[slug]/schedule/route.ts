@@ -15,9 +15,9 @@ export async function POST(
 ): Promise<Response> {
   return handle(async () => {
     const { slug } = await params;
-    const tournament = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug);
     const body = await parseBody(request, scheduleBody);
-    await schedules.enforce(tournament.id);
-    return json(await scheduleTournament(getDb(), tournament.id, body));
+    await schedules.enforce(admin.id);
+    return json(await scheduleTournament(getDb(), admin, body));
   });
 }

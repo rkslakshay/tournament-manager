@@ -17,8 +17,8 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
 /** POST (admin): prepare a replacement code. Nothing changes until it is activated with PUT. */
 export async function POST(request: Request, { params }: Context): Promise<Response> {
   return handle(async () => {
-    const tournament = await requireAdmin(request, (await params).slug);
-    const adminToken = await prepareAdminLink(getDb(), tournament.id);
+    const admin = await requireAdmin(request, (await params).slug);
+    const adminToken = await prepareAdminLink(getDb(), admin);
     return json({ adminToken }, 201, PRIVATE);
   });
 }

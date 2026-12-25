@@ -29,6 +29,12 @@ export function getDb(): PrismaClient {
 /** SQLite has one isolation level, so its generated client does not list this one. */
 const isPostgres = "ReadCommitted" in Prisma.TransactionIsolationLevel;
 
+/** Who has shown the admin code of a tournament. The link may be replaced before the change is made. */
+export interface Admin {
+  id: string;
+  adminTokenHash: string;
+}
+
 /**
  * Change a tournament. Every change that depends on its state goes through here, so that changes
  * to one tournament happen one after the other: each reads what the one before it saved.
@@ -39,22 +45,26 @@ const isPostgres = "ReadCommitted" in Prisma.TransactionIsolationLevel;
  * connection is lost. Other tournaments and all readers go on. It is a write and not
  * `SELECT ... FOR UPDATE`, which SQLite does not have; there, every transaction has the whole file
  * to itself anyway. Read nothing that decides the change before calling this.
+ *
+ * For an `Admin` that same statement asks for the code once more, so a change that was waiting when
+ * the admin link was replaced is refused. A bare id is for our own scripts and tests.
  */
 export async function changeTournament<T>(
   db: Db,
-  tournamentId: string,
-  change: (tx: Tx) => Promise<T>,
+  admin: string | Admin,
+  change: (tx: Tx, tournamentId: string) => Promise<T>,
 ): Promise<T> {
+  const where = typeof admin === "string" ? { id: admin } : admin;
   try {
     return await db.$transaction(async (tx) => {
       // Those in line each hold a connection. SQLite has its own limit, of 5 seconds.
       if (isPostgres) await tx.$executeRaw`SET LOCAL lock_timeout = '10s'`;
       const { count } = await tx.tournament.updateMany({
-        where: { id: tournamentId },
+        where,
         data: { revision: { increment: 1 } },
       });
-      if (count === 0) throw notFound("Tournament");
-      return change(tx);
+      if (count === 0) throw await whyRefused(tx, where.id);
+      return change(tx, where.id);
     });
   } catch (error) {
     if (!waitedTooLong(error)) throw error;
@@ -63,6 +73,13 @@ export async function changeTournament<T>(
       "Other changes are still being saved, so this one was not. Try again in a moment",
     );
   }
+}
+
+/** Why there was no tournament with this id and admin code. */
+export async function whyRefused(db: Tx, id: string): Promise<ServiceError> {
+  return (await db.tournament.count({ where: { id } })) === 0
+    ? notFound("Tournament")
+    : new ServiceError("UNAUTHORIZED", "A valid admin token is required");
 }
 
 /** The transaction never got its turn, so nothing of it was saved. */

@@ -3,7 +3,7 @@ import { parseRankingKey } from "@/engine/design-play";
 import { scheduleMatches } from "@/engine/scheduler";
 import type { MatchId } from "@/engine/types";
 import type { ScheduleBody } from "@/lib/api-schemas";
-import { changeTournament, type Db } from "../db";
+import { changeTournament, type Admin, type Db } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
@@ -26,10 +26,10 @@ export interface ScheduleOutcome {
  */
 export async function scheduleTournament(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   input: ScheduleBody,
 ): Promise<ScheduleOutcome> {
-  const { slug, outcome } = await changeTournament(db, tournamentId, async (tx) => {
+  const { slug, outcome } = await changeTournament(db, admin, async (tx, tournamentId) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     assertStatus(
       aggregate.tournament.status,

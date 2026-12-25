@@ -6,7 +6,7 @@ import { recordResult, setWithdrawn } from "@/server/services/results";
 import { scheduleTournament } from "@/server/services/schedule";
 import { startTournament } from "@/server/services/start-tournament";
 import { addTeams, removeTeam, renameTeam, reorderTeams } from "@/server/services/teams";
-import { changeFormat, removeTournament } from "@/server/services/tournaments";
+import { changeFormat, prepareAdminLink, removeTournament } from "@/server/services/tournaments";
 import { hashToken } from "@/server/security";
 import { loadAggregate } from "@/server/repositories/tournament-repository";
 import { createTestDb, type TestDb } from "./test-db";
@@ -369,6 +369,30 @@ describe("two changes to one tournament at the same moment", () => {
       status: "COMPLETED",
       changes: 16,
       matches: 16,
+    });
+  });
+});
+
+describe("a change in line while the admin link is replaced", () => {
+  it.each(["a result", "a new admin link"])("is refused: %s", async (kind) => {
+    const id = await prepared(league, 4);
+    const admin = { id, adminTokenHash: hashToken(CODE) };
+    const { results } = await overlap(
+      (db) =>
+        db.$transaction((tx) =>
+          tx.tournament.update({ where: { id }, data: { adminTokenHash: hashToken("new") } }),
+        ),
+      () =>
+        kind === "a result"
+          ? recordResult(t.db, admin, `${id}-r1m1`, { homeScore: 3, awayScore: 1 })
+          : prepareAdminLink(t.db, admin),
+    );
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    expect(results[1]).toMatchObject({ reason: { code: "UNAUTHORIZED" } });
+    expect((await stateOf(id)).changes).toBe(0);
+    expect(await t.db.tournament.findUnique({ where: { id } })).toMatchObject({
+      adminTokenHash: hashToken("new"),
+      pendingTokenHash: null,
     });
   });
 });

@@ -39,9 +39,17 @@ export function useLiveView(initialView: PublicView): {
   const [removed, setRemoved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const asked = useRef(0);
+  const shown = useRef(0);
+
   const refresh = useCallback(async () => {
+    const mine = ++asked.current;
     try {
-      setView(await apiFetch<PublicView>(`/api/t/${slug}`));
+      const answer = await apiFetch<PublicView>(`/api/t/${slug}`);
+      // On a bad connection an older answer can arrive after a newer one.
+      if (mine < shown.current) return;
+      shown.current = mine;
+      setView(answer);
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") setRemoved(true);
       // Otherwise keep showing the last good view; the next event or poll will try again.

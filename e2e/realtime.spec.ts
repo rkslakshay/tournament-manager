@@ -121,3 +121,68 @@ test("a result saved while the page is still connecting is not missed", async ({
   connect();
   await expect(page.getByText("Champion: Ants")).toBeVisible();
 });
+
+test("an older answer that arrives late does not bring back an older score", async ({
+  page,
+  request,
+}) => {
+  const { slug, headers } = await startedTournament(request, { format: "ROUND_ROBIN" }, [
+    "Ants",
+    "Bees",
+    "Cats",
+    "Dogs",
+  ]);
+  const save = async (index: number) => {
+    const view = await (await request.get(`/api/t/${slug}`)).json();
+    const { id } = view.stages[0].matches[index];
+    const response = await request.put(`/api/t/${slug}/matches/${id}/result`, {
+      headers,
+      data: { homeScore: 2, awayScore: 1 },
+    });
+    expect(response.ok()).toBe(true);
+  };
+  const played = (n: number) => page.getByText(`${n} of 6 matches played`);
+  const first = page.waitForResponse(`**/api/t/${slug}`);
+  await page.goto(`/t/${slug}`);
+  await first;
+
+  // The answer with one result is made at once, but stays on its way until two are shown.
+  let deliver = () => {};
+  const shown = new Promise<void>((resolve) => (deliver = resolve));
+  let made = () => {};
+  const answered = new Promise<void>((resolve) => (made = resolve));
+  await page.route(
+    `**/api/t/${slug}`,
+    async (route) => {
+      const response = await route.fetch();
+      made();
+      await shown;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await save(0);
+  await answered;
+  await save(1);
+  await expect(played(2)).toBeVisible();
+
+  await page.evaluate(() => {
+    const seen = () => /(\d) of 6 matches played/.exec(document.body.innerText)?.[1] ?? "";
+    const note = () => {
+      const { shown = "" } = document.documentElement.dataset;
+      if (!shown.endsWith(seen())) document.documentElement.dataset.shown = shown + seen();
+    };
+    document.documentElement.dataset.shown = seen();
+    new MutationObserver(note).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  const late = page.waitForResponse(`**/api/t/${slug}`);
+  deliver();
+  await (await late).finished();
+  await save(2);
+  await expect(played(3)).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-shown", "23");
+});

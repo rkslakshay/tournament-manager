@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "./test";
 
 /** A started and scheduled tournament, created through the API. */
 export async function startedTournament(

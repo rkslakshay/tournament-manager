@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { startedTournament } from "./helpers";
 
 const TEAMS = ["Ants", "Bees", "Cats", "Dogs"];

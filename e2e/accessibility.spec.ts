@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openSection, openTeam, startedTournament } from "./helpers";
 
-const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 /** WCAG 2.x A and AA problems axe-core can detect, as readable lines. */
 async function violations(page: Page): Promise<string[]> {
-  await page.addScriptTag({ path: axePath });
+  // Not as a script of the page: its Content-Security-Policy refuses those.
+  await page.evaluate(axe);
   return page.evaluate(async () => {
     // A button scrolled halfway under the sticky header is measured as half a button.
     window.scrollTo(0, 0);

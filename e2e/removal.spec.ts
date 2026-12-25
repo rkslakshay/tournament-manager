@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openSection, startedTournament } from "./helpers";
 
 test("an organizer removes a tournament, on purpose only, and it is gone everywhere", async ({

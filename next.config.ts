@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./src/lib/content-security-policy";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -16,6 +17,12 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        // Also keeps other sites from putting a page in an invisible frame and borrowing the
+        // organizer's clicks. src/middleware.ts replaces it on pages that show what people typed.
+        // The development server needs eval and inline styles, so it goes without.
+        ...(process.env.NODE_ENV === "production"
+          ? [{ key: "Content-Security-Policy", value: contentSecurityPolicy() }]
+          : []),
       ],
     },
     // Shared by link, not listed: names of players may be in there. A robots.txt that forbids these
@@ -23,12 +30,6 @@ const nextConfig: NextConfig = {
     ...["/t/:path*", "/api/:path*"].map((source) => ({
       source,
       headers: [{ key: "X-Robots-Tag", value: "noindex" }],
-    })),
-    // Another site must not put these in an invisible frame and borrow the organizer's clicks.
-    // Public pages may be shown inside a club's own website.
-    ...["/new", "/t/:slug/admin"].map((source) => ({
-      source,
-      headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
     })),
   ],
 };

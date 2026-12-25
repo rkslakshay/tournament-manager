@@ -2,7 +2,7 @@ import type { Team } from "@/engine/types";
 import { teamBody, teamName } from "@/lib/api-schemas";
 import type { z } from "zod";
 import { MAX_TEAMS, type TournamentStatus } from "@/lib/tournament-config";
-import type { Db, Tx } from "../db";
+import { changeTournament, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
@@ -157,7 +157,7 @@ async function withTeamChange(
   change: (tx: Tx) => Promise<void>,
   states: { allowed: readonly TournamentStatus[]; message: string } = BEFORE_START,
 ): Promise<Team[]> {
-  const { slug, teams } = await db.$transaction(async (tx) => {
+  const { slug, teams } = await changeTournament(db, tournamentId, async (tx) => {
     const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
     const tournament = toTournamentRecord(row);

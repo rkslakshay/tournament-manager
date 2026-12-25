@@ -9,6 +9,7 @@ export type ErrorCode =
   | "VERSION_CONFLICT"
   | "TOO_LARGE"
   | "RATE_LIMITED"
+  | "BUSY"
   | "INTERNAL";
 
 const STATUS: Record<ErrorCode, number> = {
@@ -22,6 +23,7 @@ const STATUS: Record<ErrorCode, number> = {
   VERSION_CONFLICT: 409,
   TOO_LARGE: 413,
   RATE_LIMITED: 429,
+  BUSY: 503,
   INTERNAL: 500,
 };
 

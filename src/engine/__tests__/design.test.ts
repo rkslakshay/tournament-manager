@@ -195,6 +195,24 @@ describe("checkDesign", () => {
     ],
     ["far too many matches", design(groups({ groups: 1, legs: 4 })), 128, /The limit is 1500/],
     [
+      "one match too many over two stages",
+      design(groups({ groups: 1 }), knockout({ entries: [places("s1", 1, 17)] })),
+      55,
+      /This makes 1501 matches/,
+    ],
+    [
+      "too many matches between groups",
+      design(groups({ groups: 2, crossLegs: 1 })),
+      60,
+      /This makes 1770 matches/,
+    ],
+    [
+      "too many second meetings",
+      design(groups({ groups: 1, extraMeetings: 3 })),
+      54,
+      /This makes 1512 matches/,
+    ],
+    [
       "a repeated id",
       design(groups({ groups: 1 }), { ...knockout(), id: "s1", entries: [places("s1", 1, 2)] }),
       8,
@@ -206,6 +224,14 @@ describe("checkDesign", () => {
       expect(messages(d, teams)).toEqual(expect.arrayContaining([expect.stringMatching(expected)]));
     });
   }
+
+  it("accepts exactly as many matches as allowed over two stages", () => {
+    const d = design(groups({ groups: 1 }), knockout({ entries: [places("s1", 1, 16)] }));
+    expect(checkDesign(d, 55)).toMatchObject({
+      problems: [],
+      stages: [{ matches: 1485 }, { matches: 15 }],
+    });
+  });
 
   it("counts the matches of a table in which some opponents meet twice", () => {
     expect(

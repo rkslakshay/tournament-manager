@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type DragEvent, type FormEvent } from "react";
 import { Crest } from "@/components/crest";
 import { Icon } from "@/components/icon";
@@ -16,6 +17,19 @@ import type { AdminActions } from "./admin-app";
 interface Props {
   teams: PublicTeam[];
   actions: AdminActions;
+}
+
+/** Said where names are typed, before anybody types one. */
+function PublicNote() {
+  return (
+    <>
+      Everyone with the public link can read the names (
+      <Link href="/privacy" className="underline">
+        privacy
+      </Link>
+      ).
+    </>
+  );
 }
 
 /** Add, remove and reseed teams before the tournament starts. */
@@ -77,7 +91,7 @@ export function TeamManager({ teams, actions }: Props) {
           </label>
           <p id="team-names-hint" className="text-sm text-muted">
             Paste a list, one team per line. Add them strongest first: the order becomes the
-            seeding.
+            seeding. <PublicNote />
           </p>
           <details className="text-sm text-soft">
             <summary className="cursor-pointer py-2.5 font-medium">Add regions or ratings</summary>

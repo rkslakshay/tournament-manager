@@ -103,6 +103,10 @@ export interface DesignCheck {
   stages: StageSummary[];
 }
 
+/**
+ * Most matches a tournament can have, in every format. A page with this many is about 0.7 MB, and
+ * scheduling them takes well under a second.
+ */
 export const MAX_MATCHES = 1500;
 
 /**
@@ -308,13 +312,21 @@ function overallProblems(
       message: "The last stage decides the champion, so it must go on until one team is left",
     });
 
-  const total = stages.reduce((sum, s) => sum + s.matches, 0);
-  if (total > MAX_MATCHES)
-    problems.push({
-      stage: null,
-      message: `This makes ${total} matches. The limit is ${MAX_MATCHES}`,
-    });
+  const tooMany = matchLimitProblem(stages);
+  if (tooMany) problems.push({ stage: null, message: tooMany });
   return problems;
+}
+
+/**
+ * What to say when stages have more matches than allowed, or null when they do not.
+ *
+ * @example
+ * matchLimitProblem(checkDesign(league, 8).stages); // null
+ */
+export function matchLimitProblem(stages: readonly StageSummary[]): string | null {
+  const total = stages.reduce((sum, s) => sum + s.matches, 0);
+  if (total <= MAX_MATCHES) return null;
+  return `This makes ${total} matches. The limit is ${MAX_MATCHES}. Use fewer teams or rounds, or more groups`;
 }
 
 function matchCount(spec: StageSpec, entrants: number, groupSizes: number[]): number {

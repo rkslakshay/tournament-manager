@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { report } from "./log";
 import { ListenerRegistry, type PubSub, type TournamentEvent } from "./pubsub";
 
 const CHANNEL_PREFIX = "tm:events:";
@@ -30,7 +31,7 @@ export function createRedisPubSubFrom({ publisher, subscriber }: RedisConnection
         JSON.parse(message) as TournamentEvent,
       );
     } catch (error) {
-      console.error("Ignoring malformed event", error);
+      report("live_event_malformed", error);
     }
   });
 
@@ -39,20 +40,20 @@ export function createRedisPubSubFrom({ publisher, subscriber }: RedisConnection
       if (registry.add(slug, listener)) {
         subscriber
           .subscribe(CHANNEL_PREFIX + slug)
-          .catch((error) => console.error("Redis subscribe failed", error));
+          .catch((error) => report("redis_subscribe_failed", error));
       }
       return () => {
         if (registry.remove(slug, listener)) {
           subscriber
             .unsubscribe(CHANNEL_PREFIX + slug)
-            .catch((error) => console.error("Redis unsubscribe failed", error));
+            .catch((error) => report("redis_unsubscribe_failed", error));
         }
       };
     },
     publish(slug, event) {
       publisher.publish(CHANNEL_PREFIX + slug, JSON.stringify(event)).catch((error) => {
         // Viewers still re-sync on reconnect and every 30 s, so a lost event only delays them.
-        console.error("Redis publish failed", error);
+        report("redis_publish_failed", error);
       });
     },
     subscriberCount: (slug) => registry.count(slug),

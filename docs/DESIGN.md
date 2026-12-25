@@ -29,12 +29,15 @@
 4. Preview generated fixtures, then **Start** (locks teams and format).
 5. Enter results inline: one score, or one per set or leg. The winner advances immediately.
 6. Optional: assign venues and time slots using auto-scheduler, then adjust manually.
+7. Finished, or made by mistake: **Remove tournament…** under "Admin access on this device". The name has to
+   be typed. Everyone who has it open is told; there is no way back but a backup.
 
 ## API contract (REST, JSON)
 
 ```
 POST   /api/tournaments                      create -> { slug, adminToken }
-GET    /api/t/:slug                          public view
+GET    /api/t/:slug                          public view (ETag; 304 when unchanged)
+DELETE /api/t/:slug                          (admin) { name } remove the tournament for good
 GET    /api/t/:slug/events                   SSE stream
 POST   /api/t/:slug/teams                    (admin) add team(s)
 DELETE /api/t/:slug/teams/:teamId            (admin)
@@ -75,6 +78,7 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
   tournament's walkover score (default 3-0; 1-0 for game-scored sports such as chess or tennis).
   It is stored as a normal result marked `WALKOVER`, so it counts in standings, advances the
   winner in brackets and follows the edit policy like any other result.
+- Removing a tournament while others save or read: the removal takes its turn like any change; what comes after it gets 404.
 - Duplicate team names (reject, case-insensitive).
 - Two organizers editing at once: last write wins per match, with a version field to detect conflicts and show a clear message.
 - Viewer opens page mid-tournament: always fetch full current state, never rely on missed events.

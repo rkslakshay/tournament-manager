@@ -3,6 +3,194 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Packages without known vulnerabilities (2026-12-25)
+
+Each of the four steps was tested alone; the last run started from an empty `node_modules` (`npm ci`).
+
+| Check                                                         | Before (`1506563`)                          | After                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm audit`                                                   | 14 packages: 2 critical, 6 high, 6 moderate | 0                                                                                 |
+| `npm run test:cov`                                            | 843 passed, 4 skipped                       | 858 passed, 4 skipped: the same 843 and 15 new ones                               |
+| Coverage of the engine                                        | 99.9% of lines, 96.9% of branches           | 100% and 95.2%, counted differently by Vitest 4; same engine, same tests          |
+| `npm run test:pg`                                             | 331 passed                                  | 331 passed; no difference between migrations and schema                           |
+| `npm run test:e2e`                                            | 127 passed, 3 skipped                       | 127 passed, 3 skipped                                                             |
+| 31,526 inputs, zod 3 and 4                                    | 2,521 accepted                              | 2,488 accepted with the same data, 33 refused now, none accepted that was refused |
+| List of 500,000 wrong items, given to zod directly            | 23 s, 1.85 GB                               | 6 ms, no memory to speak of                                                       |
+| Built CSS, old and new `postcss`                              | &nbsp;                                      | Identical                                                                         |
+| Prisma: generate, migrate, compare, seed, on a throwaway file | &nbsp;                                      | Same client, same number of rows                                                  |
+
+## Policy for scripts, log, release checks (2026-12-25)
+
+| Check                       | Result                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:cov`          | 843 passed, 4 skipped (they need PostgreSQL), 80 files; engine 99.9% of lines, 96.9% of branches                                                    |
+| `npm run test:pg`           | 331 passed, 36 files (`TEST_PG_PORT=45329`, the default since); migrations and schema: no difference                                                |
+| `npm run test:e2e`          | 127 passed, 3 skipped; computer and phone size; each also fails when the policy refuses something                                                   |
+| Injected scripts            | Inline script, `onerror` attribute and script of another site do not run on `/t/…`, admin, `/dashboard`. Without the policy the same `onerror` runs |
+| Firefox 159, WebKit 27.2    | 8 pages each, nothing refused. WebKit sometimes reports cancelled preloads; also without the policy                                                 |
+| Shown inside another site   | Public table: yes. Dashboard: no                                                                                                                    |
+| No database                 | One line `database_unavailable` for a request of the API and one for a page                                                                         |
+| 120 new tournaments at once | One line `limit_reached`                                                                                                                            |
+| PostgreSQL cannot start     | `test:pg` before: code 0, no test ran. Now: code 1 and the reason                                                                                   |
+
+**Not tested:** a live Vercel or Neon account, Safari on a real iPhone, the rules proposed for GitHub.
+
+## Migration and recovery (2026-12-24 and 25)
+
+Windows 11, NTFS, Node 24.19, Prisma 6.19.3. Throwaway copies of a database from before the latest migration
+(13 tournaments, 97 teams, 224 matches, 138 changes), and a throwaway PostgreSQL 17 filled with the same rows.
+The SQLite commands were taken out of the runbook itself and run in a separate folder.
+
+| SQLite                                       | Result                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| Backup, then compared                        | Same checksum; read-only                                                  |
+| Migrate a copy, compare every row, swap      | All rows the same; the original kept                                      |
+| Migration that fails in its second statement | First statement stayed, `P3018`, then `P3009`; the original unchanged     |
+| Rename while a program has the file open     | Refused, nothing renamed                                                  |
+| Swap interrupted between the two renames     | Both files whole; back to the same checksum                               |
+| The same, and the app started meanwhile      | It made an empty file of 0 bytes; moved aside, then as above              |
+| Copy cut short                               | Reported as damaged                                                       |
+| Program killed while writing                 | Database alone: unreadable. With its journal: repaired, all rows the same |
+| Restore under a new name, migrate it, swap   | All rows the same; the broken file and its journal kept                   |
+| Production build on a restored file          | 13 of 13 tournaments open; matches as in the file                         |
+
+| PostgreSQL 17                                                  | Result                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| `pg_dump` 18, restored into an empty database                  | All rows the same                                             |
+| Restore into a database with tables                            | Refused                                                       |
+| `npm run db:pg:deploy` on the restored copy, then on the first | All rows the same; structure matches the schema               |
+| Only `DIRECT_URL` points to it                                 | That database is migrated                                     |
+| Error in the second statement of the second new file           | First file kept, nothing of the second; `P3018`, then `P3009` |
+| `migrate resolve --rolled-back`, file repaired, deploy         | Applied                                                       |
+| Connection ended in the middle of a file                       | Nothing of it kept; marked as failed                          |
+| Another transaction reads the table for 4 seconds              | `ALTER TABLE` waited 4 seconds                                |
+
+| Check                         | Result                                                  |
+| ----------------------------- | ------------------------------------------------------- |
+| Lint, types, production build | Clean                                                   |
+| Unit tests                    | 835 passed in 78 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL      | 326 passed in 35 files                                  |
+| Browser tests                 | Not repeated: nothing in the app changed                |
+
+Not tried: anything on Neon or Vercel, a power cut, macOS, Linux and network drives.
+
+## Limits, public view, removal and privacy (2026-12-24)
+
+Windows 11, local production builds, throwaway databases. "Before" is the build of the previous entry.
+
+| Check                                     | Result                                                  |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                   |
+| Unit tests                                | 827 passed in 77 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL                  | 318 passed in 34 files                                  |
+| Browser tests                             | 119 passed, 3 skipped on purpose                        |
+| Six faults put in on purpose              | Each made at least one test fail                        |
+| Migration on a copy of a used database    | 13 tournaments and 224 matches unchanged                |
+| Changed pages, 320 to 1280 px             | Looked at in light and dark; no sideways scrolling      |
+
+Two servers on one PostgreSQL, limits at their defaults, requests shared between both:
+
+| Requests                                          | Before       | After |
+| ------------------------------------------------- | ------------ | ----- |
+| 30 new tournaments from one address (limit 10)    | 20 allowed   | 10    |
+| The same, claiming another address each time      | 30 allowed   | 10    |
+| The same, with the table for the counts gone      | -            | 20    |
+| 300 wrong codes (limit 120)                       | 240 answered | 120   |
+| The organizer from that same address, after that  | Refused      | Works |
+| 20 schedules of one tournament at once (limit 10) | 20 run       | 10    |
+
+Speed, one run, median. The computer was in use, so small differences mean nothing.
+
+| What                                           | Before | After       |
+| ---------------------------------------------- | ------ | ----------- |
+| Public view, 1,485 matches (588 KB)            | 84 ms  | 18 ms       |
+| The same, 100 at once, until the last          | 2.2 s  | 0.5 s       |
+| The same, nothing changed                      | 588 KB | 0 KB, 15 ms |
+| Public view, 28 matches                        | 29 ms  | 15 ms       |
+| HTML page, 1,485 matches                       | 345 ms | 333 ms      |
+| Reads while the largest schedule is made (3 s) | 59 ms  | 18 ms       |
+| 200 reads and 20 saves at once, 5 connections  | 6.7 s  | 2.6 s       |
+| Saving a result, 28 matches                    | 28 ms  | 36 ms       |
+| Saving a result, 1,485 matches                 | 96 ms  | 141 ms      |
+| Memory after 1,500 reads of 20 leagues         | 594 MB | 509 MB      |
+
+- **Up to date:** 60 results saved on one server and read at once on the other: none out of date.
+- **Removal** while 30 saves and 60 reads were under way: 24 saves finished before it, 6 got 404, no
+  error 500, no team, stage or match left behind.
+- **Still right:** knockout results at the same moment on two servers, the limit of 1,500 matches, broken text.
+
+**Known limits:** saving got slower, by the shared count and by preparing the view. A visitor connected to
+another server than the one that removed a tournament learns it within 30 seconds, as with results, unless
+Redis is set up. Rendering the HTML page of a very large tournament is as slow as before.
+
+**Not tested:** a real host with its proxy, a database over a network, a pooler, hours of load.
+
+## Changes at the same moment (2026-12-24)
+
+Windows 11, local production build, throwaway databases.
+
+| Check                                     | Result                                                  |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                   |
+| Unit tests                                | 794 passed in 75 files; 4 need PostgreSQL and ran there |
+| Server tests, PostgreSQL                  | 285 passed in 32 files                                  |
+| Browser tests                             | 111 passed, 3 skipped on purpose                        |
+| New tests on the version before           | 51 of 55 failed on PostgreSQL, as they should           |
+| Deadlocks counted by PostgreSQL           | 0                                                       |
+
+Pairs of requests to the real API, sent together 25 times each. Wrong means: the tournament ended
+differently from doing one after the other, in either order.
+
+| At the same moment                | Before     | After | After, two servers |
+| --------------------------------- | ---------- | ----- | ------------------ |
+| Last two group results            | 23 wrong   | 0     | 0                  |
+| Last two league results           | 24 wrong   | 0     | 0                  |
+| Last two results of a Swiss round | 25 wrong   | 0     | 0                  |
+| Team added during the start       | 25 wrong   | 0     | 0                  |
+| Team removed during the start     | 22 wrong   | 0     | 0                  |
+| Two teams added                   | 25 wrong   | 0     | 0                  |
+| Format changed during the start   | 2 wrong    | 0     | 0                  |
+| Correction and another result     | 25 refused | 0     | 0                  |
+| Result and a withdrawal           | 24 refused | 0     | 0                  |
+
+On SQLite the same pairs were right before and after. With 5 connections, a save takes 35 ms (30 before)
+and 20 results of one league at once take 0.8 s (0.5 s before).
+
+**Known limits:** a flood of slow changes to one tournament uses up the database connections, as before.
+With 8 large schedules at once and 5 connections, another tournament's page took up to 3 s. With 40 at once
+and 33 connections, one of the 40 and two other requests failed (eight and one before). SQLite cannot take
+20 saves at once: most give up after 5 seconds.
+
+**Not tested:** a database over a network, or a pooler.
+
+## Scheduling, limits and broken text (2026-12-24)
+
+Windows 11, local production build, throwaway databases.
+
+| Check                                     | Result                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| Lint, formatting, types, production build | Clean                                                                     |
+| Unit tests                                | 743 passed in 74 files                                                    |
+| Server tests, PostgreSQL                  | 230 passed in 31 files                                                    |
+| Browser tests                             | 111 passed, 3 skipped on purpose                                          |
+| New scheduler against the old one         | The same schedule for 6,000 random tournaments in 5 formats               |
+| Server ended while saving a schedule      | Earlier schedule unchanged after the restart, PostgreSQL                  |
+| Five largest schedules at once            | All saved in 4.9 s; another visitor waited 28 ms (median), 1.4 s at worst |
+| Saving a result, 1,485 matches            | 119 to 145 ms, PostgreSQL                                                 |
+
+Scheduling a league on one court through the API (SQLite). "Visitor" is the slowest home page that
+someone else got meanwhile.
+
+| Teams | Matches | Before                  | Visitor before | After  | Visitor after |
+| ----- | ------- | ----------------------- | -------------- | ------ | ------------- |
+| 16    | 120     | 0.5 s                   | 0.3 s          | 0.09 s | 0.03 s        |
+| 32    | 496     | 17.6 s                  | 16.9 s         | 0.25 s | 0.03 s        |
+| 40    | 780     | **Failed after 68.5 s** | 68.5 s         | 0.38 s | 0.03 s        |
+| 48    | 1,128   | Not tried               |                | 0.56 s | 0.08 s        |
+| 55    | 1,485   | Not tried               |                | 0.73 s | 0.10 s        |
+
+**Not tested:** a database over a network, where every match saved costs a round trip.
+
 ## Phase 14: last fixes for phones (2026-12-23)
 
 Windows 11, local production build.

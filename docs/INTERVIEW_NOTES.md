@@ -131,7 +131,15 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 - A test fires two requests at once and checks that exactly one succeeds. On SQLite, write
   transactions run one at a time, so the version check above is what catches the second.
 - The write itself is also `UPDATE … WHERE id = ? AND version = ?`, as defense in depth for
-  PostgreSQL, where two transactions can read the same version before either writes.
+  PostgreSQL. Changes to one tournament already run one after the other (`changeTournament`).
+
+**16b. Two organizers save two _different_ matches at once. Why was a version per match not enough?**
+
+- Each transaction read the tournament before the other had saved, so neither saw the last result of
+  the round. Both answered 200, and nobody paired the next round.
+- Now each change first writes the tournament's row. The second waits, then reads what the first saved.
+- The test lets the first change do all its work and stops it before the commit. The second must then
+  be waiting, and the end must equal one after the other (`tournament-lock.test.ts`).
 
 **17. Why publish live events after the transaction commits?**
 
@@ -247,14 +255,14 @@ Say these before someone else finds them:
   production. I can't quote real-world performance.
 - **No load testing.** The scaling answers are designs, not measurements.
 - **The Redis adapter is tested only with `ioredis-mock`**, never against a live Redis server.
-- **The rate limiter is in memory**, so it is per instance on serverless hosting.
+- **Limits for reading are per server.** Those for creating and changing are counted in the database.
 - **The Swiss pairing is Monrad-style**, not the official FIDE Dutch system; colour balance only
   counts home games.
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.
 - **No accounts.** Losing the admin link means losing control. There is no audit log of who changed
   what.
-- `npm audit` reports advisories in build-time tooling (Next's bundled PostCSS, the Prisma CLI);
-  fixing them needs a major upgrade to Next 16.
+- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` is clean because patched
+  packages are forced inside them (`overrides`); the upgrades themselves are still to come.
 - **How it was built:** with an AI coding assistant, under a written spec and roadmap I directed.
   Be ready to say so, and know the code well enough to explain any line ([CODE_TOUR.md](CODE_TOUR.md)
   and [STUDY_GUIDE.md](STUDY_GUIDE.md) are for exactly that).

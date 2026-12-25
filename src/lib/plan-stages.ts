@@ -1,4 +1,4 @@
-import { checkDesign } from "@/engine/design";
+import { checkDesign, matchLimitProblem } from "@/engine/design";
 import { planDesign, type DesignTeam } from "@/engine/design-play";
 import { generateDoubleElimination } from "@/engine/double-elimination";
 import { generateGroupKnockout } from "@/engine/group-knockout";
@@ -8,6 +8,7 @@ import { roundRobinMatches } from "@/engine/round-robin";
 import { generateSingleElimination } from "@/engine/single-elimination";
 import { pairSwissRound } from "@/engine/swiss";
 import type { Stage, Team, TeamId } from "@/engine/types";
+import { asDesign } from "./design-edit";
 import { standingsConfigOf, type TournamentConfig } from "./tournament-config";
 
 export interface StagePlan {
@@ -19,7 +20,8 @@ export interface StagePlan {
 /**
  * Generate every stage and match for a tournament from its config and seeded teams, with byes
  * already propagated. Pure: used by the server to start a tournament and by the admin UI to
- * preview fixtures. Ids are prefixed with `idPrefix` so they are unique across tournaments.
+ * preview fixtures. Throws, before making any match, when there would be more than `MAX_MATCHES`.
+ * Ids are prefixed with `idPrefix` so they are unique across tournaments.
  *
  * @example
  * planStages({ format: "SINGLE_ELIM", ... }, teams, "t1-").stages[0].type; // "SINGLE_ELIM"
@@ -30,6 +32,9 @@ export function planStages(
   idPrefix: string,
 ): StagePlan {
   if (config.format === "CUSTOM") return customPlan(config, teams, idPrefix);
+  const size = checkDesign(asDesign(config, teams.length), teams.length);
+  const tooMany = matchLimitProblem(size.stages);
+  if (tooMany) throw new Error(tooMany);
   const bySeed = orderBySeed(teams);
   const plan = rawPlan(config, bySeed, idPrefix);
   const all = propagate(plan.stages.flatMap((s) => s.matches)).matches;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openSection, startedTournament } from "./helpers";
 
 const TEAMS = ["Ants", "Bees", "Cats", "Dogs"];

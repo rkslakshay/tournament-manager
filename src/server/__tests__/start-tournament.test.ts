@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TournamentConfigInput } from "@/lib/tournament-config";
 import { startTournament } from "@/server/services/start-tournament";
 import { addTeams } from "@/server/services/teams";
-import { createTournament } from "@/server/services/tournaments";
+import { changeFormat, createTournament } from "@/server/services/tournaments";
 import { createTestDb, type TestDb } from "./test-db";
 
 let t: TestDb;
@@ -34,6 +34,21 @@ describe("startTournament", () => {
     expect(
       result.stages[0]!.matches.every((m) => m.status === "SCHEDULED" && m.id.startsWith(`${id}-`)),
     ).toBe(true);
+  });
+
+  it("refuses more matches than allowed, and starts once the format is smaller", async () => {
+    const id = await setup({ format: "ROUND_ROBIN" }, 56);
+    await expect(startTournament(t.db, id)).rejects.toMatchObject({
+      code: "VALIDATION",
+      status: 400,
+      message: expect.stringMatching(/This makes 1540 matches\. The limit is 1500/),
+    });
+    const { status } = await t.db.tournament.findUniqueOrThrow({ where: { id } });
+    expect(status).toBe("REGISTRATION");
+    expect(await t.db.stage.count({ where: { tournamentId: id } })).toBe(0);
+
+    await changeFormat(t.db, id, { format: "GROUP_KNOCKOUT", groups: 8, advancePerGroup: 2 });
+    expect((await startTournament(t.db, id)).tournament.status).toBe("IN_PROGRESS");
   });
 
   it("propagates byes in a single-elimination bracket", async () => {

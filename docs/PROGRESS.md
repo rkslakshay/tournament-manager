@@ -1,5 +1,65 @@
 # Progress Log
 
+## 2026-12-25: No known vulnerable packages left
+
+- **`npm audit`:** 14 packages before, 0 now. Four steps, each tested alone: Vitest 4.1.12, zod 4.6.7, `postcss` 8.5.35 inside Next.js, `effect` 3.22.6 and `deepmerge-ts` 8.0.2 inside Prisma ([PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md)). No new package of our own.
+- **Found:** what `npm audit fix --force` offers for Prisma is version 8, another program without a matching client. It would have broken the app. The plan of this morning named it too and is corrected.
+- **zod 4 compared with zod 3** on 31,526 right and wrong inputs: nothing that was refused is accepted now, and all accepted data is the same to the letter.
+- **Refused now, accepted before:** a start time without seconds (`09:00Z`), with an offset without colon (`+0200`) or with one that does not exist (`+25:00`), and version numbers above 9007199254740991. Podium's own pages send none of these.
+- **Wording:** the library's own texts in `details` of an API error are different. No page shows them; our own messages are the same.
+- **zod 4 tries `eval` for speed,** which our policy refuses. It is switched off, and the browser tests now also see a refusal that a library hides.
+- **Coverage** is counted differently by Vitest 4 (branches from the syntax tree), so the percentages moved without a change in tests or engine.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration. Not pushed, not deployed.
+
+## 2026-12-25: A policy for scripts, a log without names, and checks before a release
+
+- **Content-Security-Policy** on every page, enforced: strict with a nonce on `/t/…`, the admin page, `/dashboard` and `/new`; looser on pages made at build time ([SECURITY.md](SECURITY.md#content-security-policy)). `/dashboard` is now made for each request, and can no longer be framed by another site.
+- **Log:** one line of JSON for each problem, without the message, names or codes ([DEPLOYMENT.md](DEPLOYMENT.md#watching-the-site)). Reached limits and changes that did not get their turn were not logged at all before.
+- **Found:** `npm run test:pg` ended with code 0 when PostgreSQL did not start, so CI would have been green without one test. It now fails and says why.
+- **Before a release:** migrations are compared with the schema on PostgreSQL; a unit test refuses migrations that lose data until a person lists them; CI may only read the repository and stops after 30 minutes. `main` is **not** protected on GitHub: the owner has to set that ([DEPLOYMENT.md](DEPLOYMENT.md#before-every-release)).
+- **Backups:** the guide asks for a second copy on another drive. Nothing is automatic.
+- **Dependencies:** nothing upgraded; a plan is in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
+- **Tests:** every browser test now also fails when the policy refuses something. Changed on purpose: the expected header in `phase9.spec.ts`, the log line in `pubsub-contract.test.ts`, and axe is run through the debugger because the policy refuses it as a script of the page.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not deployed.
+
+## 2026-12-25: A safe way to migrate and to recover
+
+- **Found:** the guide told people to migrate a local database in place. With SQLite a migration that fails halfway keeps its first half. The backup command for the live database always wrote to the same file name, and so replaced the backup before it. The README offered `prisma migrate dev`, which may offer to reset the database, without a warning.
+- **Now** there is one runbook, [DEPLOYMENT.md](DEPLOYMENT.md#migrations): checks before, a separate procedure for SQLite (migrate a copy, then swap) and PostgreSQL (rehearse, then deploy), checks after, and recovery. It says what was tried and what was only read.
+- **New:** `scripts/check-sqlite.mjs` reads a SQLite file and says whether it is whole and still holds every row of an earlier one. It changes nothing and needs no dependency.
+- **Learned by trying:** the app makes an empty database file when its own is missing, which looks like lost data; `DIRECT_URL` alone decides which PostgreSQL database is migrated.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No change to the app, the schema or the migrations. Not pushed, not deployed.
+
+## 2026-12-24: Limits that hold, faster public pages, removing a tournament, privacy
+
+- **Limits** were kept in the memory of each server and believed whatever address a client claimed, so two servers allowed twice as much and a made-up address allowed everything. Wrong codes also used up the limit of an organizer on the same Wi-Fi. They are now counted in the database, per tournament for organizers, and only addresses added by a known proxy count ([SECURITY.md](SECURITY.md#limits)).
+- **Public view:** every read built it again from all matches. A server now keeps it and asks the database only for the `revision` of the tournament, which every change raises ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A browser that has it already gets an empty 304.
+- **Removing a tournament:** on the admin page, by typing its name. It takes its turn like every change and deletes everything that belongs to it. Pages that are open say so.
+- **Privacy:** a page that says what is public, stored and removable; a note where names are entered; search engines are asked not to list tournaments.
+- **Found on the way:** the picture of a shared link could be kept for a year, also after a rename; a dialog put the focus on its first field instead of Cancel.
+- **Tests:** three new files and more cases in others. Preparing a test database may now take 60 seconds: on a busy computer the default of 10 was too short. No expectation was changed for that. One was changed on purpose: the public view is `private, no-cache` instead of `no-store`.
+- **Migration** `rate_limit_and_revision`: one column with a default, one table. Local databases need it once ([DEPLOYMENT.md](DEPLOYMENT.md#databases-from-before-24-december-2026)). No new dependency.
+- **Open:** a private contact address ([BLOCKERS.md](../BLOCKERS.md)). Results: [TEST_REPORT.md](TEST_REPORT.md). Not pushed, not deployed.
+
+## 2026-12-24: Changes to one tournament, one after the other
+
+- **Found** in the audit and reproduced through the API on PostgreSQL: two results saved at the same moment could leave a knockout round empty, a league unfinished or a Swiss round unpaired, although both answered 200. A team added or removed during the start gave wrong fixtures; two teams added together got the same seed.
+- **Reason:** each transaction read the tournament before the other had saved. The version of a match only protects that match.
+- **Fixed** in one place, `changeTournament` in `src/server/db.ts`, which every service that changes a tournament now uses ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A correction and another result at the same moment no longer refuse each other either.
+- **New answer:** 503 `BUSY` when a change could not get its turn. Nothing of it is saved.
+- **Tests:** `tournament-lock.test.ts`. The test databases now use the app's own transaction limits.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration, no new dependency. Not pushed, not deployed.
+
+## 2026-12-24: Safer scheduling, one match limit, refused broken text
+
+- **Scheduling** a 40-team league on one court took 68 seconds, during which the server answered nobody, and then failed: the transaction may last 60 seconds. After every placement the scheduler counted the options of every waiting match again, starting at the first slot, which is long full. It now keeps those counts and changes them. The same league takes 0.4 seconds, the largest one 0.7, and the schedules are the same as before (6,000 random tournaments compared, five fingerprints kept as tests).
+- **Failure halfway** leaves the earlier schedule as it was: tested with a failing database call, and by ending the server while it was saving to PostgreSQL.
+- **Limit:** 1,500 matches now applies to every format, not only custom ones ([TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md)). The start answers with the number of matches and what to change.
+- **Text** with a NUL, half an emoji or another control character gets a clear 400 answer in every field instead of a 500; an address with a NUL gets a 404. Every script, accent and whole emoji still works.
+- **`npm run test:pg`** now uses UTF-8 like every host. On Windows it used an encoding that cannot hold most scripts, and no test had noticed.
+- **New:** `npm run bench` (Vitest's own, no dependency), kept apart from the tests because times depend on the computer. The timed test with 496 matches is now one with 1,485 on one court.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No database change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, last fixes for phones
 
 - **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.

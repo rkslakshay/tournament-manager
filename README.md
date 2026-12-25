@@ -150,6 +150,9 @@ npm run db:seed        # optional: six demo tournaments (prints their admin link
 npm run dev            # http://localhost:3000
 ```
 
+**Updating with tournaments in your local database?** Do not run `npm run db:migrate` on it: follow
+[Migrations](docs/DEPLOYMENT.md#migrations), which works on a copy.
+
 Create a tournament at `/new`, save the admin link it shows, add teams, start, and enter results.
 Open the public link in another window to watch it update.
 
@@ -157,14 +160,15 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 666 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 858 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
+| `npm run bench`                      | How long the scheduler takes for leagues of 16 to 55 teams                                        |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on the final code: **666 unit and integration tests, 218 server tests on PostgreSQL 17 and
-59 browser runs passing; engine coverage 99.9% of lines and 96.9% of branches**. Details and dates:
+Measured on 25 December 2026: **858 unit and integration tests, 331 server tests on PostgreSQL 17 and
+127 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:
@@ -187,15 +191,15 @@ Measured on the final code: **666 unit and integration tests, 218 server tests o
 
 ## Other scripts
 
-| Command                | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `npm run db:migrate`   | Apply Prisma migrations in development                            |
-| `npm run db:seed`      | Create or replace the demo tournaments                            |
-| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one   |
-| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)              |
-| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data              |
-| `npm run inspection`   | Photograph every page, desktop and phone, into `docs/inspection/` |
-| `npm run demo-gif`     | Re-record `docs/demo.gif`                                         |
+| Command                | What it does                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`   | Make migrations, or create a new local database. Not for one you want to keep: [Migrations](docs/DEPLOYMENT.md#migrations) |
+| `npm run db:seed`      | Create or replace the demo tournaments                                                                                     |
+| `npm run db:pg:schema` | Regenerate the production PostgreSQL schema from the SQLite one                                                            |
+| `npm run build:prod`   | Production build against PostgreSQL (used by Vercel)                                                                       |
+| `npm run screenshots`  | Regenerate `docs/screenshots/` from seeded demo data                                                                       |
+| `npm run inspection`   | Photograph every page, desktop and phone, into `docs/inspection/`                                                          |
+| `npm run demo-gif`     | Re-record `docs/demo.gif`                                                                                                  |
 
 ## API
 
@@ -206,7 +210,8 @@ JSON over REST. Write endpoints need `Authorization: Bearer <adminToken>`. Error
 | ------ | ---------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/tournaments`                       | none (rate-limited) | Create; returns `{ slug, adminToken }`                                                                                                   |
 | GET    | `/api/t/:slug`                           | none                | Public view: teams, matches, derived standings                                                                                           |
-| GET    | `/api/t/:slug/events`                    | none                | Server-Sent Events: `match_updated`, `tournament_updated`                                                                                |
+| DELETE | `/api/t/:slug`                           | admin               | Remove the tournament for good `{ name }`                                                                                                |
+| GET    | `/api/t/:slug/events`                    | none                | Server-Sent Events: `match_updated`, `tournament_updated`, `tournament_removed`                                                          |
 | POST   | `/api/t/:slug/teams`                     | admin               | Add teams `{ names: [] }`, each a name or `{ name, region?, rating? }`                                                                   |
 | DELETE | `/api/t/:slug/teams/:teamId`             | admin               | Remove a team (before start)                                                                                                             |
 | PATCH  | `/api/t/:slug/teams/:teamId`             | admin               | Correct a team name `{ name }`, also after the start                                                                                     |
@@ -227,8 +232,8 @@ JSON over REST. Write endpoints need `Authorization: Bearer <adminToken>`. Error
 
 ## Design decisions
 
-- **Derive, don't store.** Standings are computed from results on every read, so they can never
-  disagree with the results.
+- **Derive, don't store.** Standings are computed from results and never stored in the database, so they can never
+  disagree with the results. A server keeps a finished view only until the tournament changes.
 - **Sources instead of hard-coded brackets.** Each match declares where its participants come
   from. One propagation function handles byes, losers brackets, group qualifiers, the grand-final
   reset and edits after the fact.
@@ -248,7 +253,9 @@ Plain statements, so nobody overclaims:
 - **Live updates across serverless instances need Redis.** Without `REDIS_URL`, viewers on another
   instance catch up within about 30 seconds. The Redis adapter is tested with `ioredis-mock`, not
   against a live Redis server.
-- **The rate limiter is in memory**, so on serverless hosting it is per instance.
+- **Limits against misuse are simple.** Creating and changing is counted across servers, reading per
+  server ([SECURITY](docs/SECURITY.md#limits)).
+- **Removing a tournament cannot be undone** without a backup of the database.
 - **Not every rule in sport fits.** Rain targets, replays, team ties and others are listed in
   [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGINE.md#not-supported). Sport defaults are common conventions,
   not any federation's rule book.
@@ -269,7 +276,6 @@ Open tasks are in [docs/ROADMAP.md](docs/ROADMAP.md). Next ideas:
 - Accounts with a "my tournaments" dashboard.
 - Ties made of several different matches, as in team tennis.
 - Penalty shoot-out scores and live in-match scores.
-- A distributed rate limiter.
 
 ## Project layout
 

@@ -67,6 +67,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
         </div>
       )}
     </div>,
-    size,
+    // The default is to keep it for a year: a renamed or removed tournament would still be shown.
+    { ...size, headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } },
   );
 }

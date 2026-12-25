@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { RemoveTournament } from "./remove-tournament";
 import { ReplaceAdminLink } from "./replace-admin-link";
 import type { AdminActions } from "./admin-app";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -11,14 +12,24 @@ import { adminUrl } from "@/lib/wizard";
 
 interface Props {
   slug: string;
+  name: string;
   token: string;
   actions: AdminActions;
   onForget: () => void;
   onReplace: (token: string) => void;
+  onRemoved: () => void;
 }
 
-/** Save the admin link elsewhere, or make a shared computer forget it. */
-export function DeviceAccess({ slug, token, actions, onForget, onReplace }: Props) {
+/** Save the admin link elsewhere, make a shared computer forget it, or remove the tournament. */
+export function DeviceAccess({
+  slug,
+  name,
+  token,
+  actions,
+  onForget,
+  onReplace,
+  onRemoved,
+}: Props) {
   const [confirming, setConfirming] = useState(false);
   // Only rendered once the token has been read in the browser, so `window` exists.
   const url = adminUrl(window.location.origin, slug, token);
@@ -55,6 +66,7 @@ export function DeviceAccess({ slug, token, actions, onForget, onReplace }: Prop
           that too, or replace the admin link to make it useless.
         </p>
       </ConfirmDialog>
+      <RemoveTournament slug={slug} name={name} token={token} onRemoved={onRemoved} />
     </Card>
   );
 }

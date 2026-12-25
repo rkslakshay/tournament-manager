@@ -1,4 +1,5 @@
-import { handle } from "@/server/api/http";
+import { handle, refuseBrokenAddress } from "@/server/api/http";
+import { limitRead, takeStream } from "@/server/api/rate-limit";
 import { getDb } from "@/server/db";
 import { ServiceError } from "@/server/errors";
 import { eventHub, type TournamentEvent } from "@/server/events";
@@ -12,18 +13,21 @@ const HEARTBEAT_MS = 25_000;
 
 /**
  * GET /api/t/:slug/events: Server-Sent Events stream of `match_updated` and
- * `tournament_updated` events. Viewers refetch the public view when one arrives. A comment
- * heartbeat keeps proxies from closing idle connections.
+ * `tournament_updated` events. Viewers refetch the public view when one arrives. A removed
+ * tournament ends the stream. A comment heartbeat keeps proxies from closing idle connections.
  */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
   return handle(async () => {
+    refuseBrokenAddress(request);
+    limitRead(request);
     const { slug } = await params;
     const exists = await getDb().tournament.findUnique({ where: { slug }, select: { id: true } });
     if (!exists) throw new ServiceError("NOT_FOUND", "Tournament not found");
 
+    const giveBack = takeStream(request);
     const encoder = new TextEncoder();
     let cleanup = () => {};
     const stream = new ReadableStream<Uint8Array>({
@@ -38,9 +42,11 @@ export async function GET(
         send("retry: 3000\n: connected\n\n");
         const unsubscribe = eventHub.subscribe(slug, (event: TournamentEvent) => {
           send(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+          if (event.type === "tournament_removed") cleanup();
         });
         const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
         cleanup = () => {
+          giveBack();
           clearInterval(heartbeat);
           unsubscribe();
           try {
@@ -50,6 +56,7 @@ export async function GET(
           }
         };
         request.signal.addEventListener("abort", () => cleanup());
+        if (request.signal.aborted) cleanup();
       },
       cancel() {
         cleanup();

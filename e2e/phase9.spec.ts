@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openSection, openTeam, startedTournament } from "./helpers";
 
 const onPhone = (page: { viewportSize(): { width: number } | null }) =>
@@ -97,10 +97,9 @@ test("pages carry their security headers", async ({ request }) => {
   const home = (await request.get("/")).headers();
   expect(home["x-content-type-options"]).toBe("nosniff");
   expect(home["x-powered-by"]).toBeUndefined();
-  // Only the pages an organizer acts on refuse to be framed by another site.
-  expect(home["content-security-policy"]).toBeUndefined();
-  for (const path of ["/new", "/t/demo-league/admin"])
-    expect((await request.get(path)).headers()["content-security-policy"]).toBe(
+  // The policy itself: security-policy.spec.ts.
+  for (const path of ["/", "/new", "/t/demo-league/admin"])
+    expect((await request.get(path)).headers()["content-security-policy"]).toContain(
       "frame-ancestors 'none'",
     );
 });

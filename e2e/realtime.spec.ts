@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { startedTournament } from "./helpers";
 
 test("a result entered in admin appears on an open public page without reload", async ({

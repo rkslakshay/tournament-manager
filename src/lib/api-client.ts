@@ -29,7 +29,8 @@ export async function apiFetch<T>(
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: options.signal,
-    cache: "no-store",
+    // The public view: ask whether the copy from last time is still right. Admin answers: keep none.
+    cache: options.token ? "no-store" : "no-cache",
   });
   const text = await response.text();
   const data: unknown = text ? JSON.parse(text) : null;

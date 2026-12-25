@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "./test";
 import { openSection } from "./helpers";
 
 const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();

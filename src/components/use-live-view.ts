@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, ApiError } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
 
 export type LiveMode = "connecting" | "live" | "polling";
@@ -30,17 +30,21 @@ export function useLiveView(initialView: PublicView): {
   setView: (view: PublicView) => void;
   refresh: () => Promise<void>;
   mode: LiveMode;
+  /** The organizer has removed the tournament. */
+  removed: boolean;
 } {
   const slug = initialView.tournament.slug;
   const [view, setView] = useState(initialView);
   const [mode, setMode] = useState<LiveMode>("connecting");
+  const [removed, setRemoved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       setView(await apiFetch<PublicView>(`/api/t/${slug}`));
-    } catch {
-      // Keep showing the last good view; the next event or poll will try again.
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "NOT_FOUND") setRemoved(true);
+      // Otherwise keep showing the last good view; the next event or poll will try again.
     }
   }, [slug]);
 
@@ -50,6 +54,7 @@ export function useLiveView(initialView: PublicView): {
   }, [refresh]);
 
   useEffect(() => {
+    if (removed) return;
     let source: EventSource | null = null;
     let interval: ReturnType<typeof setInterval> | undefined;
     let errors = 0;
@@ -81,6 +86,7 @@ export function useLiveView(initialView: PublicView): {
       };
       source.addEventListener("match_updated", scheduleRefresh);
       source.addEventListener("tournament_updated", scheduleRefresh);
+      source.addEventListener("tournament_removed", scheduleRefresh);
       source.onerror = () => {
         errors += 1;
         wasDisconnected = true;
@@ -102,7 +108,7 @@ export function useLiveView(initialView: PublicView): {
       if (timer.current) clearTimeout(timer.current);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [slug, refresh, scheduleRefresh]);
+  }, [slug, refresh, scheduleRefresh, removed]);
 
-  return { view, setView, refresh, mode };
+  return { view, setView, refresh, mode, removed };
 }

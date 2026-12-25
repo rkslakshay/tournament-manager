@@ -6,6 +6,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 import { SetupSteps } from "./setup-steps";
 import { CompactLogo, Loading } from "@/components/logo";
+import { Removed } from "@/components/removed";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { useSlide } from "@/components/use-slide";
@@ -47,7 +48,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const slug = initialView.tournament.slug;
   const { token, confirm, reject, replace, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
-  const { view, setView } = useLiveView(initialView);
+  const { view, setView, removed, refresh: reload } = useLiveView(initialView);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
@@ -197,10 +198,15 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
             content: (
               <DeviceAccess
                 slug={slug}
+                name={view.tournament.name}
                 token={token}
                 actions={actions}
                 onForget={forget}
                 onReplace={replace}
+                onRemoved={() => {
+                  forget();
+                  void reload();
+                }}
               />
             ),
           },
@@ -217,6 +223,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     setSection(id);
     if ((page.current?.getBoundingClientRect().top ?? 0) < 0) page.current?.scrollIntoView();
   }
+
+  if (removed) return <Removed />;
 
   return (
     <>

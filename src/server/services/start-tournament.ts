@@ -3,7 +3,7 @@ import { defaultSwissRounds, swissRoundLimit } from "@/engine/swiss";
 import { MIN_TEAMS } from "@/lib/tournament-config";
 import { planStages, type StagePlan } from "@/lib/plan-stages";
 import type { Prisma } from "@prisma/client";
-import type { Db } from "../db";
+import { changeTournament, type Db } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertTransition } from "../lifecycle";
@@ -21,7 +21,7 @@ import {
  * draws now: their seed is stored, so anyone can reproduce the draw.
  */
 export async function startTournament(db: Db, tournamentId: string): Promise<TournamentAggregate> {
-  const started = await db.$transaction(async (tx) => {
+  const started = await changeTournament(db, tournamentId, async (tx) => {
     const { tournament, teams } = await loadAggregate(tx, tournamentId);
     let { config } = tournament;
     assertTransition(tournament.status, "IN_PROGRESS");

@@ -1,5 +1,8 @@
 import { createTestDb, type TestDb } from "@/server/__tests__/test-db";
 
+/** Tests give a client address the way one proxy in front of the app would. */
+process.env.TRUSTED_PROXIES = "1";
+
 /**
  * Point `getDb()` at a fresh test database by filling the global client slot it reads
  * (the same slot that caches the client across hot reloads in development).

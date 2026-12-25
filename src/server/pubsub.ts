@@ -1,7 +1,10 @@
 /** Event types, the pub/sub contract, and the local listener registry both adapters share. */
+import { report } from "./log";
 
 export type TournamentEvent =
-  { type: "match_updated"; matchIds: string[] } | { type: "tournament_updated" };
+  | { type: "match_updated"; matchIds: string[] }
+  | { type: "tournament_updated" }
+  | { type: "tournament_removed" };
 
 export type Listener = (event: TournamentEvent) => void;
 
@@ -42,7 +45,7 @@ export class ListenerRegistry {
       try {
         listener(event);
       } catch (error) {
-        console.error("Event listener failed", error);
+        report("live_listener_failed", error);
       }
     }
   }

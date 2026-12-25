@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "./test";
 import { openSection, startedTournament } from "./helpers";
 
 /** As long as a name may be, a single long word, two ordinary long ones, and a short one. */

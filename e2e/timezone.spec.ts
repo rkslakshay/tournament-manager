@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test.use({ timezoneId: "Asia/Kolkata", locale: "en-US" });
 

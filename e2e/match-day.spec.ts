@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openSection, openTeam, startedTournament } from "./helpers";
 
 test("organizer finds the next match, and fixes a wrong result and a wrong name", async ({

@@ -3,6 +3,22 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Packages without known vulnerabilities (2026-12-25)
+
+Each of the four steps was tested alone; the last run started from an empty `node_modules` (`npm ci`).
+
+| Check                                                         | Before (`1506563`)                          | After                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm audit`                                                   | 14 packages: 2 critical, 6 high, 6 moderate | 0                                                                                 |
+| `npm run test:cov`                                            | 843 passed, 4 skipped                       | 858 passed, 4 skipped: the same 843 and 15 new ones                               |
+| Coverage of the engine                                        | 99.9% of lines, 96.9% of branches           | 100% and 95.2%, counted differently by Vitest 4; same engine, same tests          |
+| `npm run test:pg`                                             | 331 passed                                  | 331 passed; no difference between migrations and schema                           |
+| `npm run test:e2e`                                            | 127 passed, 3 skipped                       | 127 passed, 3 skipped                                                             |
+| 31,526 inputs, zod 3 and 4                                    | 2,521 accepted                              | 2,488 accepted with the same data, 33 refused now, none accepted that was refused |
+| List of 500,000 wrong items, given to zod directly            | 23 s, 1.85 GB                               | 6 ms, no memory to speak of                                                       |
+| Built CSS, old and new `postcss`                              | &nbsp;                                      | Identical                                                                         |
+| Prisma: generate, migrate, compare, seed, on a throwaway file | &nbsp;                                      | Same client, same number of rows                                                  |
+
 ## Policy for scripts, log, release checks (2026-12-25)
 
 | Check                       | Result                                                                                                                                              |

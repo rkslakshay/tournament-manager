@@ -70,29 +70,30 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 
 ### Dependencies
 
-`npm audit` on 2026-12-25: 14 packages (2 critical, 6 high, 6 moderate), 7 of them in what the site itself
-installs (6 high, 1 moderate). The same as on 2026-12-20. Nothing was upgraded: every fix is a new major
-version, and none closes a hole that a visitor can reach today.
+`npm audit` on 2026-12-25 finds nothing; that morning it listed 14 packages (2 critical, 6 high, 6 moderate).
+That says that no **known** problem is left in the packages npm can see, not that there is none.
 
-| Package (now)                                                | Severity                   | Where it runs                               | Can a visitor reach it?                                                                                                                                                   |
-| ------------------------------------------------------------ | -------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `zod` 3.25.76, direct                                        | High (memory)              | Every request with a body                   | **Yes, contained.** One 2 MB request used 814 MB (Phase 8). Bodies over 100 KB or with more than 1,000 list items are now refused first ([SECURITY.md](docs/SECURITY.md)) |
-| `postcss` 8.4.31 inside `next` 15.5.31                       | High (reads files)         | Building the site                           | No. It reads only this project's CSS                                                                                                                                      |
-| `effect` 3.21.0, `deepmerge-ts` 7.1.5 inside `prisma` 6.19.3 | High (endless work, crash) | Prisma's command line: build and migrations | No. They read only this project's configuration. The client that serves requests does not use them                                                                        |
-| `vitest` 3.2.7 with `tinypool`, `@vitest/mocker`             | Critical, moderate         | Tests                                       | No, never part of the site. Do not open Vitest's UI or browser mode on a network you do not trust                                                                         |
-| `@vitest/coverage-v8` 3.2.7 with `glob`, `minimatch`         | Moderate                   | Tests                                       | No                                                                                                                                                                        |
+| Package                                    | Was in                                      | Severity           | Now                                               |
+| ------------------------------------------ | ------------------------------------------- | ------------------ | ------------------------------------------------- |
+| `zod` 3.25.76                              | Every request, and the create form          | High (memory)      | 4.6.7. The limits on size and lists stay          |
+| `vitest` 3.2.7 with `tinypool`, `glob` ... | Tests                                       | Critical, moderate | 4.1.12, which no longer needs them                |
+| `postcss` 8.4.31 inside `next`             | Building the site                           | High, moderate     | 8.5.35 through `overrides`; `next` stays 15.5.31  |
+| `effect` 3.21.0 inside `prisma`            | Prisma's command line: build and migrations | High               | 3.22.6 through `overrides`; `prisma` stays 6.19.3 |
+| `deepmerge-ts` 7.1.5 inside `prisma`       | The same                                    | High               | 8.0.2 through `overrides`, as in Prisma 7.10.1    |
 
-**Upgrade plan.** One at a time, each on its own branch, with the whole set of tests before and after:
+Only `zod` was ever part of the running site. A production build was searched for the others: none is in it.
 
-| Order | Upgrade                                                | Risk                                                                                                                                                    | Also check                                                                                      |
-| ----- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1     | `vitest` and `@vitest/coverage-v8` to 4.1.12, or 5.1.2 | Low: tests only. Mocks and coverage may count differently                                                                                               | Same number of tests as before; engine coverage above 90%                                       |
-| 2     | `zod` to 4.6.7                                         | Medium: every form and request uses it, and errors have another shape                                                                                   | Refused requests answer as before; saved formats and own templates still open; keep the limits  |
-| 3     | `next` and `eslint-config-next` to 16.5.3              | Medium to high: new builder, `middleware` has a new name                                                                                                | Policy and nonces, link pictures, caching headers, page sizes                                   |
-| 4     | `prisma` and `@prisma/client` to one same version of 8 | High: the client needs a driver adapter since 7, `directUrl` moved to a configuration file, and on 2026-12-25 `@prisma/client` 8 was not the latest yet | The whole [runbook](docs/DEPLOYMENT.md#migrations) again, locks and time limits of transactions |
+**What `overrides` in `package.json` means:** npm installs a newer inner package than its owner asked for. Remove
+an entry when the owner asks for a safe version itself. `next` also carries ready-made copies of some build tools
+in its own files, which no audit sees; they too run only while building.
 
-7.10.1 is not enough for Prisma: it still brings `effect` 3.20.0. Forcing newer inner packages with `overrides`
-would lower the count without closing a reachable hole, so it was not done.
+**Later, each as a project of its own:**
+
+| Upgrade                                          | Why not now                                                                                                                                                                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next` 16 (16.5.3 checked)                       | Version 15 still gets security fixes and has no open advisory. 16 builds with Turbopack, renames `middleware` to `proxy`, and brings another React, so policy, nonces and caching need testing again. Plan it before 15 loses support |
+| `prisma` and `@prisma/client` 7 (7.10.1 checked) | It still brings a vulnerable `effect`. It needs a driver adapter for each database (two new packages), other connection pools, and `directUrl` in a new file: the whole [runbook](docs/DEPLOYMENT.md#migrations) again                |
+| `prisma` 8                                       | **Do not install it,** although `npm audit fix --force` offers it: it is another command-line tool, for PostgreSQL, and there is no `@prisma/client` 8                                                                                |
 
 ## Not built
 

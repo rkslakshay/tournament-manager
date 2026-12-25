@@ -1,5 +1,16 @@
 # Progress Log
 
+## 2026-12-25: No known vulnerable packages left
+
+- **`npm audit`:** 14 packages before, 0 now. Four steps, each tested alone: Vitest 4.1.12, zod 4.6.7, `postcss` 8.5.35 inside Next.js, `effect` 3.22.6 and `deepmerge-ts` 8.0.2 inside Prisma ([PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md)). No new package of our own.
+- **Found:** what `npm audit fix --force` offers for Prisma is version 8, another program without a matching client. It would have broken the app. The plan of this morning named it too and is corrected.
+- **zod 4 compared with zod 3** on 31,526 right and wrong inputs: nothing that was refused is accepted now, and all accepted data is the same to the letter.
+- **Refused now, accepted before:** a start time without seconds (`09:00Z`), with an offset without colon (`+0200`) or with one that does not exist (`+25:00`), and version numbers above 9007199254740991. Podium's own pages send none of these.
+- **Wording:** the library's own texts in `details` of an API error are different. No page shows them; our own messages are the same.
+- **zod 4 tries `eval` for speed,** which our policy refuses. It is switched off, and the browser tests now also see a refusal that a library hides.
+- **Coverage** is counted differently by Vitest 4 (branches from the syntax tree), so the percentages moved without a change in tests or engine.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration. Not pushed, not deployed.
+
 ## 2026-12-25: A policy for scripts, a log without names, and checks before a release
 
 - **Content-Security-Policy** on every page, enforced: strict with a nonce on `/t/…`, the admin page, `/dashboard` and `/new`; looser on pages made at build time ([SECURITY.md](SECURITY.md#content-security-policy)). `/dashboard` is now made for each request, and can no longer be framed by another site.

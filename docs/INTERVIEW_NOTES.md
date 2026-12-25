@@ -261,8 +261,8 @@ Say these before someone else finds them:
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.
 - **No accounts.** Losing the admin link means losing control. There is no audit log of who changed
   what.
-- `npm audit` reports advisories in build-time tooling (Next's bundled PostCSS, the Prisma CLI);
-  fixing them needs a major upgrade to Next 16.
+- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` is clean because patched
+  packages are forced inside them (`overrides`); the upgrades themselves are still to come.
 - **How it was built:** with an AI coding assistant, under a written spec and roadmap I directed.
   Be ready to say so, and know the code well enough to explain any line ([CODE_TOUR.md](CODE_TOUR.md)
   and [STUDY_GUIDE.md](STUDY_GUIDE.md) are for exactly that).

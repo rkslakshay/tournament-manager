@@ -23,9 +23,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   State changes (start, result, withdrawal, format change) are re-checked on the server.
 - **Size:** request bodies stop at 100 KB while they are read, whatever `Content-Length` says
   (`src/server/api/http.ts`), and all lists in one body together may hold 1,000 items. Answers name at
-  most 20 problems. Together these contain GHSA-mrhx-c7xc-m3w5 in zod 3: before the item limit, one
-  100 KB request could keep the server busy for 3 seconds or get an 11.9 MB answer; now it takes under
-  0.1 seconds and 5 KB (measured in Phase 12).
+  most 20 problems. This was added against GHSA-mrhx-c7xc-m3w5 in zod 3, where one request could keep the
+  server busy for seconds. zod 4 stops at the length of a list itself; the limits stay as a second line.
 - **Rate limits:** see [Limits](#limits) below.
 - **Removing a tournament:** needs its admin code and its name, checked on the server. The code is
   checked again when the removal gets its turn, so a link replaced in the meantime cannot do it.

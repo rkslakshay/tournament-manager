@@ -4,6 +4,7 @@
 
 - **Looked through** everything that differs from `main`, and the whole history, for secrets, databases and private files: none found.
 - **Documents:** the README says at the top how far Podium is tested, and that Safari and real phones are not; the deployment guide no longer tells you to push to `main` directly.
+- **Tests:** all checks and browsers again in a fresh copy. One test at iPhone size failed once and then passed 70 times in a row; the cause is not proven ([TEST_REPORT.md](TEST_REPORT.md)).
 - No change of the app, no new dependency, no migration. Not pushed, not merged to `main`, not deployed.
 
 ## 2026-12-26: Hardening the release candidate

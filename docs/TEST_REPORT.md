@@ -3,6 +3,42 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Preparing the pull request (2026-12-26)
+
+All of `e86dca9`, on this computer, in a fresh copy made with `npm ci`; no second tries. The commits after `8a83ff5` changed
+documents and the layout of one settings file, not the app or its tests.
+
+| Check                                                        | Result                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| Migrations, SQLite schema, lint, types, production build     | All clean                                                      |
+| `npm run test:cov`                                           | 876 passed, 4 skipped; engine 100% of lines, 95.2% of branches |
+| `npm run test:pg` (PostgreSQL 17, thrown away after)         | 349 passed; no difference between migrations and schema        |
+| `npm run build:prod`, the build command for Vercel, run here | Clean; 10 of 10 checks of the running app on PostgreSQL 17     |
+| `npm audit`                                                  | 0 found                                                        |
+| Chromium 156, desktop and phone                              | 165 passed, 3 skipped (made for the other screen size)         |
+| The desktop tests in Firefox (build 1572)                    | 83 passed, 1 skipped                                           |
+| The desktop tests in WebKit 27.2 (build 2388)                | 83 passed, 1 skipped                                           |
+| Five files of tests in WebKit as an iPhone 14                | 24 of 25, then twice 25 of 25                                  |
+
+**Runs that were not clean, all of them:**
+
+| Run                                | Result                                       | What was going on                                                                                                                |
+| ---------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| First, all three                   | Firefox 2 failed, WebKit 3, iPhone size 3    | Other projects at work, up to 170 threads waiting for a processor; all were time limits                                          |
+| Second, all three                  | Firefox 66 failed, WebKit 66, iPhone size 19 | Not valid: the copy still had the database client for PostgreSQL from the check before. A mistake in the testing, not in the app |
+| Third, iPhone size                 | 1 failed: `live-shelf.spec.ts:116`           | Waited 5 s for the organizer page after opening it, near a short rise in load                                                    |
+| The failed test, 40 times          | 30 passed, then stopped                      | Windows crashed in a driver of the security software                                                                             |
+| The same again, from the beginning | **40 of 40 passed**, 2.5 to 4.2 s each       | A quiet computer                                                                                                                 |
+
+- **The one failure is not explained.** It did not come back in 70 further runs of that test alone and two of the whole iPhone-size
+  set, the second of them with up to 120 threads waiting. It fits the late pages described below, but its recording was overwritten,
+  so that is likely and not proven. Nothing was changed to make it pass.
+- **The clipboard:** its count did not move during the 40 repeats and the first whole iPhone-size run after them. During the second
+  it moved five times; each time Windows named another program in daily use as the owner, never a browser of the tests. During the
+  very first run it moved too, and who moved it was not recorded.
+
+**GitHub CI** has still not run for this branch, and nothing ran on Vercel or Neon.
+
 ## Release candidate, hardened (2026-12-26)
 
 All of `8a83ff5`, on this computer. Every browser row is one uninterrupted run in one browser session, with a production

@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-12-26: Preparing the pull request
+
+- **Looked through** everything that differs from `main`, and the whole history, for secrets, databases and private files: none found.
+- **Documents:** the README says at the top how far Podium is tested, and that Safari and real phones are not; the deployment guide no longer tells you to push to `main` directly.
+- No change of the app, no new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
 ## 2026-12-26: Hardening the release candidate
 
 - **An old admin link could outlive its replacement:** the code was checked when a request arrived, not when its change was made. A request let in just before was still saved, also one that makes a new link. Every change now checks the code in the statement it starts with. A test goes through all 15 requests that change a tournament (14 failed before) and fails if a new one is forgotten.

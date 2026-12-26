@@ -3,7 +3,7 @@
 Everything left needs your own accounts. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) in order;
 it has every click and command.
 
-1. Push the latest code and wait for the green tick (step 1).
+1. Merge the pull request once its checks are green, then wait for the green tick on `main` (step 1).
 2. Create a free Neon database in Singapore (step 2).
 3. Import the repository into Vercel with two secrets, Production only (step 3).
 4. Set the site address and redeploy (step 4).

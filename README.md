@@ -10,6 +10,10 @@ creates six demo tournaments: `/t/demo-league`, `/t/demo-cup`, `/t/demo-world-cu
 `/t/demo-premier-t20` (league, then play-offs with a second chance) and `/t/demo-shuttle-open` (Swiss,
 then a best-of-three knockout).
 
+**Status:** tested on one computer and in GitHub Actions, never on a real host. Meant for small, friendly
+competitions. Read [what is missing](PRODUCTION_READINESS.md) and [the known risks](docs/SECURITY.md#known-risks-honestly)
+before you put it on the internet.
+
 ![Demo: an organizer enters results on the left while the public page updates live on the right](docs/demo.gif)
 
 ## Features
@@ -47,7 +51,7 @@ then a best-of-three knockout).
 - **Live public page.** Standings, fixtures, bracket and the format in pictures and words. Follow one
   team and share its page. On a phone a bracket is read one round at a time. Dark mode, link previews.
 - **No accounts.** A private admin link, of which only a SHA-256 hash is stored, and which can be
-  replaced if it leaks.
+  replaced if it leaks. Organizers can remove a tournament for good, and a privacy page says what is stored.
 
 What the engine cannot do is listed in [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGINE.md#not-supported).
 
@@ -84,7 +88,8 @@ What the engine cannot do is listed in [TOURNAMENT_ENGINE](docs/TOURNAMENT_ENGIN
 | ![Mobile public page](docs/screenshots/mobile.png) | ![Dark mode bracket](docs/screenshots/dark-mode.png) |
 
 Screenshots and the GIF are generated from the seeded demo data with `npm run screenshots` and
-`npm run demo-gif`.
+`npm run demo-gif`. They are from 24 December 2026, before the link **Privacy and contact** was added at the bottom of
+every page.
 
 ## Architecture
 
@@ -251,6 +256,8 @@ Plain statements, so nobody overclaims:
 
 - See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) for costs, safety gaps and free-tier limits.
 - **Not deployed yet.** The Vercel + Neon configuration exists but has never run in production.
+- **Safari and real phones are untested.** GitHub Actions tests Chromium only. Firefox and Playwright's WebKit pass
+  on one quiet computer; on a busy one WebKit runs have failed ([TEST_REPORT](docs/TEST_REPORT.md)).
 - **Live updates across serverless instances need Redis.** Without `REDIS_URL`, viewers on another
   instance catch up within about 30 seconds. The Redis adapter is tested with `ioredis-mock`, not
   against a live Redis server.
@@ -267,7 +274,7 @@ Plain statements, so nobody overclaims:
   its winner.
 - **Accounts are not built.** The dashboard lists your tournaments on the device you used; elsewhere
   you need the admin link. The database owner can replace a lost one.
-- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` found nothing on 25 December
+- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` found nothing on 26 December
   2026, because patched packages are forced inside them
   ([PRODUCTION_READINESS](PRODUCTION_READINESS.md#dependencies)).
 

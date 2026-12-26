@@ -18,14 +18,11 @@ the data. Each time the `main` branch changes on GitHub, Vercel rebuilds the sit
 
 ## Step 1. Put the latest code on GitHub
 
-In PowerShell, in the project folder:
+Vercel builds the `main` branch on GitHub. New code gets there through a pull request, not by a push
+([Before every release](#before-every-release)).
 
-```powershell
-git push origin main
-```
-
-Open https://github.com/rkslakshay/tournament-manager/actions and wait for a green tick on the top
-row (about 3 minutes). If it is a red cross, stop: do not deploy that version.
+Open https://github.com/rkslakshay/tournament-manager/actions and wait for a green tick on the newest
+row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy that version.
 
 ## Step 2. Create the database (Neon)
 

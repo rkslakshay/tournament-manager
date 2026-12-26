@@ -1,6 +1,6 @@
 # Security review
 
-A read-only review of the code at the end of Phase 11 (December 2026). It covers what Podium
+A review of the code, begun at the end of Phase 11 and kept up to date since (last on 26 December 2026). It covers what Podium
 protects, what it does not, and what an organizer should know before a real trial. **Podium is
 not production-grade secure.** It is a free tool with no accounts, built for small, friendly
 competitions.

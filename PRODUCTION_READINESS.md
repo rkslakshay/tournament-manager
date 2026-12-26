@@ -1,6 +1,6 @@
 # Production readiness
 
-Audit date: 2026-12-20, limits and deployment checks repeated on 2026-12-22, limits and privacy updated on 2026-12-24. **Status: meant for a small, non-commercial trial, tested on one computer only. Not deployed yet.**
+Audit date: 2026-12-20, limits and deployment checks repeated on 2026-12-22, limits and privacy updated on 2026-12-24, packages on 2026-12-26. **Status: meant for a small, non-commercial trial, tested on one computer only. Not deployed yet.**
 Nothing here has been verified on a live Vercel or Neon account.
 
 ## Blockers
@@ -70,7 +70,7 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 
 ### Dependencies
 
-`npm audit` on 2026-12-25 finds nothing; that morning it listed 14 packages (2 critical, 6 high, 6 moderate).
+`npm audit` on 2026-12-26 finds nothing; on the morning of 2026-12-25 it listed 14 packages (2 critical, 6 high, 6 moderate).
 That says that no **known** problem is left in the packages npm can see, not that there is none.
 
 | Package                                    | Was in                                      | Severity           | Now                                               |

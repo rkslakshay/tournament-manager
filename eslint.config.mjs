@@ -22,7 +22,10 @@ const config = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
     },
   },
   {
@@ -32,14 +35,31 @@ const config = [
         "error",
         {
           patterns: [
-            { group: ["next", "next/*", "react", "@prisma/*", "@/server/*", "@/app/*", "node:*", "fs", "crypto"], message: "The engine must stay pure: no framework, DB or I/O imports." },
+            {
+              group: [
+                "next",
+                "next/*",
+                "react",
+                "@prisma/*",
+                "@/server/*",
+                "@/app/*",
+                "node:*",
+                "fs",
+                "crypto",
+              ],
+              message: "The engine must stay pure: no framework, DB or I/O imports.",
+            },
           ],
         },
       ],
       "no-restricted-properties": [
         "error",
         { object: "Date", property: "now", message: "Engine is pure: inject time instead." },
-        { object: "Math", property: "random", message: "Engine is pure: use the seeded PRNG in random.ts." },
+        {
+          object: "Math",
+          property: "random",
+          message: "Engine is pure: use the seeded PRNG in random.ts.",
+        },
       ],
     },
   },

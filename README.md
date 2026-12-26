@@ -161,15 +161,15 @@ Open the public link in another window to watch it update.
 
 | Command                              | What runs                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm test`                           | 858 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
+| `npm test`                           | 876 unit and integration tests (Vitest; each integration file gets a fresh SQLite database)       |
 | `npm run test:cov`                   | The same with coverage; CI fails if engine coverage drops below 90%                               |
 | `npm run bench`                      | How long the scheduler takes for leagues of 16 to 55 teams                                        |
 | `npm run test:pg`                    | The server integration suites against a real, throwaway PostgreSQL 17 (production migrations)     |
 | `npm run test:e2e`                   | Playwright on a production build, desktop and mobile (run `npx playwright install chromium` once) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit`                                                                           |
 
-Measured on 25 December 2026: **858 unit and integration tests, 331 server tests on PostgreSQL 17 and
-157 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
+Measured on 26 December 2026: **876 unit and integration tests, 349 server tests on PostgreSQL 17 and
+165 browser runs passing; engine coverage 100% of lines and 95.2% of branches**. Details and dates:
 [TEST_REPORT](docs/TEST_REPORT.md). Highlights:
 
 - **Property-based tests** (fast-check) for the invariants that matter:

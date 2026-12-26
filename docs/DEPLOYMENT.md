@@ -213,7 +213,7 @@ For good: delete the project there. That also deletes its variables; the data st
 A push to `main` puts a version online and migrates the database **whether the tests passed or not**: Vercel
 does not wait for GitHub Actions. The gate has to be on GitHub.
 
-- [ ] The change came through a pull request, and `check`, `e2e` and `postgres` are green.
+- [ ] The change came through a pull request, and `check`, `e2e (Chromium)`, `postgres` and `audit` are green.
 - [ ] No new folder in `prisma/postgres/migrations/`, or the steps in [Migrations](#migrations) are done.
 - [ ] There is a backup from today, and a copy of it on another drive.
 - [ ] No event is running.
@@ -222,17 +222,21 @@ does not wait for GitHub Actions. The gate has to be on GitHub.
 **What already checks this, on every push and on your computer:** lint, types, unit and browser tests;
 migrations applied to an empty PostgreSQL and compared with the schema (`npm run test:pg`); a unit test that
 refuses migrations which delete, rename or tighten something until a person adds them to a list, and
-migrations that exist for only one of the two databases.
+migrations that exist for only one of the two databases. Only on GitHub: the migrations for SQLite compared with
+the schema; `audit`, which fails on high and critical weaknesses in the packages the site runs with; and browser
+tests that count as failed when they pass only on their second try, or when a test was left marked `only`.
+`audit` can turn red without a change here, when a weakness becomes known; look at it before you update anything.
 
 **What it does not check:** Firefox and WebKit (browser tests there run in Chromium only, on a production build with
-SQLite), `npm audit`, and `npm run build:prod`, the exact command Vercel runs. A browser test that fails once and
-passes on its second try counts as passed there, and is reported as flaky. Run `npm audit` yourself before a release.
+SQLite), weaknesses below "high" or in tools for development (`npm audit` lists them), and `npm run build:prod`,
+the exact command Vercel runs. **Green on GitHub therefore says nothing about Firefox or Safari.** Those tests were
+run by hand on one computer ([results](TEST_REPORT.md)), and Playwright's WebKit is close to Safari but is not Safari.
 
 **What only you can set, on GitHub** (free for a public repository; as of 25 December 2026 `main` has no
 protection at all):
 
 1. **Settings → Rules → Rulesets → New branch ruleset**, for the default branch: require a pull request
-   (0 approvals: you cannot approve your own), require the status checks `check`, `e2e` and `postgres`, block
+   (0 approvals: you cannot approve your own), require the status checks `check`, `e2e (Chromium)` and `postgres`, block
    force pushes, restrict deletions. Leave the bypass list empty.
 2. **Settings → Advanced Security:** turn on **Dependabot alerts**. Leave automatic security updates off: they
    open pull requests for major versions. Secret scanning and push protection are already on.

@@ -1,8 +1,8 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run (25 December 2026): **858 unit and integration tests, 299 of them engine tests, 331
-server tests on PostgreSQL, 157 Playwright runs, engine coverage 100% of lines and 95.2% of branches.**
+last verified run (26 December 2026): **876 unit and integration tests, 299 of them engine tests, 349
+server tests on PostgreSQL, 165 Playwright runs, engine coverage 100% of lines and 95.2% of branches.**
 
 ## Architecture and design
 

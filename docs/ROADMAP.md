@@ -200,6 +200,7 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 15.5 One tried runbook for migrations, backups and recovery
 - [x] 15.6 Content-Security-Policy, a log without names, checks before a release
 - [x] 15.7 Known vulnerabilities in packages: Vitest 4, zod 4, patched packages inside Next.js and Prisma
+- [x] 15.13 Replaced admin links end changes already on their way; the organizer page shows what is really saved
 - [x] 15.12 Browser tests kept away from the computer's clipboard; no older score after a newer one
 - [x] 15.11 Finished branches joined and tested together; no change missed while a page connects
 - [x] 15.10 Keep what is typed before the page has loaded; arrow keys for "Live now" in WebKit on narrow screens

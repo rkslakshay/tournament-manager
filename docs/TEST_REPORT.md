@@ -3,6 +3,52 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Release candidate, hardened (2026-12-26)
+
+All of `8a83ff5`, on this computer. Every browser row is one uninterrupted run in one browser session, with a production
+build, a new SQLite file and no second tries. Playwright 1.64.1.
+
+| Check                                                                 | Result                                                         |
+| --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| New copy of the repository: `npm ci`, migrations, schema, lint, types | All clean                                                      |
+| There: `npm run test:cov`                                             | 876 passed, 4 skipped; engine 100% of lines, 95.2% of branches |
+| There: `npm run test:pg` (PostgreSQL 17, thrown away after)           | 349 passed; no difference between migrations and schema        |
+| There: `npm audit`                                                    | 0 found                                                        |
+| `npm run test:e2e` (Chromium 156, desktop and phone)                  | 165 passed, 3 skipped (made for the other screen size)         |
+| The desktop tests in Firefox (build 1572)                             | 83 passed, 1 skipped                                           |
+| The desktop tests in WebKit 27.2 (build 2388), **in one piece**       | 83 passed, 1 skipped                                           |
+| Five files of tests in WebKit as an iPhone 14                         | 25 passed                                                      |
+
+The 4 skipped unit tests need PostgreSQL and run there. The builds of Firefox and WebKit are newer than the ones
+Playwright 1.64.1 is made for (1555 and 2370); the right ones are not installed here.
+
+**Why WebKit failed in one piece before.** Runs that were not clean, all of them:
+
+| Run                                       | Result        | What else was going on                                                            |
+| ----------------------------------------- | ------------- | --------------------------------------------------------------------------------- |
+| Before any change                         | 3 failed      | Other projects working on this computer                                           |
+| With forgotten pages closed               | 1 failed      | The same; another test than before                                                |
+| The same without recordings               | 5 failed      | The same; laptop unplugged on the way                                             |
+| Chromium and WebKit, both stopped by hand | 1 failed each | The laptop slept for 10 hours; another project used all 16 processors for minutes |
+
+- **Different tests failed each time,** most of them while waiting 5 s for something that a page shows once its scripts run.
+- **It is not Podium:** an empty page, without our code or server, took WebKit up to 21 s to open at such times, and Chromium,
+  measured in turns with it, up to 22 s. Dozens of threads were then waiting for a processor.
+- **Late, never missing:** of 40 pages opened in WebKit under load with 60 s of patience, all came alive, the slowest 12.5 s
+  after loading. Chromium needed 0.9 s at most.
+- **Our part:** a visitor's page left open by the removal test kept running behind all later tests. With it, the 320 px test took 25 s
+  instead of 12 s. Such pages are closed after each test now.
+- **On a quiet computer** (nothing waiting for a processor) the whole suite takes 8.4 minutes instead of 17 and passes. That is one
+  clean run, not a series. No time limit was raised and no test skipped. On a busy computer WebKit can fail again.
+- **Not explained:** this build of WebKit sometimes collects tens of thousands of open handles during a run. Tests passed with
+  30,000 of them, and empty pages were slow with 200, so they are not the reason.
+
+**The clipboard:** Windows counts changes to it. During the four browser runs above the count did not move. A test
+(`e2e/isolation.spec.ts`) checks with made-up events that no page can read, paste, copy or cut, or drag in WebKit. A test
+that sets out to get around this still could, for example by starting a browser of its own.
+
+**GitHub CI** has not run for this branch; its new steps were tried here, each with a case that must fail.
+
 ## Before publishing (2026-12-25)
 
 All on this computer. Unit, PostgreSQL, Chromium and Firefox tests, and WebKit in one run, are of `229b941`, which has

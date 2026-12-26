@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-26: Hardening the release candidate
+
+- **An old admin link could outlive its replacement:** the code was checked when a request arrived, not when its change was made. A request let in just before was still saved, also one that makes a new link. Every change now checks the code in the statement it starts with. A test goes through all 15 requests that change a tournament (14 failed before) and fails if a new one is forgotten.
+- **The organizer page** could show the state from before a save when an older answer came late, and called a result "not saved" when only the answer was lost. It now asks the server after every failure and says that there was no answer. Both new tests failed before.
+- **Browser tests:** pages that a test left open went on running behind all later ones and are closed now. The clipboard is out of reach in more ways, and a test checks that.
+- **GitHub CI,** not yet run there: SQLite migrations against the schema, a job for weak packages, no hidden second tries.
+- **WebKit** passes in one piece. Why it did not before: [TEST_REPORT.md](TEST_REPORT.md).
+- No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
 ## 2026-12-25: A last look before publishing
 
 - **Clipboard:** no browser test can reach the clipboard of the computer any more, in any browser. How one did, and what the tests no longer show: [TEST_REPORT.md](TEST_REPORT.md).

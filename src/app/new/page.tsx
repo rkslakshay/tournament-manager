@@ -5,6 +5,7 @@ import { FormatMark } from "@/components/format/format-mark";
 import { FlowSketch } from "@/components/format/stage-flow";
 import { CreateWizard } from "@/components/create-wizard";
 import { OwnTemplates, OwnTemplateWizard } from "@/components/own-templates";
+import { RestoreForm } from "@/components/restore-form";
 import { competitionById, competitionForm, COMPETITIONS } from "@/lib/competitions";
 import { addStage } from "@/lib/design-edit";
 import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
@@ -92,6 +93,10 @@ export default async function NewTournamentPage({
             form && <CreateWizard key={JSON.stringify(query)} initial={form} />
           )}
         </>
+      ) : query.start === "backup" ? (
+        <div className="mt-8">
+          <RestoreForm />
+        </div>
       ) : query.start === "template" ? (
         <Templates />
       ) : (
@@ -124,7 +129,12 @@ function Starts() {
         ))}
       </ul>
       <p className="mt-5 text-sm text-soft">
-        Not sure? Start from scratch. You can change the format until the first match.
+        Not sure? Start from scratch. You can change the format until the first match. Have a backup
+        file?{" "}
+        <Link href="/new?start=backup" className="font-semibold underline underline-offset-4">
+          Restore a tournament
+        </Link>
+        .
       </p>
     </section>
   );

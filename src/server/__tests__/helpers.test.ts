@@ -10,7 +10,7 @@ import {
 } from "@/server/services/helpers";
 import { listChanges } from "@/server/services/history";
 import { recordResult } from "@/server/services/results";
-import { prepareAdminLink } from "@/server/services/tournaments";
+import { activateAdminLink, prepareAdminLink } from "@/server/services/tournaments";
 import { makeTournament } from "./fixtures";
 import { createTestDb, type TestDb } from "./test-db";
 
@@ -88,6 +88,14 @@ describe("helpers", () => {
     expect(await t.db.tournament.findUnique({ where: { id } })).toMatchObject({
       pendingTokenHash: null,
     });
+  });
+
+  it("keep their links when the owner replaces the admin link", async () => {
+    const { id, slug, adminToken } = await make();
+    const { token } = await addHelper(t.db, id, { name: "Sam", role: "SCORER" });
+    await activateAdminLink(t.db, slug, await prepareAdminLink(t.db, id));
+    await expect(identify(t.db, slug, adminToken)).rejects.toMatchObject(refused);
+    expect((await identify(t.db, slug, token)).role).toBe("SCORER");
   });
 
   it("are limited in number, and only removed from their own tournament", async () => {

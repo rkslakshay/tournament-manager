@@ -85,6 +85,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("create: four ways");
     await page.goto("/new?start=template");
     await check("create: ready-made templates");
+    await page.goto("/new?start=backup");
+    await expect(page.getByLabel("Backup file")).toBeEnabled();
+    await check("create: restore a backup");
     await page.goto("/competitions");
     await check("competitions");
     await page.goto("/competitions/indian-premier-league");
@@ -166,6 +169,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     if ((await history.getAttribute("open")) === null) await history.locator("summary").click();
     await expect(history.getByRole("listitem").first()).toBeVisible();
     await check("admin: history");
+    await openSection(page, "Helpers");
+    await page.getByLabel("Name of the helper").fill("Sam");
+    await page.getByRole("button", { name: "Make a link" }).click();
+    const helperLink = await page.getByLabel("Link for Sam").inputValue();
+    await check("admin: a new helper");
+    await openSection(page, "Backup");
+    await check("admin: backup");
+    await page.goto(helperLink);
+    await expect(page.getByText("You are helping as scorekeeper")).toBeVisible();
+    await check("admin: as a scorekeeper");
     const draft = await request.post("/api/tournaments", {
       data: { name: "Draft", sport: "Football", config: { format: "ROUND_ROBIN" } },
     });
@@ -174,6 +187,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       headers: { authorization: `Bearer ${adminToken}` },
       data: { names: [{ name: "Ants", region: "North", rating: 12 }, "Bees", "Cats", "Dogs"] },
     });
+    await request.put(`/api/t/${draftSlug}/sign-ups`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      data: { open: true },
+    });
+    await request.post(`/api/t/${draftSlug}/sign-ups`, { data: { name: "Emus" } });
+    await page.goto(`/t/${draftSlug}`);
+    await expect(page.getByRole("heading", { name: "Take part" })).toBeVisible();
+    await page.getByRole("button", { name: "Sign up" }).click();
+    await check("public: sign-up with an error");
     await page.goto(`/t/${draftSlug}/admin#token=${adminToken}`);
     await openSection(page, "Format");
     await page.getByRole("button", { name: "Change format" }).click();

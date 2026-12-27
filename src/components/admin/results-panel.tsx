@@ -18,6 +18,7 @@ import {
   withOptimisticResult,
   type MatchInfo,
 } from "@/lib/view-model";
+import { mayDo } from "@/lib/roles";
 import { sportProfile } from "@/lib/sports";
 import { effectLines } from "@/lib/change-text";
 import type { Effects } from "@/lib/changes";
@@ -53,6 +54,7 @@ const FILTER_TEST: Record<Filter, (m: PublicMatch) => boolean> = {
 
 /** Inline result entry for every match, with confirmation when an edit resets later results. */
 export function ResultsPanel({ view, actions }: { view: PublicView; actions: AdminActions }) {
+  const organizes = mayDo(actions.role, "ORGANIZER");
   const index = useMemo(() => indexMatches(view), [view]);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingEdit | null>(null);
@@ -169,7 +171,12 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
     } catch (error) {
       actions.setView(before);
       const warning = resetWarning(error);
-      if (warning) {
+      if (warning && !organizes) {
+        actions.notify(
+          "Not saved: this changes who plays in later matches that have a result. Ask the organizer to correct it.",
+          "error",
+        );
+      } else if (warning) {
         setPending({ match, submission, warning });
       } else {
         actions.notify(failureText(error), "error");
@@ -254,9 +261,13 @@ export function ResultsPanel({ view, actions }: { view: PublicView; actions: Adm
                         stage={stage}
                         saving={savingId === match.id}
                         onSave={(result) => save(match, { kind: "result", ...result })}
-                        onForfeit={() => setForfeiting({ match, teamId: match.homeTeamId ?? "" })}
+                        onForfeit={
+                          organizes
+                            ? () => setForfeiting({ match, teamId: match.homeTeamId ?? "" })
+                            : undefined
+                        }
                         onToggleLive={() => toggleLive(match)}
-                        onClear={() => setClearing(match)}
+                        onClear={organizes ? () => setClearing(match) : undefined}
                       />
                     ))}
                   </MatchRows>

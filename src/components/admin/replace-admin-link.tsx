@@ -77,7 +77,8 @@ export function ReplaceAdminLink({ slug, actions, onReplace }: Props) {
         {next === null ? (
           <p>
             You get a new link to save first. After that, every old admin link stops working, on
-            every device. Send the new one to anyone who helps you. The public page does not change.
+            every device. The links of helpers keep working: stop those under Helpers. The public
+            page does not change.
           </p>
         ) : (
           <div className="space-y-3">

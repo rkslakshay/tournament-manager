@@ -5,7 +5,7 @@ import { changeDetailSchema } from "./changes";
 import { BROKEN_TEXT, isCleanText } from "./text";
 import { MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
 
-/** The file an organizer keeps of a tournament. Holds no codes, helpers or waiting teams. */
+/** The file an organizer keeps of a tournament. Holds no codes and no waiting teams; the history names helpers. */
 
 export const BACKUP_VERSION = 1;
 /** Hosts refuse larger requests (Vercel: 4.5 MB). The largest league makes a file of about 1 MB. */

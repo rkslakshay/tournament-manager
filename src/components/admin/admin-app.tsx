@@ -14,11 +14,15 @@ import { useLiveView } from "@/components/use-live-view";
 import { play, T } from "@/lib/motion";
 import { ApiError, apiFetch, failureText } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
+import { claimedRole, mayDo, ROLE_LABELS, type Role } from "@/lib/roles";
+import { BackupPanel } from "./backup-panel";
 import { DeviceAccess } from "./device-access";
 import { FormatPanel } from "./format-panel";
+import { HelpersPanel } from "./helpers-panel";
 import { HistoryPanel } from "./history-panel";
 import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
+import { SignUpsPanel } from "./sign-ups-panel";
 import { StartPanel } from "./start-panel";
 import { TeamManager } from "./team-manager";
 import { TeamNames } from "./team-names";
@@ -31,6 +35,8 @@ type ApiOptions = { method?: string; body?: unknown };
 /** Helpers shared by the admin panels. */
 export interface AdminActions {
   busy: boolean;
+  /** Whose link this is. Only decides what is shown: the server checks for itself. */
+  role: Role;
   /** Call an admin endpoint under `/api/t/:slug/`. */
   api: <T = unknown>(path: string, options?: ApiOptions) => Promise<T>;
   /**
@@ -49,6 +55,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const { token, confirm, reject, replace, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
   const { view, setView, removed, refresh } = useLiveView(initialView);
+  const role = claimedRole(token ?? "");
+  const organizes = mayDo(role, "ORGANIZER");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
@@ -130,7 +138,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     [refresh, notify],
   );
 
-  const actions: AdminActions = { busy, api, run, setView, refresh, notify };
+  const actions: AdminActions = { busy, role, api, run, setView, refresh, notify };
   const started = view.tournament.status !== "DRAFT" && view.tournament.status !== "REGISTRATION";
 
   const page = useRef<HTMLDivElement>(null);
@@ -142,35 +150,42 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           ...(started
             ? [
                 { id: "Results", content: <ResultsPanel view={view} actions={actions} /> },
-                running && {
-                  id: "Schedule",
-                  content: (
-                    <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
-                  ),
-                },
+                organizes &&
+                  running && {
+                    id: "Schedule",
+                    content: (
+                      <SchedulePanel
+                        actions={actions}
+                        venueNames={view.venues.map((v) => v.name)}
+                      />
+                    ),
+                  },
               ]
-            : [
-                {
-                  id: "Teams",
-                  content: (
-                    <>
-                      <TeamManager teams={view.teams} actions={actions} />
-                      {view.teams.length > 1 && (
-                        <Button
-                          variant="gold"
-                          className="mt-4 w-full lg:hidden"
-                          onClick={() => show("Start")}
-                        >
-                          Next: check the fixtures and start
-                        </Button>
-                      )}
-                    </>
-                  ),
-                },
-                { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
-                { id: "Start", content: <StartPanel view={view} actions={actions} /> },
-              ]),
-          {
+            : !organizes
+              ? [{ id: "Results", content: <NotStarted /> }]
+              : [
+                  {
+                    id: "Teams",
+                    content: (
+                      <>
+                        <TeamManager teams={view.teams} actions={actions} />
+                        <SignUpsPanel view={view} actions={actions} />
+                        {view.teams.length > 1 && (
+                          <Button
+                            variant="gold"
+                            className="mt-4 w-full lg:hidden"
+                            onClick={() => show("Start")}
+                          >
+                            Next: check the fixtures and start
+                          </Button>
+                        )}
+                      </>
+                    ),
+                  },
+                  { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+                  { id: "Start", content: <StartPanel view={view} actions={actions} /> },
+                ]),
+          organizes && {
             id: started ? "Teams" : "Names",
             content: (
               <TeamNames
@@ -180,13 +195,20 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               />
             ),
           },
-          started && {
-            id: "History",
-            content: (
-              <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
-            ),
+          organizes &&
+            started && {
+              id: "History",
+              content: (
+                <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
+              ),
+            },
+          organizes &&
+            started && { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+          role === "OWNER" && {
+            id: "Helpers",
+            content: <HelpersPanel slug={slug} actions={actions} />,
           },
-          started && { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+          organizes && { id: "Backup", content: <BackupPanel slug={slug} actions={actions} /> },
           {
             id: "Access",
             content: (
@@ -228,7 +250,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           token && (
             <span className="inline-flex items-center gap-2">
               <CompactLogo className="size-6" />
-              You are managing this tournament
+              {role === "OWNER"
+                ? "You are managing this tournament"
+                : `You are helping as ${ROLE_LABELS[role].toLowerCase()}`}
             </span>
           )
         }
@@ -311,7 +335,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           <div
             className={`mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:mt-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
           >
-            {!started && <SetupSteps teams={view.teams.length} />}
+            {!started && organizes && <SetupSteps teams={view.teams.length} />}
             <div className={only(main.id)}>{main.content}</div>
             {started ? (
               <aside aria-label="Tournament settings" className="space-y-6">
@@ -332,6 +356,15 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         )}
       </div>
     </>
+  );
+}
+
+/** What a scorekeeper finds who comes too early. */
+function NotStarted() {
+  return (
+    <p className="rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-soft">
+      The tournament has not started yet. Once it has, you enter the results here.
+    </p>
   );
 }
 

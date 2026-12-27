@@ -9,7 +9,7 @@ import type { ChangeEntry } from "@/lib/changes";
 import type { PublicView } from "@/lib/public-view";
 import type { AdminActions } from "./admin-app";
 
-/** Who changed what is not known (there are no accounts), but what changed and when is. */
+/** What changed and when, and the helper who did it. There are no accounts, only links. */
 export function HistoryPanel({
   view,
   actions,
@@ -67,8 +67,9 @@ export function HistoryPanel({
               return (
                 <li key={entry.id} className="py-2.5">
                   <p className="font-medium">{changeTitle(view, entry)}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted wrap-anywhere">
                     <KickOffTime iso={entry.at} />
+                    {entry.by && <>, by {entry.by}</>}
                   </p>
                   {(lines.length > 0 || resets > 0) && (
                     <ul className="mt-1 list-disc pl-5 text-soft">

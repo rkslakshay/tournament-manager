@@ -27,6 +27,7 @@ import { Bracket } from "./bracket";
 import { Champion } from "./champion";
 import { DownloadCsv } from "./download-csv";
 import { FormatTab } from "./format-tab";
+import { SignUpForm } from "./sign-up-form";
 import { FixturesList } from "./fixtures-list";
 import { MatchCard } from "./match-card";
 import { StandingsTable } from "./standings-table";
@@ -310,6 +311,7 @@ function YourTeam({
 function Upcoming({ view }: { view: PublicView }) {
   return (
     <section aria-labelledby="teams-heading">
+      {view.tournament.signUpOpen && <SignUpForm slug={view.tournament.slug} />}
       <h2 id="teams-heading" className="font-display text-xl font-bold">
         Teams
       </h2>

@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { useCompetitions } from "@/components/use-competitions";
 import { useHydrated } from "@/components/use-hydrated";
+import { useInvite } from "@/components/use-invite";
 import { checkDesign } from "@/engine/design";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { asDesign } from "@/lib/design-edit";
@@ -42,6 +43,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const invite = useInvite();
   const [created, setCreated] = useState<{ slug: string; url: string } | null>(null);
 
   /** Which way the steps slide. */
@@ -104,13 +106,16 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
         {
           method: "POST",
           body: request.body,
+          invite: invite.code,
         },
       );
       // So closing this page before opening the admin link does not lose the tournament.
       saveAdminToken(slug, adminToken);
+      invite.accepted();
       clearDraft();
       setCreated({ slug, url: adminUrl(window.location.origin, slug, adminToken) });
     } catch (error) {
+      invite.check(error);
       setSubmitError(
         error instanceof ApiError ? error.message : "Could not create the tournament. Try again.",
       );
@@ -232,6 +237,7 @@ export function CreateWizard({ initial }: { initial: WizardForm }) {
         </div>
       </div>
 
+      {invite.field && <div className="mt-6 max-w-md">{invite.field}</div>}
       {submitError && (
         <p role="alert" className="mt-4 animate-nudge text-sm font-medium text-danger">
           {submitError}
@@ -396,7 +402,8 @@ function stepProblems(
   return found;
 }
 
-function Created({ slug, url }: { slug: string; url: string }) {
+/** Shows the admin link of a new tournament, once. */
+export function Created({ slug, url }: { slug: string; url: string }) {
   return (
     <Card className="max-w-2xl animate-pop space-y-5 sm:p-8" role="status">
       <div className="flex items-center gap-4">

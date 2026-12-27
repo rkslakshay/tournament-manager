@@ -6,6 +6,7 @@ import { managedSlugs, saveAdminToken } from "@/components/admin/use-admin-token
 import { Icon } from "@/components/icon";
 import { TournamentPreview } from "@/components/tournament-preview";
 import { CopyButton } from "@/components/copy-button";
+import { EmailLink } from "@/components/email-link";
 import { NumberField } from "@/components/format/fields";
 import { BasedOn } from "@/components/format/based-on";
 import { FormatEditor, formatSummary } from "@/components/format/format-editor";
@@ -442,6 +443,7 @@ export function Created({ slug, url }: { slug: string; url: string }) {
           className="font-mono text-xs"
         />
         <CopyButton text={url} label="Copy admin link" />
+        <EmailLink url={url} />
       </div>
       <div className="flex flex-wrap gap-3">
         <Link

@@ -78,11 +78,18 @@ test("a shared computer can be made to forget a tournament", async ({ page, requ
   ]);
   await page.goto(adminUrl);
   await openSection(page, "Access");
+  // Kept where the organizer finds it again: a mail of their own with exactly this link in it.
+  const mail = await page.getByRole("link", { name: "Email it to myself" }).getAttribute("href");
+  expect(mail).toMatch(/^mailto:\?/);
+  expect(new URL(mail ?? "").searchParams.get("body")).toContain(adminUrl);
   await page.getByRole("button", { name: "Remove from this device" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove from this device?" });
   await expect(dialog).toContainText("only way back in");
   await dialog.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "Admin link needed" })).toBeVisible();
+
+  await page.getByRole("link", { name: "contact", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Demo tournaments" })).toBeVisible();

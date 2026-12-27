@@ -380,6 +380,14 @@ function NoToken({ slug }: { slug: string }) {
         </Link>
         .
       </p>
+      <p className="mt-2 text-sm">
+        Lost it? Look for it in your messages and on the device you used last. Whoever runs this
+        site can make a new one for you:{" "}
+        <Link href="/privacy" className="underline">
+          contact
+        </Link>
+        .
+      </p>
     </div>
   );
 }

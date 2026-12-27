@@ -7,20 +7,30 @@ import { PrismaClient } from "@prisma/client";
 /** The last part of the address of a public page, or that part alone. */
 export const slugOf = (address) => address.match(/\/t\/([^/?#]+)/)?.[1] ?? address;
 
-/** What to say, and whether it worked. Removes only when told to; there is no way back but a backup. */
-export async function takedown(db, address, remove) {
+/** What whoever runs the site needs to see before touching a tournament. */
+export async function describe(db, address) {
   const slug = slugOf(address);
   const found = await db.tournament.findUnique({
     where: { slug },
-    include: { teams: { orderBy: { seed: "asc" } }, _count: { select: { changes: true } } },
+    include: {
+      teams: { orderBy: { seed: "asc" } },
+      _count: { select: { changes: true, helpers: true } },
+    },
   });
-  if (!found) return { ok: false, text: `There is no tournament "${slug}".` };
-  const about = [
+  if (!found) return { found, text: `There is no tournament "${slug}".` };
+  const text = [
     `Tournament  ${found.name} (${found.sport})`,
     `Status      ${found.status}, created ${found.createdAt.toISOString()}`,
-    `Changes     ${found._count.changes}`,
+    `Changes     ${found._count.changes}, helpers ${found._count.helpers}`,
     `Teams       ${found.teams.map((t) => t.name).join(", ") || "none"}`,
   ].join("\n");
+  return { found, text };
+}
+
+/** What to say, and whether it worked. Removes only when told to; there is no way back but a backup. */
+export async function takedown(db, address, remove) {
+  const { found, text: about } = await describe(db, address);
+  if (!found) return { ok: false, text: about };
   if (!remove)
     return { ok: true, text: `${about}\nNothing was changed. Add --remove to remove it.` };
   await db.tournament.delete({ where: { id: found.id } });

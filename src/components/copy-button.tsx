@@ -11,21 +11,21 @@ export function CopyButton({
   text: string | (() => string);
   label?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(typeof text === "string" ? text : text());
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setSaid("Copied!");
     } catch {
-      setCopied(false);
+      setSaid("Could not copy");
     }
+    setTimeout(() => setSaid(null), 2000);
   }
 
   return (
     <Button variant="secondary" onClick={copy} className="shrink-0">
-      <span aria-live="polite">{copied ? "Copied!" : label}</span>
+      <span aria-live="polite">{said ?? label}</span>
     </Button>
   );
 }

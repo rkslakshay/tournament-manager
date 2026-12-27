@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
+import { EmailLink } from "@/components/email-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RemoveTournament } from "./remove-tournament";
@@ -45,6 +46,7 @@ export function DeviceAccess({
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <CopyButton text={url} label={owner ? "Copy admin link" : "Copy your link"} />
+        {owner && <EmailLink url={url} />}
         <Button variant="secondary" onClick={() => setConfirming(true)}>
           Remove from this device
         </Button>

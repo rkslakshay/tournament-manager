@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { operatorContact } from "@/lib/operator";
 
 export const metadata: Metadata = {
   title: "Privacy and contact",
@@ -8,6 +9,8 @@ export const metadata: Metadata = {
 };
 
 const ISSUES = "https://github.com/rkslakshay/tournament-manager/issues";
+const contact = operatorContact(process.env.OPERATOR_CONTACT);
+const operator = process.env.OPERATOR_NAME?.trim();
 const link = "font-semibold text-accent underline underline-offset-4";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -44,19 +47,32 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Signing up a team">
+        <p>
+          Where an organizer has opened the sign-up, anyone can enter the name of a team. Only the
+          organizers see it, until they accept the team. Then it is public like all other names. If
+          they decline it, it is deleted. Podium asks for nothing but the name.
+        </p>
+      </Section>
+
       <Section title="Admin links are secret">
         <p>
           Whoever has the private admin link can change everything, see the history of changes and
           remove the tournament. Treat it like a password. If it reached the wrong person, open the
           admin page and choose “Replace admin link”.
         </p>
+        <p>
+          Helpers have links of their own. The history shows organizers the name the owner gave a
+          helper, next to what they changed, also after the helper was removed.
+        </p>
       </Section>
 
       <Section title="What is stored">
         <ul>
           <li>
-            On the server: what organizers enter, and a history of result changes. It stays until an
-            organizer removes the tournament; nothing is deleted automatically.
+            On the server: what organizers enter, teams that signed up, the names of helpers, and a
+            history of result changes. It stays until an organizer removes the tournament; nothing
+            is deleted automatically.
           </li>
           <li>
             Against misuse, the server counts requests that create or change something. For this it
@@ -64,9 +80,9 @@ export default function PrivacyPage() {
             hour at most and is deleted some time after that, when the site is next used.
           </li>
           <li>
-            In your browser: your admin links, the team you follow, your own templates, an
-            unfinished tournament and the light or dark theme. Clearing the data of this site
-            removes them.
+            In your browser: your admin links, your invite code, the team you follow, your own
+            templates, an unfinished tournament and the light or dark theme. Clearing the data of
+            this site removes them.
           </li>
         </ul>
         <p>
@@ -80,7 +96,8 @@ export default function PrivacyPage() {
         <p>
           Organizers can remove one themselves: on the admin page, under “Admin access on this
           device”. It disappears from the site at once and cannot be brought back there. Backups of
-          the database, and copies that visitors or other services made, can last longer.
+          the database, backup files that organizers downloaded, and copies that visitors or other
+          services made, can last longer.
         </p>
         <p>
           Is your name in a tournament that you do not run? Ask its organizer first: they can change
@@ -88,14 +105,37 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="What does not belong here">
+        <p>
+          Insults, threats, other people’s private details, and anything against the law. Whoever
+          runs this site can remove a tournament that has them. To report one, write to the contact
+          below and give the address of the page.
+        </p>
+      </Section>
+
       <Section title="Contact">
+        {(operator || contact) && (
+          <p>
+            This site is run by {operator || "the person you reach here"}.{" "}
+            {contact && (
+              <>
+                Write to{" "}
+                <a href={contact.href} className={link}>
+                  {contact.text}
+                </a>
+                , also to have something removed.
+              </>
+            )}
+          </p>
+        )}
         <p>
           Report a problem or ask a question in the{" "}
           <a href={ISSUES} className={link}>
             issue list on GitHub
           </a>
           . It needs a free GitHub account, and <strong>everybody can read it</strong>: never post
-          an admin link or personal details there. There is no private contact address yet.
+          an admin link or personal details there.
+          {!contact && " There is no private contact address yet."}
         </p>
         <p>
           This page describes how Podium works. It is not a legal document. The{" "}

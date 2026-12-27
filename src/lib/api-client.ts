@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from "./api-schemas";
+import { INVITE_HEADER } from "./invite";
 
 /** An error response from the API, with its stable code and optional details. */
 export class ApiError extends Error {
@@ -28,11 +29,19 @@ export const failureText = (error: unknown): string =>
  */
 export async function apiFetch<T>(
   path: string,
-  options: { method?: string; body?: unknown; token?: string | null; signal?: AbortSignal } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    token?: string | null;
+    /** The invite code, for sites where new tournaments need one. */
+    invite?: string;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.invite) headers[INVITE_HEADER] = encodeURIComponent(options.invite.trim());
   const response = await fetch(path, {
     method: options.method ?? "GET",
     headers,

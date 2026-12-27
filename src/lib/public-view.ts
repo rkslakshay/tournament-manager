@@ -52,6 +52,8 @@ export interface PublicView {
       /** The stages of a custom format. */
       custom: Design | null;
     };
+    /** Teams can ask to take part. */
+    signUpOpen: boolean;
     createdAt: string;
   };
   teams: PublicTeam[];

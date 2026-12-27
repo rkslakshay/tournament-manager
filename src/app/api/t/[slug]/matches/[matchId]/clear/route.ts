@@ -15,7 +15,7 @@ export async function POST(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, matchId } = await params;
-    const admin = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug, "ORGANIZER");
     const body = await parseBody(request, clearResultBody);
     const outcome = await clearResult(getDb(), admin, matchId, body);
     return json({ ...outcome, view: await getPublicView(getDb(), slug) });

@@ -29,6 +29,15 @@ export async function startTournament(db: Db, admin: string | Admin): Promise<To
       throw new ServiceError("VALIDATION", `At least ${MIN_TEAMS} teams are needed to start`);
     }
 
+    const waiting = await tx.signUp.count({ where: { tournamentId } });
+    if (waiting > 0) {
+      const who = waiting === 1 ? "One team is" : `${waiting} teams are`;
+      throw new ServiceError(
+        "INVALID_STATE",
+        `${who} waiting for an answer. Accept or decline them under Teams first`,
+      );
+    }
+
     if (tournament.config.format === "SWISS") {
       const rounds = swissRoundLimit(
         tournament.config.swissRounds ?? defaultSwissRounds(teams.length),
@@ -65,7 +74,7 @@ export async function startTournament(db: Db, admin: string | Admin): Promise<To
     }
     await tx.tournament.update({
       where: { id: tournamentId },
-      data: { status: "IN_PROGRESS", config: config as Prisma.InputJsonValue },
+      data: { status: "IN_PROGRESS", signUpOpen: false, config: config as Prisma.InputJsonValue },
     });
     return loadAggregate(tx, tournamentId);
   });

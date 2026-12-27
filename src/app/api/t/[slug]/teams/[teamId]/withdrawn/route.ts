@@ -11,7 +11,7 @@ export async function PUT(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, teamId } = await params;
-    const admin = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug, "ORGANIZER");
     const body = await parseBody(request, withdrawnBody);
     return json(await setWithdrawn(getDb(), admin, teamId, body));
   });

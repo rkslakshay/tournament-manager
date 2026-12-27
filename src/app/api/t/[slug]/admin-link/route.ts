@@ -6,10 +6,10 @@ import { activateAdminLink, prepareAdminLink } from "@/server/services/tournamen
 type Context = { params: Promise<{ slug: string }> };
 const PRIVATE = { "Cache-Control": "no-store" };
 
-/** GET /api/t/:slug/admin-link (admin): 204 if the code still works, 401 if not. */
+/** GET /api/t/:slug/admin-link (admin): 204 if the code, of the owner or a helper, still works, 401 if not. */
 export async function GET(request: Request, { params }: Context): Promise<Response> {
   return handle(async () => {
-    await requireAdmin(request, (await params).slug);
+    await requireAdmin(request, (await params).slug, "SCORER");
     return new Response(null, { status: 204, headers: PRIVATE });
   });
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MatchDetails } from "@/engine/types";
+import { HELPER_ROLES } from "./roles";
 import { BROKEN_TEXT, isCleanText } from "./text";
 import { MAX_TEAM_NAME, MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
 
@@ -35,6 +36,22 @@ export const addTeamsBody = z.object({
     .array(z.union([teamName, teamBody]))
     .min(1, "Add at least one team")
     .max(MAX_TEAMS),
+});
+
+/** A team asks on the public page to take part. */
+export const signUpBody = z.object({ name: teamName });
+
+export const signUpOpenBody = z.object({ open: z.boolean() });
+
+export const decideSignUpsBody = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(MAX_TEAMS),
+  accept: z.boolean(),
+});
+
+/** Somebody who gets a link of their own. */
+export const addHelperBody = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(40).refine(isCleanText, BROKEN_TEXT),
+  role: z.enum(HELPER_ROLES),
 });
 
 /** Correct a team's name, also after the start. */
@@ -176,6 +193,8 @@ export const clearResultBody = z.object({
   expectedVersion: z.number().int().min(0),
 });
 
+export type AddHelperBody = z.infer<typeof addHelperBody>;
+export type DecideSignUpsBody = z.infer<typeof decideSignUpsBody>;
 export type CreateTournamentBody = z.infer<typeof createTournamentBody>;
 export type ResultBody = z.infer<typeof resultBody>;
 export type ScheduleBody = z.infer<typeof scheduleBody>;

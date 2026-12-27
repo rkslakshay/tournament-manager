@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as createTournamentRoute } from "@/app/api/tournaments/route";
 import { DELETE as removeRoute, GET as getViewRoute } from "@/app/api/t/[slug]/route";
 import { POST as addTeamsRoute } from "@/app/api/t/[slug]/teams/route";
@@ -24,6 +24,18 @@ import {
 import { GET as historyRoute } from "@/app/api/t/[slug]/history/route";
 import { PUT as adjustmentsRoute } from "@/app/api/t/[slug]/teams/[teamId]/adjustments/route";
 import { GET as eventsRoute } from "@/app/api/t/[slug]/events/route";
+import { GET as backupRoute } from "@/app/api/t/[slug]/backup/route";
+import { GET as helpersRoute, POST as addHelperRoute } from "@/app/api/t/[slug]/helpers/route";
+import { DELETE as removeHelperRoute } from "@/app/api/t/[slug]/helpers/[helperId]/route";
+import {
+  GET as signUpsRoute,
+  PATCH as decideSignUpsRoute,
+  POST as signUpRoute,
+  PUT as openSignUpRoute,
+} from "@/app/api/t/[slug]/sign-ups/route";
+import { POST as restoreRoute } from "@/app/api/tournaments/restore/route";
+import { GET as healthRoute } from "@/app/api/health/route";
+import { INVITE_HEADER } from "@/lib/invite";
 import { REAL_NAMES } from "@/lib/__tests__/real-names";
 import { newStage } from "@/lib/design-schema";
 import type { ChangeEntry } from "@/lib/changes";
@@ -36,7 +48,13 @@ import { ctx, request, useApiTestDb } from "./api-test-utils";
 
 /** Route files covered by this suite, relative to src/app/api. */
 const TESTED_ROUTES = [
+  "health/route.ts",
   "tournaments/route.ts",
+  "tournaments/restore/route.ts",
+  "t/[slug]/backup/route.ts",
+  "t/[slug]/helpers/route.ts",
+  "t/[slug]/helpers/[helperId]/route.ts",
+  "t/[slug]/sign-ups/route.ts",
   "t/[slug]/route.ts",
   "t/[slug]/teams/route.ts",
   "t/[slug]/teams/[teamId]/route.ts",
@@ -788,6 +806,10 @@ describe("a change that was let in just before the admin link was replaced", () 
     venues: ["Late"],
     startTime: "2027-01-10T04:30:00Z",
     slotMinutes: 30,
+    role: "SCORER",
+    open: true,
+    ids: ["x"],
+    accept: true,
   };
   // Every request that changes a tournament. Its text is what the test for forgotten routes reads.
   const changes = {
@@ -806,6 +828,10 @@ describe("a change that was let in just before the admin link was replaced", () 
     "PUT t/[slug]/matches/[matchId]/status": statusRoute,
     "PUT t/[slug]/matches/[matchId]/forfeit": forfeitRoute,
     "POST t/[slug]/matches/[matchId]/clear": clearRoute,
+    "POST t/[slug]/helpers": addHelperRoute,
+    "DELETE t/[slug]/helpers/[helperId]": removeHelperRoute,
+    "PUT t/[slug]/sign-ups": openSignUpRoute,
+    "PATCH t/[slug]/sign-ups": decideSignUpsRoute,
   } as unknown as Record<string, (r: Request, c: ReturnType<typeof ctx>) => Promise<Response>>;
 
   it.each(Object.entries(changes))("%s is refused and changes nothing", async (path, route) => {
@@ -836,7 +862,7 @@ describe("a change that was let in just before the admin link was replaced", () 
         token: adminToken,
         ip,
       }),
-      ctx({ slug, teamId: teams[0]?.id ?? "", matchId: match?.id ?? "" }),
+      ctx({ slug, teamId: teams[0]?.id ?? "", matchId: match?.id ?? "", helperId: "x" }),
     );
     spy.mockRestore();
     expect(response.status).toBe(401);
@@ -851,5 +877,240 @@ describe("a change that was let in just before the admin link was replaced", () 
         .map(([, method]) => `${method} ${file.replace("/route.ts", "")}`),
     );
     expect(found.sort()).toEqual(Object.keys(changes).sort());
+  });
+});
+
+describe("what each role may do", () => {
+  type Route = (r: Request, c: ReturnType<typeof ctx>) => Promise<Response>;
+  /** Every admin request, by the least role that may make it. */
+  const allowed = {
+    SCORER: {
+      "GET t/[slug]/admin-link": checkLinkRoute,
+      "PUT t/[slug]/matches/[matchId]/result": resultRoute,
+      "PUT t/[slug]/matches/[matchId]/status": statusRoute,
+    },
+    ORGANIZER: {
+      "GET t/[slug]/history": historyRoute,
+      "GET t/[slug]/backup": backupRoute,
+      "GET t/[slug]/sign-ups": signUpsRoute,
+      "PUT t/[slug]/sign-ups": openSignUpRoute,
+      "PATCH t/[slug]/sign-ups": decideSignUpsRoute,
+      "PUT t/[slug]/format": formatRoute,
+      "POST t/[slug]/start": startRoute,
+      "POST t/[slug]/schedule": scheduleRoute,
+      "POST t/[slug]/teams": addTeamsRoute,
+      "PUT t/[slug]/teams/order": reorderRoute,
+      "PATCH t/[slug]/teams/[teamId]": renameTeamRoute,
+      "DELETE t/[slug]/teams/[teamId]": removeTeamRoute,
+      "PUT t/[slug]/teams/[teamId]/withdrawn": withdrawnRoute,
+      "PUT t/[slug]/teams/[teamId]/adjustments": adjustmentsRoute,
+      "PUT t/[slug]/matches/[matchId]/forfeit": forfeitRoute,
+      "POST t/[slug]/matches/[matchId]/clear": clearRoute,
+    },
+    OWNER: {
+      "DELETE t/[slug]": removeRoute,
+      "POST t/[slug]/admin-link": prepareLinkRoute,
+      "GET t/[slug]/helpers": helpersRoute,
+      "POST t/[slug]/helpers": addHelperRoute,
+      "DELETE t/[slug]/helpers/[helperId]": removeHelperRoute,
+    },
+  } as unknown as Record<"SCORER" | "ORGANIZER" | "OWNER", Record<string, Route>>;
+
+  it("is said for every route that asks for a code", () => {
+    const root = path.join(process.cwd(), "src/app/api");
+    const found = TESTED_ROUTES.flatMap((file) =>
+      [...readFileSync(path.join(root, file), "utf8").matchAll(/function (\w+)\([\s\S]*?\n}/g)]
+        .filter(([text]) => text.includes("requireAdmin("))
+        .map(([, method]) => `${method} ${file.replace("/route.ts", "")}`),
+    );
+    const listed = Object.values(allowed).flatMap((routes) => Object.keys(routes));
+    expect(found.sort()).toEqual(listed.sort());
+  });
+
+  async function withHelpers() {
+    const made = await started(["Ants", "Bees"]);
+    const at = ctx({ slug: made.slug });
+    const add = async (role: string) => {
+      const res = await addHelperRoute(
+        request("POST", { token: made.adminToken, ip, body: { name: role, role } }),
+        at,
+      );
+      expect(res.status).toBe(201);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      return ((await res.json()) as { token: string }).token;
+    };
+    return { ...made, scorer: await add("SCORER"), organizer: await add("ORGANIZER") };
+  }
+
+  it("is refused to those below it, before anything else is looked at", async () => {
+    const { slug, scorer, organizer } = await withHelpers();
+    // An empty body and unknown ids: whoever is let in gets another answer than 403.
+    const answer = async (name: string, route: Route, token: string) =>
+      (
+        await route(
+          request(name.split(" ")[0] as string, {
+            token,
+            ip,
+            body: name.startsWith("GET") ? undefined : {},
+          }),
+          ctx({ slug, teamId: "x", matchId: "x", helperId: "x" }),
+        )
+      ).status;
+    for (const [least, routes] of Object.entries(allowed))
+      for (const [name, route] of Object.entries(routes)) {
+        const scorerIn = least === "SCORER";
+        const organizerIn = least !== "OWNER";
+        const got = [await answer(name, route, scorer), await answer(name, route, organizer)];
+        expect([name, ...got.map((status) => status !== 403 && status !== 401)]).toEqual([
+          name,
+          scorerIn,
+          organizerIn,
+        ]);
+      }
+  });
+
+  it("lets a scorekeeper enter and correct results, but not clear later ones", async () => {
+    const made = await started(["A", "B", "C", "D"], "SINGLE_ELIM");
+    const at = ctx({ slug: made.slug });
+    const added = await addHelperRoute(
+      request("POST", { token: made.adminToken, ip, body: { name: "Sam", role: "SCORER" } }),
+      at,
+    );
+    const { token } = (await added.json()) as { token: string };
+    const matches = made.view.stages[0]!.matches;
+    const save = (i: number, body: Record<string, unknown>) =>
+      resultRoute(
+        request("PUT", { token, ip, body }),
+        ctx({ slug: made.slug, matchId: matches[i]!.id }),
+      );
+    for (const i of [0, 1, 2])
+      expect((await save(i, { homeScore: 1, awayScore: 0 })).status).toBe(200);
+    const other = { homeScore: 0, awayScore: 1 };
+    expect((await errorOf(await save(0, other))).code).toBe("CONFIRMATION_REQUIRED");
+    expect(await errorOf(await save(0, { ...other, confirmReset: true }))).toEqual({
+      status: 403,
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("ends for a helper alone when the owner cancels the link", async () => {
+    const { slug, adminToken, scorer, organizer } = await withHelpers();
+    const at = ctx({ slug });
+    const list = await helpersRoute(request("GET", { token: adminToken, ip }), at);
+    const { helpers } = (await list.json()) as { helpers: Array<{ id: string; role: string }> };
+    const helperId = helpers.find((h) => h.role === "SCORER")!.id;
+    const gone = await removeHelperRoute(
+      request("DELETE", { token: adminToken, ip }),
+      ctx({ slug, helperId }),
+    );
+    expect(gone.status).toBe(204);
+    const check = async (token: string) =>
+      (await checkLinkRoute(request("GET", { token, ip }), at)).status;
+    expect([await check(scorer), await check(organizer), await check(adminToken)]).toEqual([
+      401, 204, 204,
+    ]);
+  });
+});
+
+describe("/api/t/:slug/sign-ups", () => {
+  it("takes teams from visitors, whom an organizer accepts", async () => {
+    const { slug, adminToken: token } = await create();
+    const at = ctx({ slug });
+    const ask = (body: unknown) => signUpRoute(request("POST", { body, ip }), at);
+    expect(await errorOf(await ask({ name: "Ants" }))).toEqual({
+      status: 409,
+      code: "INVALID_STATE",
+    });
+    await openSignUpRoute(request("PUT", { token, ip, body: { open: true } }), at);
+    expect((await ask({ name: "Ants" })).status).toBe(204);
+    for (const wrong of [{}, { name: " " }, { name: "x".repeat(61) }, { name: "a\u0000" }])
+      expect((await errorOf(await ask(wrong))).status).toBe(400);
+    expect((await signUpsRoute(request("GET", { ip }), at)).status).toBe(401);
+    const list = await signUpsRoute(request("GET", { token, ip }), at);
+    expect(list.headers.get("cache-control")).toBe("no-store");
+    const { signUps } = (await list.json()) as { signUps: Array<{ id: string; name: string }> };
+    expect(signUps.map((s) => s.name)).toEqual(["Ants"]);
+    const body = { ids: signUps.map((s) => s.id), accept: true };
+    expect((await decideSignUpsRoute(request("PATCH", { token, ip, body }), at)).status).toBe(204);
+    const view = (await (await getViewRoute(request("GET", { ip }), at)).json()) as PublicView;
+    expect(view.teams.map((x) => x.name)).toEqual(["Ants"]);
+  });
+
+  it("is limited per client", async () => {
+    const { slug } = await create();
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++)
+      statuses.push(
+        (await signUpRoute(request("POST", { ip, body: { name: `T${i}` } }), ctx({ slug }))).status,
+      );
+    expect(statuses.slice(0, 30)).toEqual(Array(30).fill(409));
+    expect(statuses[30]).toBe(429);
+  });
+});
+
+describe("backup and restore", () => {
+  it("makes a second tournament from the file of the first", async () => {
+    const { slug, adminToken: token } = await started(["Ants", "Bees", "Cats"]);
+    const at = ctx({ slug });
+    expect((await backupRoute(request("GET", { ip }), at)).status).toBe(401);
+    const saved = await backupRoute(request("GET", { token, ip }), at);
+    expect(saved.headers.get("cache-control")).toBe("no-store");
+    const backup: unknown = await saved.json();
+    const restored = await restoreRoute(request("POST", { ip, body: { backup } }));
+    expect(restored.status).toBe(201);
+    const copy = (await restored.json()) as { slug: string; adminToken: string };
+    expect(copy.slug).not.toBe(slug);
+    const access = await checkLinkRoute(
+      request("GET", { token: copy.adminToken, ip }),
+      ctx({ slug: copy.slug }),
+    );
+    expect(access.status).toBe(204);
+    const bad = await restoreRoute(request("POST", { ip, body: { backup: { podiumBackup: 1 } } }));
+    expect(await errorOf(bad)).toEqual({ status: 400, code: "VALIDATION" });
+  });
+});
+
+describe("with an invite code", () => {
+  beforeEach(() => vi.stubEnv("CREATE_CODE", "spring-pilot-é"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const body = { name: "Cup", sport: "Football", config: { format: "ROUND_ROBIN" } };
+  const send = (route: (r: Request) => Promise<Response>, code?: string) => {
+    const req = request("POST", { body, ip });
+    if (code !== undefined) req.headers.set(INVITE_HEADER, encodeURIComponent(code));
+    return route(req);
+  };
+
+  it("lets only those who know it make a tournament, also from a backup", async () => {
+    const refused = { status: 403, code: "INVITE_REQUIRED" };
+    for (const route of [createTournamentRoute, restoreRoute])
+      for (const code of [undefined, "", "spring", "spring-pilot-é "])
+        expect(await errorOf(await send(route, code))).toEqual(refused);
+    expect((await send(createTournamentRoute, "spring-pilot-é")).status).toBe(201);
+  });
+
+  it("does not count wrong codes as tournaments, but slows down guessing", async () => {
+    const before = await t.db.rateLimit.count({ where: { id: { startsWith: "create" } } });
+    await send(createTournamentRoute, "wrong");
+    expect(await t.db.rateLimit.count({ where: { id: { startsWith: "create" } } })).toBe(before);
+    let last = 0;
+    for (let i = 0; i < 121; i++) last = (await send(createTournamentRoute, `g${i}`)).status;
+    expect(last).toBe(429);
+  });
+});
+
+describe("GET /api/health", () => {
+  it("says whether the database answers", async () => {
+    const ok = await healthRoute(request("GET", { ip }));
+    expect([ok.status, ok.headers.get("cache-control")]).toEqual([200, "no-store"]);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failing = vi.spyOn(t.db.helper, "findFirst").mockImplementationOnce(() => {
+      throw new Error("postgres://user:secret@host");
+    });
+    const bad = await healthRoute(request("GET", { ip }));
+    expect(bad.status).toBe(500);
+    expect(await bad.text()).not.toContain("secret");
+    failing.mockRestore();
+    log.mockRestore();
   });
 });

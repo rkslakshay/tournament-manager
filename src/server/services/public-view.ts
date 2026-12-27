@@ -146,6 +146,7 @@ export function toPublicView(
         advancePerGroup: config.advancePerGroup ?? null,
         custom: config.custom ?? null,
       },
+      signUpOpen: tournament.signUpOpen,
       createdAt: tournament.createdAt.toISOString(),
     },
     teams: teams.map((t) => ({

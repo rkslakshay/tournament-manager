@@ -11,7 +11,7 @@ export async function POST(
 ): Promise<Response> {
   return handle(async () => {
     const { slug } = await params;
-    const admin = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug, "ORGANIZER");
     const { names } = await parseBody(request, addTeamsBody);
     return json({ teams: await addTeams(getDb(), admin, names) }, 201);
   });

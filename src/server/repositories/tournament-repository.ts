@@ -33,6 +33,7 @@ export interface TournamentRecord {
   sport: string;
   status: TournamentStatus;
   config: TournamentConfig;
+  signUpOpen: boolean;
   createdAt: Date;
 }
 
@@ -97,6 +98,7 @@ export function toTournamentRecord(row: TournamentRow): TournamentRecord {
     sport: row.sport,
     status: row.status as TournamentStatus,
     config: parseTournamentConfig(row.config),
+    signUpOpen: row.signUpOpen,
     createdAt: row.createdAt,
   };
 }

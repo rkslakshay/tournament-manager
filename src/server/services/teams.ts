@@ -28,31 +28,36 @@ export async function addTeams(
   const invalid = cleaned.findIndex((r) => !r.success);
   if (invalid !== -1) throw new ServiceError("VALIDATION", `Team name #${invalid + 1} is invalid`);
   const newTeams = cleaned.map((r) => r.data as z.output<typeof teamBody>);
-  const newNames = newTeams.map((t) => t.name);
-  if (newNames.length === 0) throw new ServiceError("VALIDATION", "Provide at least one team");
+  if (newTeams.length === 0) throw new ServiceError("VALIDATION", "Provide at least one team");
 
-  return withTeamChange(db, admin, async (tx, tournamentId) => {
-    const existing = await tx.team.findMany({ where: { tournamentId }, orderBy: { seed: "asc" } });
-    if (existing.length + newNames.length > MAX_TEAMS) {
-      throw new ServiceError("VALIDATION", `A tournament can have at most ${MAX_TEAMS} teams`);
-    }
-    const duplicates = findDuplicates([...existing.map((t) => t.name), ...newNames]);
-    if (duplicates.length > 0) {
-      throw new ServiceError("DUPLICATE", `Duplicate team name: ${duplicates.join(", ")}`, {
-        names: duplicates,
-      });
-    }
-    const nextSeed = existing.length + 1;
-    await tx.team.createMany({
-      data: newTeams.map(({ name, region, rating }, i) => ({
-        tournamentId,
-        name,
-        region: region || null,
-        rating: rating ?? null,
-        nameKey: nameKey(name),
-        seed: nextSeed + i,
-      })),
+  return withTeamChange(db, admin, (tx, tournamentId) => insertTeams(tx, tournamentId, newTeams));
+}
+
+/** Add teams with checked names as the last seeds. Refuses too many, and a name that is taken. */
+export async function insertTeams(
+  tx: Tx,
+  tournamentId: string,
+  teams: ReadonlyArray<{ name: string; region?: string; rating?: number }>,
+): Promise<void> {
+  const existing = await tx.team.findMany({ where: { tournamentId }, select: { name: true } });
+  if (existing.length + teams.length > MAX_TEAMS) {
+    throw new ServiceError("VALIDATION", `A tournament can have at most ${MAX_TEAMS} teams`);
+  }
+  const duplicates = findDuplicates([...existing, ...teams].map((t) => t.name));
+  if (duplicates.length > 0) {
+    throw new ServiceError("DUPLICATE", `Duplicate team name: ${duplicates.join(", ")}`, {
+      names: duplicates,
     });
+  }
+  await tx.team.createMany({
+    data: teams.map(({ name, region, rating }, i) => ({
+      tournamentId,
+      name,
+      region: region || null,
+      rating: rating ?? null,
+      nameKey: nameKey(name),
+      seed: existing.length + 1 + i,
+    })),
   });
 }
 

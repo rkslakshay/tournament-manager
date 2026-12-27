@@ -44,23 +44,29 @@ export async function createTournament(
   }
   const { name, sport } = parsed.data;
   const config = withOrigin(parsed.data.config);
+  return withNewLink(name, async (link) => {
+    const row = await db.tournament.create({
+      data: { ...link, name, sport, status: "REGISTRATION", config },
+    });
+    return toTournamentRecord(row);
+  });
+}
+
+/**
+ * Create a tournament with an address nobody has yet, and a fresh admin code. `create` is called
+ * again with another address in the unlikely case that somebody has it.
+ */
+export async function withNewLink(
+  name: string,
+  create: (link: { slug: string; adminTokenHash: string }) => Promise<TournamentRecord>,
+): Promise<CreatedTournament> {
   const adminToken = generateAdminToken();
   const base = slugify(name);
-
   for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
     const slug = `${base}-${randomSuffix()}`;
     try {
-      const row = await db.tournament.create({
-        data: {
-          slug,
-          name,
-          sport,
-          status: "REGISTRATION",
-          adminTokenHash: hashToken(adminToken),
-          config,
-        },
-      });
-      return { tournament: toTournamentRecord(row), slug, adminToken };
+      const tournament = await create({ slug, adminTokenHash: hashToken(adminToken) });
+      return { tournament, slug, adminToken };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }
@@ -151,6 +157,7 @@ export async function authorizeAdmin(
  */
 export async function prepareAdminLink(db: Db, admin: string | Admin): Promise<string> {
   const token = generateAdminToken();
+  if (typeof admin !== "string" && admin.helper) throw onlyOwner();
   // The code once more: one that was replaced a moment ago must not lead to a new one.
   const where = typeof admin === "string" ? { id: admin } : admin;
   const { count } = await db.tournament.updateMany({
@@ -178,6 +185,9 @@ export async function activateAdminLink(
   });
   if (count === 0) await authorizeAdmin(db, slug, token);
 }
+
+export const onlyOwner = () =>
+  new ServiceError("FORBIDDEN", "Only the owner of the tournament can do this");
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";

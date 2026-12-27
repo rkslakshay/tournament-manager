@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import type { HelperRole } from "@/lib/roles";
 import { notFound, ServiceError } from "./errors";
 
 /** The Prisma client, or a transaction client inside `db.$transaction`. */
@@ -29,11 +30,13 @@ export function getDb(): PrismaClient {
 /** SQLite has one isolation level, so its generated client does not list this one. */
 const isPostgres = "ReadCommitted" in Prisma.TransactionIsolationLevel;
 
-/** Who has shown the admin code of a tournament. The link may be replaced before the change is made. */
-export interface Admin {
-  id: string;
-  adminTokenHash: string;
-}
+/**
+ * Who has shown a code of a tournament: its owner, or a helper with a link of their own. Either link
+ * may be replaced or cancelled before the change is made.
+ */
+export type Admin =
+  | { id: string; adminTokenHash: string; helper?: undefined }
+  | { id: string; helper: { id: string; name: string; role: HelperRole } };
 
 /**
  * Change a tournament. Every change that depends on its state goes through here, so that changes
@@ -46,15 +49,23 @@ export interface Admin {
  * `SELECT ... FOR UPDATE`, which SQLite does not have; there, every transaction has the whole file
  * to itself anyway. Read nothing that decides the change before calling this.
  *
- * For an `Admin` that same statement asks for the code once more, so a change that was waiting when
- * the admin link was replaced is refused. A bare id is for our own scripts and tests.
+ * For an owner that same statement asks for the code once more, so a change that was waiting when
+ * the admin link was replaced is refused. A helper is looked up right after it, once nobody else can
+ * change the tournament: as a condition of the statement, PostgreSQL would answer it from before the
+ * wait. A bare id is for our own scripts and tests.
  */
 export async function changeTournament<T>(
   db: Db,
   admin: string | Admin,
   change: (tx: Tx, tournamentId: string) => Promise<T>,
 ): Promise<T> {
-  const where = typeof admin === "string" ? { id: admin } : admin;
+  const helper = typeof admin === "string" ? undefined : admin.helper;
+  const where =
+    typeof admin === "string"
+      ? { id: admin }
+      : admin.helper
+        ? { id: admin.id }
+        : { id: admin.id, adminTokenHash: admin.adminTokenHash };
   try {
     return await db.$transaction(async (tx) => {
       // Those in line each hold a connection. SQLite has its own limit, of 5 seconds.
@@ -64,6 +75,8 @@ export async function changeTournament<T>(
         data: { revision: { increment: 1 } },
       });
       if (count === 0) throw await whyRefused(tx, where.id);
+      if (helper && (await tx.helper.count({ where: { id: helper.id } })) === 0)
+        throw await whyRefused(tx, where.id);
       return change(tx, where.id);
     });
   } catch (error) {

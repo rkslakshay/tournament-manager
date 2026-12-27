@@ -144,6 +144,7 @@ const WRITES = envNumber("RATE_LIMIT_WRITES_PER_MINUTE", 120);
 
 /** Per client address. */
 const creations = new SharedLimit("create", envNumber("RATE_LIMIT_CREATE_PER_HOUR", 10), HOUR);
+const signUps = new SharedLimit("sign-up", envNumber("RATE_LIMIT_SIGN_UPS_PER_HOUR", 30), HOUR);
 const refusals = new SharedLimit("refused", WRITES, MINUTE);
 /** Per tournament, for those who hold its admin link: strangers cannot use up an organizer's. */
 export const writes = new SharedLimit("write", WRITES, MINUTE);
@@ -155,6 +156,7 @@ const byClient = (limit: SharedLimit) => (request: Request) => {
   return limit.enforce(client, client === UNKNOWN_CLIENT ? UNKNOWN_FACTOR : 1);
 };
 export const limitCreation = byClient(creations);
+export const limitSignUp = byClient(signUps);
 /** Call for a request with a wrong admin code. */
 export const limitRefusal = byClient(refusals);
 

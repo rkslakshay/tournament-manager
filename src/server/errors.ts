@@ -1,6 +1,8 @@
 export type ErrorCode =
   | "VALIDATION"
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
+  | "INVITE_REQUIRED"
   | "NOT_FOUND"
   | "INVALID_STATE"
   | "DUPLICATE"
@@ -15,6 +17,8 @@ export type ErrorCode =
 const STATUS: Record<ErrorCode, number> = {
   VALIDATION: 400,
   UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  INVITE_REQUIRED: 403,
   NOT_FOUND: 404,
   INVALID_STATE: 409,
   DUPLICATE: 409,

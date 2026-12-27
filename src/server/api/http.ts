@@ -48,7 +48,7 @@ const MAX_LISTED_ISSUES = 20;
  * Refuse too many list items, and any text that cannot be stored, whichever field it is in.
  * In a loop: a body nested thousands deep must not use up the call stack.
  */
-function checkContents(body: unknown): void {
+function checkContents(body: unknown, maxItems: number): void {
   const open = [body];
   let items = 0;
   while (open.length > 0) {
@@ -56,14 +56,14 @@ function checkContents(body: unknown): void {
     if (typeof value === "string" && !isCleanText(value))
       throw new ServiceError("VALIDATION", BROKEN_TEXT);
     if (typeof value !== "object" || value === null) continue;
-    if (Array.isArray(value) && (items += value.length) > MAX_LIST_ITEMS)
+    if (Array.isArray(value) && (items += value.length) > maxItems)
       throw new ServiceError("TOO_LARGE", "The request is too large");
     for (const child of Object.values(value)) open.push(child);
   }
 }
 
 /** The body as text, refused as soon as it grows past the limit, whatever its headers claim. */
-async function readText(request: Request): Promise<string> {
+async function readText(request: Request, maxBytes: number): Promise<string> {
   const reader = request.body?.getReader();
   if (!reader) return "";
   const decoder = new TextDecoder();
@@ -73,7 +73,7 @@ async function readText(request: Request): Promise<string> {
     const { done, value } = await reader.read();
     if (done) return text + decoder.decode();
     size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw new ServiceError("TOO_LARGE", "The request is too large");
     }
@@ -89,15 +89,16 @@ async function readText(request: Request): Promise<string> {
 export async function parseBody<Output>(
   request: Request,
   schema: ZodType<Output>,
+  { maxBytes = MAX_BODY_BYTES, maxItems = MAX_LIST_ITEMS } = {},
 ): Promise<Output> {
-  const text = await readText(request);
+  const text = await readText(request, maxBytes);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     throw new ServiceError("VALIDATION", "Request body must be valid JSON");
   }
-  checkContents(raw);
+  checkContents(raw, maxItems);
   const parsed = schema.safeParse(raw);
   if (!parsed.success)
     throw new ServiceError(

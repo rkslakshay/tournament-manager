@@ -366,7 +366,7 @@ async function changeTeam(
       results,
       confirmReset: options.confirmReset === true,
     });
-    await recordChange(tx, aggregate, outcome, { kind, teamId, detail });
+    await recordChange(tx, admin, aggregate, outcome, { kind, teamId, detail });
     return { slug: aggregate.tournament.slug, outcome };
   });
   eventHub.publish(slug, { type: "tournament_updated" });
@@ -376,6 +376,7 @@ async function changeTeam(
 /** Keep what was changed and what it led to. */
 async function recordChange(
   tx: Tx,
+  admin: string | Admin,
   { tournament }: TournamentAggregate,
   { effects, resetMatchIds }: ResultOutcome,
   change: {
@@ -396,6 +397,7 @@ async function recordChange(
       kind: change.kind,
       matchId: change.matchId,
       teamId: change.teamId,
+      by: typeof admin === "string" ? null : admin.helper?.name,
       detail: detail as Prisma.InputJsonObject,
     },
   });
@@ -486,7 +488,7 @@ async function applyResult(
     });
     if (outcome.changedMatchIds.length > 0) {
       const cleared = result.homeScore === null && !result.games;
-      await recordChange(tx, aggregate, outcome, {
+      await recordChange(tx, admin, aggregate, outcome, {
         kind: cleared ? "CLEARED" : hasResult(match) ? "CORRECTION" : "RESULT",
         matchId,
         detail: {

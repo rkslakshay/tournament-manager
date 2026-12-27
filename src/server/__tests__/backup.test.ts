@@ -133,6 +133,13 @@ describe("a file that was changed", () => {
     "an unknown team": (b) => (b.stages[0]!.matches[0]!.homeTeamId = "nobody"),
     "an unknown source": (b) =>
       (b.stages[0]!.matches[0]!.homeSource = { type: "winner", matchId: "nothing" }),
+    "a match that waits for itself": (b) => {
+      const last = b.stages[0]!.matches.at(-1)!;
+      last.homeSource = { type: "winner", matchId: last.id };
+    },
+    "a team where a venue belongs": (b) => (b.stages[0]!.matches[0]!.venueId = b.teams[0]!.id),
+    "a match where a team belongs": (b) =>
+      (b.stages[0]!.matches[0]!.homeTeamId = b.stages[0]!.matches[1]!.id),
     "an unknown venue": (b) => (b.stages[0]!.matches[0]!.venueId = "nowhere"),
     "no matches": (b) => (b.stages = []),
     "matches before the start": (b) => (b.tournament.status = "REGISTRATION"),

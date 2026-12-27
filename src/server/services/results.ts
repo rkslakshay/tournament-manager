@@ -625,7 +625,7 @@ interface Settlement {
 }
 
 /** Work out what a new set of results means for every other match. */
-function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement {
+export function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement {
   const { tournament, teams, stages } = aggregate;
   const { custom } = tournament.config;
   if (custom) {

@@ -6,6 +6,7 @@ import { ServiceError } from "../errors";
 import { loadAggregate } from "../repositories/tournament-repository";
 import { LATEST_CHANGES } from "./history";
 import { toPublicView } from "./public-view";
+import { settle } from "./results";
 import { nameKey } from "./teams";
 import { withNewLink, type CreatedTournament } from "./tournaments";
 
@@ -81,7 +82,7 @@ const broken = () =>
 /**
  * Make a new tournament from a file, with an address and an admin code of its own: the old one, if it
  * still exists, is not touched. The file comes from outside, so every reference in it is checked, and
- * its public page is built once before anything is kept.
+ * its public page and the next steps are worked out once before anything is kept.
  */
 export async function restoreBackup(
   db: Db,
@@ -113,6 +114,11 @@ export async function restoreBackup(
         if (ids.has(old)) throw broken();
         ids.set(old, id);
       };
+      const kinds = {
+        team: new Set(teams.map((t) => t.id)),
+        venue: new Set(backup.venues.map((v) => v.id)),
+        match: new Set(matches.map((m) => m.id)),
+      };
       const own = `${tournament.id}-`;
       for (const { id } of [...stages, ...matches]) {
         if (!id.startsWith(own)) throw broken();
@@ -121,17 +127,18 @@ export async function restoreBackup(
       teams.forEach((t, i) => rename(t.id, `${tournamentId}-team-${i + 1}`));
       if (!fresh) backup.venues.forEach((v, i) => rename(v.id, `${tournamentId}-venue-${i + 1}`));
 
-      const known = <T extends string | null>(id: T): T => {
+      const known = <T extends string | null>(id: T, kind: "team" | "venue" | "match"): T => {
         if (id === null) return id;
-        const now = ids.get(id);
+        const now = kinds[kind].has(id) && ids.get(id);
         if (!now) throw broken();
         return now as T;
       };
       const source = (s: Backup["stages"][number]["matches"][number]["homeSource"]) => {
         if (!s) return Prisma.DbNull;
-        if (s.type === "team") return { ...s, teamId: known(s.teamId) };
-        if (s.type === "winner" || s.type === "loser") return { ...s, matchId: known(s.matchId) };
-        return s.type === "groupRank" && ids.has(s.group) ? { ...s, group: known(s.group) } : s;
+        if (s.type === "team") return { ...s, teamId: known(s.teamId, "team") };
+        if (s.type === "winner" || s.type === "loser")
+          return { ...s, matchId: known(s.matchId, "match") };
+        return s.type === "groupRank" ? { ...s, group: ids.get(s.group) ?? s.group } : s;
       };
       /** In the history, matches of a Swiss round that was paired again no longer exist. */
       const past = (detail: unknown): Prisma.InputJsonValue =>
@@ -141,7 +148,7 @@ export async function restoreBackup(
 
       await tx.team.createMany({
         data: teams.map((t, i) => ({
-          id: known(t.id),
+          id: known(t.id, "team"),
           tournamentId,
           name: t.name,
           nameKey: nameKey(t.name),
@@ -158,11 +165,15 @@ export async function restoreBackup(
       });
       if (!fresh) {
         await tx.venue.createMany({
-          data: backup.venues.map((v) => ({ id: known(v.id), tournamentId, name: v.name })),
+          data: backup.venues.map((v) => ({
+            id: known(v.id, "venue"),
+            tournamentId,
+            name: v.name,
+          })),
         });
         await tx.stage.createMany({
           data: stages.map((s) => ({
-            id: known(s.id),
+            id: ids.get(s.id)!,
             tournamentId,
             order: s.order,
             type: s.type,
@@ -173,12 +184,12 @@ export async function restoreBackup(
           data: stages.flatMap((s) =>
             s.matches.map((m) => ({
               ...m,
-              id: known(m.id),
-              stageId: known(s.id),
-              homeTeamId: known(m.homeTeamId),
-              awayTeamId: known(m.awayTeamId),
-              winnerTeamId: known(m.winnerTeamId),
-              venueId: known(m.venueId),
+              id: known(m.id, "match"),
+              stageId: ids.get(s.id)!,
+              homeTeamId: known(m.homeTeamId, "team"),
+              awayTeamId: known(m.awayTeamId, "team"),
+              winnerTeamId: known(m.winnerTeamId, "team"),
+              venueId: known(m.venueId, "venue"),
               homeSource: source(m.homeSource),
               awaySource: source(m.awaySource),
               games: m.games ?? Prisma.DbNull,
@@ -191,7 +202,7 @@ export async function restoreBackup(
             ...c,
             tournamentId,
             matchId: c.matchId && (ids.get(c.matchId) ?? c.matchId),
-            teamId: known(c.teamId),
+            teamId: known(c.teamId, "team"),
             detail: past(c.detail),
           })),
         });
@@ -199,6 +210,12 @@ export async function restoreBackup(
       const aggregate = await loadAggregate(tx, tournamentId);
       try {
         toPublicView(aggregate, []);
+        // Matches that wait for each other in a circle would fail on every later result.
+        if (stages.length > 0)
+          settle(
+            aggregate,
+            aggregate.stages.flatMap((s) => s.matches),
+          );
       } catch {
         throw broken();
       }

@@ -5,7 +5,7 @@ import { GET as getView } from "@/app/api/t/[slug]/route";
 import { POST as schedule } from "@/app/api/t/[slug]/schedule/route";
 import { PUT as activate } from "@/app/api/t/[slug]/admin-link/route";
 import { clientAddress, UNKNOWN_CLIENT } from "@/server/api/client-address";
-import { RateLimiter, SharedLimit, takeStream } from "@/server/api/rate-limit";
+import { limitRead, RateLimiter, SharedLimit, takeStream } from "@/server/api/rate-limit";
 import type { TestDb } from "@/server/__tests__/test-db";
 import { ctx, request, useApiTestDb } from "./api-test-utils";
 
@@ -275,10 +275,12 @@ describe("rate-limited routes", () => {
     const { slug } = await create("60.0.0.1");
     const before = await t.db.rateLimit.count();
     const read = (ip: string) => getView(request("GET", { ip }), ctx({ slug }));
-    const statuses = [];
-    for (let i = 0; i < 3_001; i++) statuses.push((await read("60.0.0.2")).status);
-    expect(statuses.filter((s) => s === 200)).toHaveLength(3_000);
-    expect(statuses.at(-1)).toBe(429);
+    expect((await read("60.0.0.2")).status).toBe(200);
+    // Only counted, by what the route calls: 3,000 whole requests take a busy computer over 30 s.
+    const counted = request("GET", { ip: "60.0.0.2" });
+    for (let i = 0; i < 2_998; i++) limitRead(counted);
+    expect((await read("60.0.0.2")).status).toBe(200);
+    expect((await read("60.0.0.2")).status).toBe(429);
     expect((await read("60.0.0.3")).status).toBe(200);
     expect(await t.db.rateLimit.count()).toBe(before);
   });

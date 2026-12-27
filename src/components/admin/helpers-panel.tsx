@@ -2,12 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { Loading } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Select, TextInput } from "@/components/ui/field";
-import { failureText } from "@/lib/api-client";
+import { ApiError, failureText } from "@/lib/api-client";
 import { HELPER_ROLES, ROLE_LABELS, type HelperRole } from "@/lib/roles";
 import { adminUrl } from "@/lib/wizard";
 import type { AdminActions } from "./admin-app";
@@ -39,7 +38,9 @@ export function HelpersPanel({ slug, actions }: { slug: string; actions: AdminAc
     let current = true;
     api<{ helpers: Helper[] }>("helpers").then(
       (res) => current && setHelpers(res.helpers),
-      () => current && setFailed(true),
+      // The page itself says when a link is refused.
+      (error: unknown) =>
+        current && setFailed(!(error instanceof ApiError && error.code === "UNAUTHORIZED")),
     );
     return () => {
       current = false;
@@ -92,7 +93,6 @@ export function HelpersPanel({ slug, actions }: { slug: string; actions: AdminAc
           The helpers could not be loaded. Open this page again.
         </p>
       )}
-      {!helpers && !failed && <Loading className="mt-3" />}
       {helpers && helpers.length > 0 && (
         <ul className="mt-3 divide-y divide-line" aria-label="Helpers">
           {helpers.map((h) => (
@@ -129,7 +129,7 @@ export function HelpersPanel({ slug, actions }: { slug: string; actions: AdminAc
             value={made.url}
             aria-label={`Link for ${made.name}`}
             onFocus={(e) => e.currentTarget.select()}
-            className="font-mono text-xs"
+            className="font-mono"
           />
           <CopyButton key={made.url} text={made.url} label="Copy helper link" />
         </div>

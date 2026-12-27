@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ShareButton } from "@/components/share-button";
+import { ApiError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { PublicView } from "@/lib/public-view";
@@ -28,7 +29,9 @@ export function SignUpsPanel({ view, actions }: { view: PublicView; actions: Adm
         setWaiting(res.signUps);
         setFailed(false);
       },
-      () => current && setFailed(true),
+      // The page itself says when a link is refused.
+      (error: unknown) =>
+        current && setFailed(!(error instanceof ApiError && error.code === "UNAUTHORIZED")),
     );
     return () => {
       current = false;

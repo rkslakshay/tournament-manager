@@ -66,6 +66,12 @@ test("a co-organizer runs the tournament, but cannot remove it or let others in"
   const { adminUrl } = await startedTournament(request, LEAGUE, ["Ants", "Bees"]);
   await page.goto(adminUrl);
   const link = await addHelper(page, "Kim", "Co-organizer");
+  // The owner tries the link on their own device, and is the owner again afterwards.
+  await page.goto(link);
+  await expect(page.getByText("You are helping as co-organizer")).toBeVisible();
+  await expect(page).not.toHaveURL(/token/);
+  await page.reload();
+  await expect(page.getByText("You are managing this tournament")).toBeVisible();
   const context = await browser.newContext();
   const kim = await context.newPage();
   await kim.goto(link);

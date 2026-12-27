@@ -83,7 +83,7 @@ export function RestoreForm() {
               disabled={!hydrated}
               aria-describedby={describedBy}
               onChange={(e) => void read(e.target.files?.[0])}
-              className="block w-full text-sm file:mr-4 file:h-11 file:cursor-pointer file:rounded-control file:border file:border-solid file:border-line-strong file:bg-surface file:px-4 file:font-semibold file:text-fg"
+              className="block w-full text-base file:mr-4 file:h-11 file:cursor-pointer file:rounded-control file:border file:border-solid file:border-line-strong file:bg-surface file:px-4 file:font-semibold file:text-fg sm:text-sm"
             />
           )}
         </Field>

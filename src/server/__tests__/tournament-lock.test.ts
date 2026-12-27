@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TournamentConfigInput } from "@/lib/tournament-config";
 import type { Db, Tx } from "@/server/db";
 import { setMatchStatus } from "@/server/services/match-status";
+import { addHelper, removeHelper } from "@/server/services/helpers";
 import { recordResult, setWithdrawn } from "@/server/services/results";
 import { scheduleTournament } from "@/server/services/schedule";
 import { startTournament } from "@/server/services/start-tournament";
@@ -394,6 +395,21 @@ describe("a change in line while the admin link is replaced", () => {
       adminTokenHash: hashToken("new"),
       pendingTokenHash: null,
     });
+  });
+});
+
+describe("a change of a helper in line while their link is removed", () => {
+  it("is refused", async () => {
+    const id = await prepared(league, 4);
+    const { helper } = await addHelper(t.db, id, { name: "Sam", role: "SCORER" });
+    const admin = { id, helper: { id: helper.id, name: "Sam", role: "SCORER" as const } };
+    const { results } = await overlap(
+      (db) => removeHelper(db, id, helper.id),
+      () => recordResult(t.db, admin, `${id}-r1m1`, { homeScore: 3, awayScore: 1 }),
+    );
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    expect(results[1]).toMatchObject({ reason: { code: "UNAUTHORIZED" } });
+    expect((await stateOf(id)).changes).toBe(0);
   });
 });
 

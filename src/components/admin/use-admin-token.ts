@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { claimedRole, mayDo } from "@/lib/roles";
 
 const PREFIX = "tm-admin-token:";
 const storageKey = (slug: string) => `${PREFIX}${slug}`;
@@ -101,7 +102,11 @@ export function useAdminToken(slug: string): {
   }, [token, router]);
 
   const confirm = useCallback(() => {
-    if (token && readAdminToken(slug) !== token) saveAdminToken(slug, token);
+    if (!token) return;
+    const stored = readAdminToken(slug);
+    // An owner who tries the link of a helper must not lose their own by it.
+    if (stored && !mayDo(claimedRole(token), claimedRole(stored))) return;
+    if (stored !== token) saveAdminToken(slug, token);
   }, [slug, token]);
 
   const forget = useCallback(() => {

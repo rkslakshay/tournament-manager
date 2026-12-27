@@ -30,14 +30,30 @@ documents and the layout of one settings file, not the app or its tests.
 | The failed test, 40 times          | 30 passed, then stopped                      | Windows crashed in a driver of the security software                                                                             |
 | The same again, from the beginning | **40 of 40 passed**, 2.5 to 4.2 s each       | A quiet computer                                                                                                                 |
 
-- **The one failure is not explained.** It did not come back in 70 further runs of that test alone and two of the whole iPhone-size
-  set, the second of them with up to 120 threads waiting. It fits the late pages described below, but its recording was overwritten,
-  so that is likely and not proven. Nothing was changed to make it pass.
+**The same once more, on `00f5563`,** which changed only documents. Chromium, Firefox and WebKit gave the same clean results. The rest did not at first:
+
+| Run                   | Result                                                       | What was going on                                                     |
+| --------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Unit tests, first     | 8 failed, all time limits and one file still open after them | Another program used all processors, 150 to 240 threads waiting       |
+| PostgreSQL 17, first  | Stopped: no connection to the new database server            | The same, up to 430 waiting                                           |
+| iPhone size, first    | 5 failed, all while waiting for a page                       | The same, about 250 waiting, in just those minutes                    |
+| Unit tests, second    | 1 failed: reading limit, over its 30 s                       | A laptop on battery. **A weakness of the test, now fixed,** see below |
+| PostgreSQL 17, second | 349 passed                                                   | Quiet                                                                 |
+| iPhone size, second   | 2 failed; not valid                                          | The battery ran empty and the laptop slept for 11 hours               |
+
+- **The reading limit** was tested with 3,001 whole requests in a row. They took 2 s alone but 7 to 18 s among all other tests, and
+  more on battery. Now three go through the route and the others are only counted, in 0.2 s. The test still fails when the limit is
+  2,999 or 3,001, or when the route does not count. The app did not change.
+- **The one failure of `live-shelf.spec.ts:116` is not explained.** It did not come back in 70 further runs of that test alone, nor in
+  the whole iPhone-size runs after it. It fits the late pages described below, but its recording was overwritten, so that is likely
+  and not proven. Nothing was changed to make it pass.
+- **What to expect:** on a computer that is busy, on battery or asleep, these tests can run out of time. No time limit was raised.
 - **The clipboard:** its count did not move during the 40 repeats and the first whole iPhone-size run after them. During the second
   it moved five times; each time Windows named another program in daily use as the owner, never a browser of the tests. During the
   very first run it moved too, and who moved it was not recorded.
 
-**GitHub CI** has still not run for this branch, and nothing ran on Vercel or Neon.
+**GitHub CI** has still not run for this branch, and nothing ran on Vercel or Neon. The results for the last commit are in the
+description of the pull request.
 
 ## Release candidate, hardened (2026-12-26)
 

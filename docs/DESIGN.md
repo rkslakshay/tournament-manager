@@ -52,6 +52,16 @@ PATCH  /api/t/:slug/teams/:id                (admin) { name } correct a name, at
 PUT    /api/t/:slug/teams/:id/withdrawn      (admin) { withdrawn, voidResults?, reopen?, confirmReset? }
 PUT    /api/t/:slug/teams/:id/adjustments    (admin) { adjustments, confirmReset? } points added or taken away
 GET    /api/t/:slug/history                  (admin) the latest 200 changes
+POST   /api/tournaments/restore              { backup, name?, fresh? } a new tournament from a backup file
+GET    /api/health                           200 when the site reaches its database
+GET    /api/t/:slug/backup                   (admin) everything for a file, history included: no codes or sign-ups
+GET    /api/t/:slug/helpers                  (owner) who has a link of their own
+POST   /api/t/:slug/helpers                  (owner) { name, role } -> { helper, token }, once
+DELETE /api/t/:slug/helpers/:helperId        (owner) stop one link
+POST   /api/t/:slug/sign-ups                 (public) { name } a team asks to take part
+GET    /api/t/:slug/sign-ups                 (admin) teams that wait for an answer
+PUT    /api/t/:slug/sign-ups                 (admin) { open }
+PATCH  /api/t/:slug/sign-ups                 (admin) { ids, accept }
 PUT    /api/t/:slug/format                   (admin) { config } change the format before the start
 GET    /api/t/:slug/admin-link               (admin) is this code valid?
 POST   /api/t/:slug/admin-link               (admin) prepare a new code
@@ -60,7 +70,10 @@ PUT    /api/t/:slug/matches/:id/forfeit      (admin) { teamId } forfeits; oppone
 POST   /api/t/:slug/schedule                 (admin) run auto-scheduler
 ```
 
-Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, message, details? } }` with proper HTTP status.
+Admin auth: `Authorization: Bearer <token>` header. The token is the owner's or a helper's. Scorekeepers may
+only check their link, enter results and mark matches live; co-organizers may do all that says (admin) except
+removing the tournament and replacing the admin link; the rest is for the owner. Where `CREATE_CODE` is set, making or restoring
+a tournament also needs `X-Podium-Invite`. Errors: `{ error: { code, message, details? } }` with proper HTTP status.
 
 ## Edge cases the design must handle
 

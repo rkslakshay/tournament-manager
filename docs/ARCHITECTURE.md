@@ -45,7 +45,8 @@ PENDING ──► SCHEDULED ──► LIVE ──► FINISHED
 `prisma/schema.prisma` is the source; this is the outline.
 
 ```
-Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, config(JSON) }
+Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, signUpOpen,
+             config(JSON) }
 Team       { id, tournamentId, name, seed, groupLabel?, region?, rating?, withdrawn,
              voided, adjustments(JSON) }
 Stage      { id, tournamentId, order, type(ROUND_ROBIN|GROUP|SWISS|SINGLE_ELIM|DOUBLE_ELIM), config(JSON) }
@@ -55,7 +56,9 @@ Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL)?,
              decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|REVISED_TARGET|NO_RESULT|WALKOVER)?,
              details(JSON)?, scheduledAt?, venueId?, version }
 Venue      { id, tournamentId, name }
-Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
+Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), by?, at }
+Helper     { id, tournamentId, name, role(SCORER|ORGANIZER), tokenHash, createdAt }
+SignUp     { id, tournamentId, name, createdAt }
 ```
 
 - `config` holds the format and its rules, checked with zod (`src/lib/tournament-config.ts`). A custom
@@ -68,7 +71,7 @@ Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
 - `details` holds overs and typed-in bonus points. `adjustments` are points added or taken away, each with a
   reason and the stage it belongs to. Net run rate and every total are worked out from these, never stored.
 - `Change` is the history: what was before, what came after, and what it moved further on. It is written in the
-  same transaction as the change. There are no accounts, so it cannot say who.
+  same transaction as the change. `by` is the name of the helper who made it, empty for the owner.
 
 ## 3. Engine modules
 
@@ -229,6 +232,8 @@ once, when React takes over.
 - All write endpoints require the token. Public endpoints are read-only.
 - The token sits after `#` in the link, which browsers never send. Replacing it takes two steps, so a lost reply locks nobody out.
 - Limits hold across servers and ignore addresses that a client only claims. Requests over 100 KB are refused before they are validated.
+- Helpers have codes of their own with a role, checked like the owner's: on arrival and again inside the change. A route is for the owner alone unless it names a lower role (`requireAdmin`).
+- A backup file (`src/lib/backup.ts`) is foreign input: restoring checks every reference and builds the public page before it saves.
 - Never expose admin token hash or internal IDs that are not needed.
 
 ## 7. Testing strategy

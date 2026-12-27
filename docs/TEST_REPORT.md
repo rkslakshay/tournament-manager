@@ -3,6 +3,32 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Ready for invited clubs (2026-12-27)
+
+The branch `feature/pilot-foundation`, on this computer. Not on GitHub, not on a host.
+
+| Check                                                             | Result                                                                                                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint of the app, tests and scripts; types                         | Clean                                                                                                                                                                 |
+| `npm test`                                                        | 936 passed, 4 skipped                                                                                                                                                 |
+| Coverage, one test earlier                                        | 96.6% of statements; engine 100% of lines, 95.2% of branches                                                                                                          |
+| `npm run test:pg` (PostgreSQL 17, thrown away after)              | 409 passed; no difference between migrations and schema                                                                                                               |
+| `npm audit`                                                       | 0 found                                                                                                                                                               |
+| `npm run build:prod`                                              | **Not checked.** The try got stuck connecting to its throwaway database, before the build began. An ordinary build passed earlier the same day, before the last fixes |
+| Chromium, desktop and phone, all tests                            | 175 passed, 3 skipped (made for the other screen size)                                                                                                                |
+| Firefox and WebKit: new screens, access, whole run, accessibility | 27 of 30, then the two files with failures: 19 of 20, then 5 of 5                                                                                                     |
+
+**Runs that were not clean:**
+
+| Run                       | Result                               | Cause                                                                                                                       |
+| ------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| First of all, Chromium    | Could not start                      | Windows crashed in a driver of the security software; afterwards no program could open a network port for a while           |
+| Chromium, all tests       | 5 failed                             | **Faults of the new screens, fixed:** a second message beside the page's own (3), text small enough that phones zoom in (2) |
+| Firefox and WebKit, first | 3 failed                             | **The second message again,** now fixed at its cause (2); a new test that reloaded too early (1)                            |
+| Firefox and WebKit, again | 1 failed: `device-access.spec.ts:97` | The limit of 60 s. A local AI program used the processor, tests took two to four times as long; then 5 of 5                 |
+
+Not tried: real phones, a real screen reader, a live host, and the other test files in Firefox and WebKit.
+
 ## Preparing the pull request (2026-12-26)
 
 All of `e86dca9`, on this computer, in a fresh copy made with `npm ci`; no second tries. The commits after `8a83ff5` changed

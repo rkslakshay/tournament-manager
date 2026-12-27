@@ -2,7 +2,8 @@
 
 Every picture is the running app with demo data, taken by `npm run screenshots` (`error.png` is from
 `npm run inspection`). The pictures were taken on 2026-12-24, before **Remove tournament** on the admin page and **Privacy and
-contact** at the bottom of every page were added; those two are not in them.
+contact** at the bottom of every page were added; those two are not in them. Nor are the screens of 2026-12-27: **Helpers**, **Sign-up** and **Backup and next edition** on
+the admin page, **Take part** on the public page, and **Restore from a backup file**.
 
 ## See it yourself
 
@@ -212,4 +213,4 @@ Standings, brackets and dark mode are in the [README](../README.md); a Swiss tab
 
 **Working or placeholder?** Everything shown works against the database. The only illustration is the
 "Saturday League" table on the home page, which is labelled "Example". There are no placeholder
-buttons. Not built: accounts, team self-registration.
+buttons. Not built: accounts, payments.

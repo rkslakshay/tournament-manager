@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-12-27: Ready for invited clubs
+
+- **Helpers** get links of their own as scorekeeper or co-organizer. The owner stops each one alone, and the history names who made a change. Every admin route is for the owner unless it names a lower role; a test goes through all 24 with each role.
+- **Teams sign up** on the public page once the organizer opens it. Nothing is public before the organizer accepts.
+- **Backup file:** download, restore as a new tournament, or start again with the same teams. Six formats were saved half way, restored and played to the same end.
+- **For the operator:** `CREATE_CODE`, `OPERATOR_NAME`, `OPERATOR_CONTACT`, `/api/health`, a check of the settings at the start, `scripts/takedown.mjs`.
+- **One migration,** `20261227090000_helpers_and_sign_ups`: it only adds. Tried on a copy of the development database, where every row stayed. `prisma/dev.db` itself was not migrated, so this branch needs a [migrated copy](DEPLOYMENT.md#sqlite-migrate-a-copy-then-swap) before it runs with it.
+- **Plan** for a commercial product, with prices and rules of hosts read today: [COMMERCIAL.md](COMMERCIAL.md).
+- No new dependency. Not pushed, not merged, not deployed.
+
 ## 2026-12-26: Preparing the pull request
 
 - **Looked through** everything that differs from `main`, and the whole history, for secrets, databases and private files: none found.

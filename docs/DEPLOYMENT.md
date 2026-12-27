@@ -164,6 +164,7 @@ Each problem is one line of JSON:
 | `request_failed`            | A request ended with an unexpected error; nothing was saved                                         | Look at `at`, the place in the code                                        |
 | `change_not_saved`          | A change waited too long for others of the same tournament                                          | Once is harmless. Often: somebody sends many changes                       |
 | `limit_reached`             | A [limit](SECURITY.md#limits) refused somebody. At most one line a minute for each limit and server | `create`: many new tournaments, perhaps abuse. `refused`: many wrong codes |
+| `config_problem`            | A setting is missing or makes no sense                                                              | The line names it: [settings](#environment-variables)                      |
 | `shared_limits_unavailable` | Limits are counted by each server alone                                                             | As for the database; a missing `RateLimit` table means a missing migration |
 | `redis_…`, `live_…`         | Live updates are late; pages still refresh every 30 seconds                                         | Check `REDIS_URL`, if you use it                                           |
 
@@ -171,6 +172,18 @@ Each problem is one line of JSON:
   with the result or not at all, so there is no separate alarm for it.
 - **A failed migration** stops the build; the version before stays online. See the build log.
 - **Is it up?** `npm run check:live -- https://your-app.vercel.app`, before and during an event.
+- **One answer for a monitor:** `/api/health` says 200 when the site reaches its database. Each call wakes
+  the database, so the same care applies as below.
+- **Settings:** a server that starts with a missing or senseless setting logs `config_problem` with its name.
+- **A complaint about a tournament:** look at it, then remove it if needed. `prod.env` is a private file
+  outside the project with `DATABASE_URL`; `npm run db:pg:generate` has to come first on a computer that used SQLite.
+
+  ```powershell
+  node --env-file=C:\private\prod.env scripts/takedown.mjs https://your-site/t/the-address
+  ```
+
+  It only shows the tournament. With `--remove` at the end it deletes it for good.
+
 - **An alarm by itself, free, not set up:** a scheduled GitHub workflow that runs `check:live`; GitHub can
   write you an e-mail when it fails. Not more often than once an hour: each check wakes the database, and one
   that is never left alone for 5 minutes uses 180 of its 100 free hours a month (0.25 × 720). GitHub stops such
@@ -701,16 +714,19 @@ admin page instead.) This also makes the old link stop working.
 
 ### Environment variables
 
-| Variable                       | Required     | Notes                                                                                                                                                    |
-| ------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                 | yes          | Neon pooled string plus `&pgbouncer=true&connect_timeout=15`                                                                                             |
-| `DIRECT_URL`                   | yes          | Neon direct string, used for migrations                                                                                                                  |
-| `NEXT_PUBLIC_SITE_URL`         | recommended  | Full `https://` address; used for link previews                                                                                                          |
-| `REDIS_URL`                    | no           | Skip for the trial. Instant cross-instance updates, `rediss://...`                                                                                       |
-| `RATE_LIMIT_CREATE_PER_HOUR`   | no           | Default `10` new tournaments per network address                                                                                                         |
-| `RATE_LIMIT_WRITES_PER_MINUTE` | no           | Default `120` changes per tournament, and as many wrong codes per network address                                                                        |
-| `RATE_LIMIT_READS_PER_MINUTE`  | no           | Default `3000` API reads per network address and server                                                                                                  |
-| `TRUSTED_PROXIES`              | no on Vercel | How many proxies of your own add to `X-Forwarded-For`. Vercel counts as `1` by itself. Elsewhere the default is `0`: all visitors share one larger limit |
+| Variable                            | Required               | Notes                                                                                                                                                    |
+| ----------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                      | yes                    | Neon pooled string plus `&pgbouncer=true&connect_timeout=15`                                                                                             |
+| `DIRECT_URL`                        | yes                    | Neon direct string, used for migrations                                                                                                                  |
+| `NEXT_PUBLIC_SITE_URL`              | recommended            | Full `https://` address; used for link previews                                                                                                          |
+| `REDIS_URL`                         | no                     | Skip for the trial. Instant cross-instance updates, `rediss://...`                                                                                       |
+| `RATE_LIMIT_CREATE_PER_HOUR`        | no                     | Default `10` new tournaments per network address                                                                                                         |
+| `RATE_LIMIT_WRITES_PER_MINUTE`      | no                     | Default `120` changes per tournament, and as many wrong codes per network address                                                                        |
+| `RATE_LIMIT_READS_PER_MINUTE`       | no                     | Default `3000` API reads per network address and server                                                                                                  |
+| `RATE_LIMIT_SIGN_UPS_PER_HOUR`      | no                     | Default `30` teams that sign up on public pages per network address                                                                                      |
+| `CREATE_CODE`                       | no                     | With it, only people who know this code can create or restore tournaments. At least 8 characters. For a trial with invited clubs                         |
+| `OPERATOR_NAME`, `OPERATOR_CONTACT` | before strangers visit | Shown on the privacy page: who runs the site, and an email or `https://` address. Read during the build, so redeploy after a change                      |
+| `TRUSTED_PROXIES`                   | no on Vercel           | How many proxies of your own add to `X-Forwarded-For`. Vercel counts as `1` by itself. Elsewhere the default is `0`: all visitors share one larger limit |
 
 `vercel.json` runs `npm run build:prod`: generate the PostgreSQL client, apply pending migrations
 over `DIRECT_URL`, then `next build`. What that means for a site with data: [Migrations](#migrations).

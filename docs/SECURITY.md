@@ -16,6 +16,7 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 | Writes             | Every write sends `Authorization: Bearer <code>`. Without the right code: 401.                                                                                                                                               | `src/server/api/auth.ts`             |
 | Replacing the link | Two steps: prepare a new code (stored hashed as pending), then activate it **with the new code**. Every earlier code stops at once. Of two racing replacements only the latest prepared one can win (one conditional write). | `src/server/services/tournaments.ts` |
 | Public pages       | Read-only. They never contain the admin code or its hash.                                                                                                                                                                    | `src/server/services/public-view.ts` |
+| Helpers            | Up to 30 per tournament, each with a code of their own (256 bits, stored hashed) and a role from the database. The owner stops one without the others, also a change of theirs that is still waiting.                        | `src/server/services/helpers.ts`     |
 
 ## Checks at the boundary
 
@@ -44,7 +45,9 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
 - **Search engines:** tournament pages, their pictures and the API send `X-Robots-Tag: noindex`. That is
   a request, not protection. There is no `robots.txt`: a crawler that may not open a page would not see
   the header.
-- **Uploads:** none. Podium accepts no files.
+- **Uploads:** none are stored. A backup file is read in the browser and sent as JSON of up to 4 MB, the only
+  larger request. It is checked with a strict schema, every reference in it must exist in the file, and the public page is built
+  from it before anything is saved. It becomes a new tournament and never touches another one.
 - **HTML:** React escapes everything a visitor typed. `dangerouslySetInnerHTML` is used once, for a fixed
   script in `src/app/layout.tsx` that sets the light or dark theme; no input reaches it.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
@@ -86,14 +89,15 @@ Changing the theme script changes its hash; a unit test says so.
 
 ## Limits
 
-| What                        | Limit                             | Counted per                | Where the count lives |
-| --------------------------- | --------------------------------- | -------------------------- | --------------------- |
-| New tournaments             | 10 an hour                        | network address            | database, all servers |
-| Requests with a wrong code  | 120 a minute                      | network address            | database, all servers |
-| Changes with the right code | 120 a minute                      | tournament                 | database, all servers |
-| Automatic scheduling        | 10 a minute                       | tournament                 | database, all servers |
-| Reading through the API     | 3,000 a minute                    | network address            | memory of each server |
-| Live connections            | 200 per address, 2,000 per server | network address and server | memory of each server |
+| What                        | Limit                                  | Counted per                | Where the count lives |
+| --------------------------- | -------------------------------------- | -------------------------- | --------------------- |
+| New tournaments             | 10 an hour                             | network address            | database, all servers |
+| Requests with a wrong code  | 120 a minute                           | network address            | database, all servers |
+| Changes with the right code | 120 a minute                           | tournament                 | database, all servers |
+| Teams that sign up          | 30 an hour; 128 waiting per tournament | network address            | database, all servers |
+| Automatic scheduling        | 10 a minute                            | tournament                 | database, all servers |
+| Reading through the API     | 3,000 a minute                         | network address            | memory of each server |
+| Live connections            | 200 per address, 2,000 per server      | network address and server | memory of each server |
 
 Too many requests get 429 with `Retry-After`. A page that is refused a live connection asks every 10
 seconds instead.
@@ -125,18 +129,18 @@ seconds instead.
 4. **Reading is limited loosely.** The limits for reading and live connections hold per server, and the
    HTML pages have none of their own; the firewall of the host is the place for that
    (`docs/DEPLOYMENT.md`, step 7).
-5. **Anyone can create tournaments.** There is no captcha or sign-up. A slug is hard to guess but
+5. **Anyone can create tournaments,** unless `CREATE_CODE` is set. There is no captcha or account. A slug is hard to guess but
    is not secret: anyone with the public link sees the tournament.
 6. **Hosting limits.** The free plans in `docs/DEPLOYMENT.md` (Vercel Hobby, Neon Free) cap
    compute, connections and storage. A busy day or an attack can hit them, and the site then
    answers with errors until the limit resets. Nothing is paid, so nothing is charged.
 7. **Backups are manual.** Neon keeps a short history; a real backup is a `pg_dump` run by hand
-   (`docs/DEPLOYMENT.md`, Backups). Removing a tournament cannot be undone without one.
+   (`docs/DEPLOYMENT.md`, Backups). Organizers can download a file of their own tournament. Removing a tournament cannot be undone without one.
    Migrations have no automatic way back: back up before a release that has one.
-8. **Corrections are kept, not signed.** The history of changes shows what changed and when, but
-   not who: everyone with the link is the same organizer.
-9. **No private contact address.** The privacy page points to the public issue list on GitHub. The owner
-   has to choose an address, and check the page against the law that applies, before a public launch.
+8. **The history is a record, not proof.** It names the helper whose link was used. Everyone with the owner's
+   link is the same owner.
+9. **No private contact address yet.** Set `OPERATOR_CONTACT`; until then the privacy page points to the public issue
+   list on GitHub. The owner has to choose an address, and check the page against the law that applies, before a public launch.
 
 ## Migrations
 
@@ -149,7 +153,9 @@ existing tournaments still load through the new code. The original `prisma/dev.d
 
 ## Before a trial
 
-- Send the admin link only to organizers, and the public link to everyone else.
+- Give helpers links of their own instead of the admin link, and stop them after the event.
+- For invited clubs only, set `CREATE_CODE`.
+- Keep the admin link to yourself, and the public link to everyone else.
 - On a shared computer, use _Remove from this device_ after a session.
 - If the admin link leaks, use _Replace admin link_ at once.
 - Take a `pg_dump` before and after match days.

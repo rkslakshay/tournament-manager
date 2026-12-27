@@ -37,7 +37,7 @@ Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby),
 
 **Risks to know**
 
-- **Non-commercial only.** Vercel's terms limit Hobby to "personal or non-commercial use" and allow
+- **Non-commercial only.** What a commercial start would need: [docs/COMMERCIAL.md](docs/COMMERCIAL.md). Vercel's terms limit Hobby to "personal or non-commercial use" and allow
   removal without notice. The pages read do not say how entry fees, sponsors or ads are treated, so
   ask Vercel before using it for an event that takes money.
 - **How much use fits in a month.** A visible tournament page keeps a connection and re-syncs every
@@ -97,7 +97,7 @@ in its own files, which no audit sees; they too run only while building.
 
 ## Not built
 
-Team self-registration, undoing the start, and times for Swiss rounds after the first. Workarounds are in
+Accounts and recovery of a lost admin link, payments, undoing the start, and times for Swiss rounds after the first. Workarounds are in
 [REAL_TOURNAMENT_TEST.md](REAL_TOURNAMENT_TEST.md).
 
 ## What was checked

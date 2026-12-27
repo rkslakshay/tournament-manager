@@ -207,3 +207,15 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [ ] 15.9 Next.js 16, then Prisma 7, each on its own ([why not yet](../PRODUCTION_READINESS.md))
 - [ ] 15.8 Protect `main` on GitHub (owner, [steps](DEPLOYMENT.md#before-every-release))
 - [ ] 15.4 A private contact address, and a check of the privacy page (owner, see [BLOCKERS.md](../BLOCKERS.md))
+
+## Phase 16: Ready for invited clubs
+
+Why these, and what comes after: [COMMERCIAL.md](COMMERCIAL.md).
+
+- [x] 16.1 Helpers with links of their own, as scorekeeper or co-organizer; the history names them
+- [x] 16.2 Teams sign up on the public page; the organizer accepts or declines
+- [x] 16.3 Backup file, restore, and a next edition with the same teams
+- [x] 16.4 For the operator: invite code, contact, health address, check of the settings, takedown script
+- [ ] 16.5 First deployment, a restore tried there, and a trial with three to five clubs (owner)
+- [ ] 16.6 Recovery of a lost admin link by email (needs an email service, owner)
+- [ ] 16.7 An alarm, and automatic backups to another place, once deployed

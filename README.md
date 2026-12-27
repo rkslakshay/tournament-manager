@@ -46,6 +46,10 @@ before you put it on the internet.
   A team can come back and play what it missed.
 - **A history of changes.** Results, corrections, withdrawals and point changes, with what they moved in
   tables and later rounds. For organizers only.
+- **Helpers with links of their own.** Scorekeepers enter results only; co-organizers do nearly everything. The
+  owner stops one link without the others, and the history says who changed what.
+- **Teams sign up themselves.** On the public page, if the organizer opens it; nobody is shown before being accepted.
+- **Yours to keep.** Download a tournament as a file, restore it, or start the next edition with the same teams.
 - **Built for match day.** Matches to play first, with court and time; clear a wrong result; correct a
   team name; an auto-scheduler for venues and rest; CSV export.
 - **Live public page.** Standings, fixtures, bracket and the format in pictures and words. Follow one

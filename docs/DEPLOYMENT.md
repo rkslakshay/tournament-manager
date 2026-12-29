@@ -175,6 +175,7 @@ Each problem is one line of JSON:
 - **One answer for a monitor:** `/api/health` says 200 when the site reaches its database. Each call wakes
   the database, so the same care applies as below.
 - **Settings:** a server that starts with a missing or senseless setting logs `config_problem` with its name.
+- **An organizer lost the link:** [Lost or leaked admin link](#lost-or-leaked-admin-link).
 - **A complaint about a tournament:** look at it, then remove it if needed. `prod.env` is a private file
   outside the project with `DATABASE_URL`; `npm run db:pg:generate` has to come first on a computer that used SQLite.
 
@@ -687,28 +688,21 @@ otherwise servers keep showing the view from before.
 
 ## Lost or leaked admin link
 
-Only a fingerprint of each admin link is stored, so a lost link cannot be looked up, but as owner
-of the database you can replace it. (If you still have the link, use **Replace admin link…** on the
-admin page instead.) This also makes the old link stop working.
+Only a fingerprint of each admin link is stored, so nobody can look up a lost one. If somebody still has it,
+**Replace admin link…** on the admin page is the way. Otherwise whoever runs the site can make a new one. The old
+one stops at once; helpers keep theirs.
 
-1. Make a new secret code (stays on your computer):
+1. **Make sure who is asking.** Whoever gets the new link owns the tournament, and the public page shows everybody its name and
+   teams, so knowing those proves nothing. Call the organizer on a number you had before. If you have none, ask for
+   something only they can know, such as a helper's name or the backup file. In doubt, refuse.
+2. Look at the tournament. `prod.env` is a private file outside the project with `DATABASE_URL`; on a computer that used SQLite,
+   `npm run db:pg:generate` comes first, and `npx prisma generate` afterwards.
 
    ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   node --env-file=C:\private\prod.env scripts/new-admin-link.mjs https://your-site/t/the-address
    ```
 
-2. Neon → **SQL Editor**. Replace both placeholders and run:
-
-   ```sql
-   UPDATE "Tournament"
-   SET "adminTokenHash" = encode(sha256('NEW-CODE'::bytea), 'hex')
-   WHERE "slug" = 'YOUR-SLUG';
-   ```
-
-   The slug is the part after `/t/` in the public address. It must report exactly 1 row.
-
-3. The new admin link is `https://YOUR-SITE/t/YOUR-SLUG/admin#token=NEW-CODE`. Afterwards, delete
-   the query from the SQL Editor's history.
+3. The same command with `--replace` at the end prints the new link once. Send it over the way you checked in step 1.
 
 ## Reference
 

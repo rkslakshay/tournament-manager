@@ -277,7 +277,7 @@ Plain statements, so nobody overclaims:
   colours are balanced only by home-game count. The shoot-out score itself is not stored, only
   its winner.
 - **Accounts are not built.** The dashboard lists your tournaments on the device you used; elsewhere
-  you need the admin link. The database owner can replace a lost one.
+  you need the admin link. Whoever runs the site can replace a lost one.
 - **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` found nothing on 26 December
   2026, because patched packages are forced inside them
   ([PRODUCTION_READINESS](PRODUCTION_READINESS.md#dependencies)).

@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-29: The hosting build proven here, and ways back in
+
+- **`build:prod`** runs through against PostgreSQL 17 in a fresh copy, and all workflows work on the result ([report](TEST_REPORT.md)). Vercel and Neon themselves are still untried.
+- **A lost admin link** is no longer the end: organizers mail it to themselves with one press, and whoever runs the site can make a new one with `scripts/new-admin-link.mjs`.
+- **Fixed:** two kinds of changed backup files, one of which gave a tournament that could not go on.
+- **Plan for the trial** with three gates, a script for each day, support, deletion and incidents: [COMMERCIAL.md](COMMERCIAL.md#three-gates).
+- No new dependency, no new migration. Not pushed, not merged, not deployed.
+
 ## 2026-12-27: Ready for invited clubs
 
 - **Helpers** get links of their own as scorekeeper or co-organizer. The owner stops each one alone, and the history names who made a change. Every admin route is for the owner unless it names a lower role; a test goes through all 24 with each role.

@@ -12,8 +12,8 @@ Written on 2026-12-27. Each statement is one of three kinds, and says which:
 | Area              | State                                                                                                       | What is missing for strangers                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Product           | Create, sign-up, draw, schedule, results, tables, brackets, live public page, helpers, backup, next edition | Undoing a start; times for later Swiss rounds; several languages                   |
-| Identity          | Secret links with roles. Enough for a trial                                                                 | Recovery of a lost owner link: today there is none                                 |
-| Hosting           | Prepared for Vercel and Neon, **never run there**                                                           | A plan that allows commercial use                                                  |
+| Identity          | Secret links with roles. A lost owner link can be mailed to oneself beforehand, or replaced by the operator | Getting back in without asking anybody                                             |
+| Hosting           | Production build and every workflow tried on PostgreSQL 17 on one computer. **Never run on Vercel or Neon** | A plan that allows commercial use                                                  |
 | Operations        | Log of problems, health address, check of the settings, takedown script, written recovery steps             | An alarm, automatic backups outside the provider, a tried restore on the real host |
 | Security          | Reviewed by its author and tests ([SECURITY.md](SECURITY.md))                                               | A look by somebody else                                                            |
 | Legal             | A plain privacy page and a rule on what does not belong here                                                | An operator with an address; terms; a check by a professional                      |
@@ -74,27 +74,71 @@ production. So go in steps:
 
 P0 blocks a trial with invited clubs, P1 a public start, P2 income, P3 can wait.
 
-| Rank | Task                                                                      | Why                                                          | State                                              |
-| ---- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
-| P0   | Helpers with their own links and roles                                    | One shared master key is not safe with volunteers            | **Built**                                          |
-| P0   | Backup file and restore for organizers                                    | A trial on a free host must not be able to lose a tournament | **Built**                                          |
-| P0   | Invited people only; contact on the page; removal after a complaint       | The operator must be able to keep control                    | **Built**, needs your contact                      |
-| P0   | First deployment, a restore tried there, a day of matches on real phones  | Nothing has run outside one computer                         | Needs your accounts and approval                   |
-| P1   | Sign-up by teams                                                          | Typing in names is the organizer's first chore               | **Built**                                          |
-| P1   | Next edition with the same teams                                          | The reason to come back                                      | **Built**                                          |
-| P1   | Recovery of a lost owner link                                             | The first support case to expect                             | Open: needs an email service, so your choice       |
-| P1   | Alarm and automatic backup to another place                               | Somebody has to notice at night                              | Open: after the first deployment                   |
-| P1   | Terms and privacy checked; Next.js 16 and Prisma 7                        | Strangers; support of the packages                           | Open                                               |
-| P2   | Optional accounts for owners; own logo and colours; print and QR sheets   | What others charge for                                       | Open: after the trial has shown it                 |
-| P2   | Payment per event                                                         | Income                                                       | Open: only with buyers, a business and a paid host |
-| P3   | Clubs with many tournaments, player statistics, several languages, an app | Growth                                                       | Open                                               |
+| Rank | Task                                                                      | Why                                                          | State                                                                                                                    |
+| ---- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| P0   | Helpers with their own links and roles                                    | One shared master key is not safe with volunteers            | **Built**                                                                                                                |
+| P0   | Backup file and restore for organizers                                    | A trial on a free host must not be able to lose a tournament | **Built**                                                                                                                |
+| P0   | Invited people only; contact on the page; removal after a complaint       | The operator must be able to keep control                    | **Built**, needs your contact                                                                                            |
+| P0   | First deployment, a restore tried there, a day of matches on real phones  | Nothing has run outside one computer                         | Needs your accounts and approval                                                                                         |
+| P1   | Sign-up by teams                                                          | Typing in names is the organizer's first chore               | **Built**                                                                                                                |
+| P1   | Next edition with the same teams                                          | The reason to come back                                      | **Built**                                                                                                                |
+| P1   | Recovery of a lost owner link                                             | The first support case to expect                             | **Built** for a trial: mail it to yourself, or ask the operator. By email without a person: open, needs an email service |
+| P1   | Alarm and automatic backup to another place                               | Somebody has to notice at night                              | Open: after the first deployment                                                                                         |
+| P1   | Terms and privacy checked; Next.js 16 and Prisma 7                        | Strangers; support of the packages                           | Open                                                                                                                     |
+| P2   | Optional accounts for owners; own logo and colours; print and QR sheets   | What others charge for                                       | Open: after the trial has shown it                                                                                       |
+| P2   | Payment per event                                                         | Income                                                       | Open: only with buyers, a business and a paid host                                                                       |
+| P3   | Clubs with many tournaments, player statistics, several languages, an app | Growth                                                       | Open                                                                                                                     |
 
-**The four stages**
+**Afterwards,** the full platform (P3): only for what paying users ask for.
 
-- **Smallest safe invited trial:** all P0. Three to five clubs you know, no money.
-- **Smallest credible public start:** plus all P1.
-- **Smallest commercial product:** plus the first two P2 rows and section 5.
-- **Full platform:** P3, only for what paying users ask for.
+### Three gates
+
+Each gate is passed when every line of "Passed when" is true, not when the software is finished. The numbers are chosen
+beforehand so that nobody can move them later; they are judgement, not taken from research.
+
+|                          | 1. Invited trial                                                                                                                  | 2. Public start                                                                                                    | 3. Commercial                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| **For**                  | 3 to 5 organizers you know, 8 to 32 teams each                                                                                    | Any volunteer organizer                                                                                            | Organizers who pay for an event                                                                         |
+| **Must have**            | All P0 (built, except the first deployment)                                                                                       | All P1, help pages                                                                                                 | Optional accounts, branding, payment per event, invoices                                                |
+| **Security**             | `CREATE_CODE` set; each helper a link of their own; backups kept private                                                          | A look by somebody outside; protected `main`; an alarm                                                             | Card data only at the payment provider; two-step sign-in for whoever runs it; a written plan for a leak |
+| **Who runs it**          | You, by hand, reachable while a match is on                                                                                       | You, with an address and a promised time to answer                                                                 | A business with a second person who can restore                                                         |
+| **Limits of free hosts** | No money of any kind (Vercel). 100 database hours a month: about 400 hours of use at the smallest size. History of 6 hours        | The same: still non-commercial, and one busy day can use up a month                                                | Free Vercel is forbidden                                                                                |
+| **Cost a month**         | ₹0                                                                                                                                | ₹0, or a domain if wanted                                                                                          | From $20 for Vercel, plus the database by use, plus payment fees                                        |
+| **Law and privacy**      | Your name and contact shown; organizers told what is public; no names of children without their club's consent                    | Terms and privacy page checked by a professional                                                                   | Also tax, consumer and refund rules, contracts with providers                                           |
+| **Learn from people**    | The questions below, from every organizer                                                                                         | At least 3 organizers from the trial play a second event                                                           | At least 10 asked about a price, at least 3 pay                                                         |
+| **Passed when**          | `check:live` all ok; one backup restored from the live site; a whole test event on a real iPhone and Android phone; contact shown | 3 real events finished; no result lost; every problem answered the same day; 4 of 5 organizers set up without help | Paid host running for a month; restore tried on it; refund tried; support time kept for a month         |
+
+### The trial, step by step
+
+Nobody has been invited yet.
+
+1. **Invite.** Say plainly: this is a trial, it is free, keep a paper list of results as well. Agree a date and who enters results.
+2. **Welcome,** 20 minutes with each organizer: send the invite code, let them create the tournament themselves and only watch.
+   Before going on they mail the admin link to themselves and make one helper.
+3. **Test event,** a week before the real one: 4 made-up teams, sign-up opened, one helper on a phone, results to the end, a
+   backup downloaded and restored, then removed.
+4. **Match day.** `check:live` in the morning, a backup before the first match. You are reachable; change nothing on the site.
+5. **Ask the organizer** within two days: What did you do before? Where did you get stuck? What did helpers ask? Did you go back to
+   paper, and when? Will you use it for the next one? What would have to be there first?
+6. **Ask five spectators:** How did you get to the page? Did you find your team at once? Was the result there when you looked?
+7. **Support.** One address, `OPERATOR_CONTACT`. Answer within an hour on a match day, otherwise within a day. Write down each question:
+   the same one twice is a fault of the product.
+8. **Data.** Teams that sign up give a name and nothing else. Podium deletes nothing by itself. 30 days after the last match
+   ask the organizer: keep it public or remove it. Without an answer in 30 more days, send the backup and remove it.
+   Dumps of the database are deleted after 90 days.
+9. **Leaving.** The backup file and the CSV tables are theirs at any time; **Remove tournament** deletes the rest at once.
+   Backups of the database still hold it until they are deleted.
+
+| If this happens in the trial            | First                                                       | Then                                                                                           |
+| --------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The site is down                        | Organizers go on on paper; `check:live`, logs               | [If something goes wrong](DEPLOYMENT.md#if-something-goes-wrong); enter the results afterwards |
+| A wrong result                          | The organizer corrects it; the history shows who entered it | Stop that helper's link if it was not a mistake                                                |
+| An admin link reached a stranger        | **Replace admin link** at once                              | Look through the history; restore the last backup if needed                                    |
+| An admin link is lost                   | Make sure who asks                                          | [New admin link](DEPLOYMENT.md#lost-or-leaked-admin-link)                                      |
+| Something offensive or private is shown | Take it down within the hour                                | Tell the organizer; for personal data ask a professional what the law requires                 |
+| Results are gone                        | Stop the site, change nothing                               | [Recovery](DEPLOYMENT.md#recovery)                                                             |
+
+**Stop the trial** if a saved result is lost, if somebody gets in without a link, or if two events in a row went back to paper.
 
 ## 5. The first commercial product
 
@@ -112,16 +156,13 @@ P0 blocks a trial with invited clubs, P1 a public start, P2 income, P3 can wait.
 
 Effort is for one experienced developer and is a guess, not a promise.
 
-| Phase                | Outcome and value                    | Removes                | Work and tests                                                                                                     | Effort       | Needs first           | You decide                        |
-| -------------------- | ------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------- | --------------------------------- |
-| 6B Release candidate | Phase 6A in `main`, tested on GitHub | Only one computer      | Pull request, its CI, merge                                                                                        | 1 day        | This branch           | Push and merge                    |
-| 7 Invited trial      | Real clubs run real events           | Nothing known of users | Deploy with `CREATE_CODE`; `check:live`; restore tried; real iPhone and Android; notes from each organizer         | 1 to 2 weeks | 6B                    | Accounts, contact, whom to invite |
-| 8 Fit for strangers  | Anybody can use it, and get back in  | Lost links, no alarm   | Recovery by email, alarm, automatic backup, Next.js 16, Prisma 7; full browser runs one at a time                  | 2 to 4 weeks | What the trial showed | Email service, legal check        |
-| 9 Public start       | Open sign-up                         | Invited only           | Take away `CREATE_CODE`; load test of a match day; help pages; support address                                     | 1 to 2 weeks | 8                     | Paid host or stay non-commercial  |
-| 10 Income            | The first paid event                 | No income              | Accounts, branding, payment per event at a provider that keeps the card data; tests of refunds and failed payments | 3 to 6 weeks | Ten organizers asked  | Price, business, tax advice       |
-
-**What the trial has to answer:** Did the organizer finish the setup alone? Did helpers enter results on their phones? Did
-anybody lose a link? Would they use it again, and what did they use before? Ask them; do not add tracking.
+| Phase                | Outcome and value                                        | Removes                | Work and tests                                                                                                     | Effort       | Needs first           | You decide                        |
+| -------------------- | -------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------- | --------------------------------- |
+| 6B Release candidate | Checked production build; ways back in after a lost link | Hosting build unproven | Done on 2026-12-27, except: pull request, its CI, merge                                                            | 1 day        | This branch           | Push and merge                    |
+| 7 Invited trial      | Real clubs run real events                               | Nothing known of users | Deploy with `CREATE_CODE`; `check:live`; restore tried; real iPhone and Android; notes from each organizer         | 1 to 2 weeks | 6B                    | Accounts, contact, whom to invite |
+| 8 Fit for strangers  | Anybody can use it, and get back in                      | Lost links, no alarm   | Recovery by email, alarm, automatic backup, Next.js 16, Prisma 7; full browser runs one at a time                  | 2 to 4 weeks | What the trial showed | Email service, legal check        |
+| 9 Public start       | Open sign-up                                             | Invited only           | Take away `CREATE_CODE`; load test of a match day; help pages; support address                                     | 1 to 2 weeks | 8                     | Paid host or stay non-commercial  |
+| 10 Income            | The first paid event                                     | No income              | Accounts, branding, payment per event at a provider that keeps the card data; tests of refunds and failed payments | 3 to 6 weeks | Ten organizers asked  | Price, business, tax advice       |
 
 ## 7. Decisions only you can take
 

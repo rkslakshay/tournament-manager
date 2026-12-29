@@ -46,8 +46,8 @@ There are no user accounts. Whoever holds a tournament's **admin link** controls
   a request, not protection. There is no `robots.txt`: a crawler that may not open a page would not see
   the header.
 - **Uploads:** none are stored. A backup file is read in the browser and sent as JSON of up to 4 MB, the only
-  larger request. It is checked with a strict schema, every reference in it must exist in the file, and the public page is built
-  from it before anything is saved. It becomes a new tournament and never touches another one.
+  larger request. It is checked with a strict schema, every reference in it must exist in the file, and the public page and the next steps are worked
+  out from it before anything is saved. It becomes a new tournament and never touches another one.
 - **HTML:** React escapes everything a visitor typed. `dangerouslySetInnerHTML` is used once, for a fixed
   script in `src/app/layout.tsx` that sets the light or dark theme; no input reaches it.
 - **Competition sources:** the 53 profiles are static code. Every source URL is checked by a test to
@@ -119,7 +119,8 @@ seconds instead.
 
 1. **The admin link is the whole key.** Anyone who gets it (a forwarded chat, a shared computer, a
    screenshot) can change results. Remedy in the app: _Replace admin link_. There is no recovery
-   if the organizer loses every copy and no device still holds it.
+   without a person: whoever runs the site can make a new link, and has to make sure who asks
+   ([steps](DEPLOYMENT.md#lost-or-leaked-admin-link)).
 2. **The code sits in `localStorage`.** Any script running on the page could read it. The
    [Content-Security-Policy](#content-security-policy) stops scripts that slip into pages opened directly,
    with the exceptions listed there. It is a second line behind React's escaping, not a promise.

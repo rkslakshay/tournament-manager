@@ -33,5 +33,6 @@ Log anything that needs a human decision or that failed after 3 serious attempts
 - The privacy page says what Podium shows and stores. It names no operator and no private address, because
   none was given, and it does not claim to meet any law.
 - Done instead: the contact is the public issue list on GitHub, with a warning not to post personal details.
-- Needed from the owner before a public launch: a private contact address, who runs the site, how long
-  backups are kept, and somebody who checks the page for the countries it is used in.
+- Since 2026-12-27 the page shows `OPERATOR_NAME` and `OPERATOR_CONTACT` when they are set.
+- Needed from the owner before the first club: that name and address. How long copies are kept is proposed in
+  [docs/PILOT.md](docs/PILOT.md#data). Before a public launch: somebody who checks the page for the countries it is used in.

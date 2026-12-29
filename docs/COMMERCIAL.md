@@ -1,6 +1,6 @@
 # From a free tool to a product
 
-Written on 2026-12-27. Each statement is one of three kinds, and says which:
+Written on 2026-12-27, hosting on 2026-12-30. Each statement is one of three kinds, and says which:
 
 - **Fact:** measured here, or read on the provider's own page on that day.
 - **Hypothesis:** reasonable, with the reason given, but not tested.
@@ -9,16 +9,16 @@ Written on 2026-12-27. Each statement is one of three kinds, and says which:
 
 ## 1. Where it stands
 
-| Area              | State                                                                                                       | What is missing for strangers                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Product           | Create, sign-up, draw, schedule, results, tables, brackets, live public page, helpers, backup, next edition | Undoing a start; times for later Swiss rounds; several languages                   |
-| Identity          | Secret links with roles. A lost owner link can be mailed to oneself beforehand, or replaced by the operator | Getting back in without asking anybody                                             |
-| Hosting           | Production build and every workflow tried on PostgreSQL 17 on one computer. **Never run on Vercel or Neon** | A plan that allows commercial use                                                  |
-| Operations        | Log of problems, health address, check of the settings, takedown script, written recovery steps             | An alarm, automatic backups outside the provider, a tried restore on the real host |
-| Security          | Reviewed by its author and tests ([SECURITY.md](SECURITY.md))                                               | A look by somebody else                                                            |
-| Legal             | A plain privacy page and a rule on what does not belong here                                                | An operator with an address; terms; a check by a professional                      |
-| Quality           | Tests in three browser engines on one computer                                                              | Real iPhones and Android phones; a real screen reader                              |
-| Knowing its users | Nothing is measured, by choice                                                                              | Conversations with organizers                                                      |
+| Area              | State                                                                                                              | What is missing for strangers                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Product           | Create, sign-up, draw, schedule, results, tables, brackets, live public page, helpers, backup, next edition        | Undoing a start; times for later Swiss rounds; several languages                   |
+| Identity          | Secret links with roles. A lost owner link can be mailed to oneself beforehand, or replaced by the operator        | Getting back in without asking anybody                                             |
+| Hosting           | Production build and every workflow tried on PostgreSQL 17 and 18 on one computer. **Never run on Vercel or Neon** | A plan that allows commercial use                                                  |
+| Operations        | Log of problems, health address, check of the settings, takedown script, written recovery steps                    | An alarm, automatic backups outside the provider, a tried restore on the real host |
+| Security          | Reviewed by its author and tests ([SECURITY.md](SECURITY.md))                                                      | A look by somebody else                                                            |
+| Legal             | A plain privacy page and a rule on what does not belong here                                                       | An operator with an address; terms; a check by a professional                      |
+| Quality           | Tests in three browser engines on one computer                                                                     | Real iPhones and Android phones; a real screen reader                              |
+| Knowing its users | Nothing is measured, by choice                                                                                     | Conversations with organizers                                                      |
 
 **Which identity a first product needs.** _Hypothesis:_ links are the right start. An organizer is running within a
 minute, helpers need no account, and there are no passwords to lose. What links cannot do is
@@ -49,26 +49,38 @@ Whether anybody would pay for Podium is an _assumption_. **No payments, plans or
 
 ## 3. Hosting at ₹0
 
-_Facts_ from the providers' pages on 2026-12-27. "Not found" means not found on the pages read, and is not a permission.
+_Facts_ from the providers' own pages, read on 2026-12-30 unless a row says otherwise. **None was tried with an account.** "Unverified" means that the
+pages read say nothing about it, which is not a permission.
 
-| Service                                                          | Commercial use                                                      | Free allowance a month                                         | Sleeps, or data at risk                                                             | Over the limit                              | Card                        | Work to move there    | Good for                  |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------- | --------------------- | ------------------------- |
-| [Vercel Hobby](https://vercel.com/legal/terms) (site)            | **No:** "personal or non-commercial use"                            | 100 GB, 1M calls, 4 CPU-hours, 360 GB-hours; own domain, HTTPS | No sleep                                                                            | Paused, usually 30 days, not back by itself | Not stated                  | None, it is prepared  | A non-commercial trial    |
-| [Neon Free](https://neon.com/docs/introduction/plans) (database) | Not found                                                           | 100 compute-hours, 1 GB stored, 5 GB out                       | Sleeps after 5 minutes; 6 hours of history, 1 snapshot                              | Stops until next month, data kept           | No                          | None, it is prepared  | A trial, with own backups |
-| Netlify Free (site)                                              | No ban found in the part read                                       | 300 credits; 1 GB out costs 20                                 | No sleep stated                                                                     | Not checked                                 | Not stated                  | Small, untested       | A trial; check the terms  |
-| Cloudflare Workers (site, D1 database)                           | Not found; card data is forbidden on free services                  | 100,000 requests a day, **10 ms of processor each**, 5 GB      | No sleep                                                                            | Errors until the next day                   | Not stated                  | Large                 | Not now                   |
-| Render Free                                                      | Not found                                                           | 750 hours; own domain, HTTPS                                   | Sleeps after 15 minutes, about 1 minute to wake; **database deleted after 30 days** | Stops                                       | Not stated                  | Small                 | Demonstrations only       |
-| Supabase Free (database)                                         | Not found                                                           | 500 MB stored, 5 GB out                                        | **Paused after a week without use**; no automatic backups                           | Not checked                                 | Not stated                  | Small                 | A trial, second choice    |
-| Oracle Always Free (own server)                                  | Not found; meant for "small-scale applications or proof-of-concept" | Two small servers, 200 GB                                      | Idle servers may be taken back                                                      | Not checked                                 | Not found: the page refused | Large, you run it all | Not now                   |
+| Option                                                                                                                                                                         | Business use                                                                              | Free each month                                                                                   | Sleep, limits and data                                                                                                                                                  | At the limit                                                  | Card                                                                                             | Fit for Podium                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| [Vercel Hobby](https://vercel.com/legal/terms) (site)                                                                                                                          | **No:** "personal or non-commercial use"                                                  | [100 GB, 1M calls, 4 CPU-hours, 360 GB-hours](https://vercel.com/docs/limits/fair-use-guidelines) | No sleep. May be removed without notice. Trains AI with code and logs unless you decline                                                                                | Paused, usually for 30 days, and does not come back by itself | Unverified                                                                                       | **Pilot: yes, first choice.** Everything is prepared for it                 |
+| [Neon Free](https://neon.com/docs/introduction/plans) (database)                                                                                                               | Unverified: the plan is for "prototypes, side projects, and small teams"                  | 100 compute-hours, 1 GB stored, 5 GB out                                                          | Sleeps after 5 minutes. 6 hours of history, 1 snapshot                                                                                                                  | Stops until next month, data kept                             | No                                                                                               | **Pilot: yes, first choice,** with backups of your own                      |
+| [AWS Amplify Basic](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html) (site, own PostgreSQL 17)                                                               | Unverified: no ban found; meant for "prototypes and first apps", Pro ($20) for production | 100 GB, 1M requests, 5 CPU-hours **including builds**, 100 database hours, 1 GB                   | Requests end after 60 s, so live pages reconnect each minute. Its database pauses after 7 quiet days and has no history. New since November 2026. Mumbai, not Singapore | Paused until next month, "never costs you anything"           | [No](https://aws.amazon.com/about-aws/whats-new/2026/11/reintroducing-aws-amplify-for-web-apps/) | **Second choice.** With Neon as database probably without new code; untried |
+| [Railway Free](https://docs.railway.com/reference/pricing/free-trial) (site and database)                                                                                      | Unverified                                                                                | $5 of use, 0.5 GB of memory for each service, 0.5 GB stored                                       | Sleeps after 5 to 10 quiet minutes; region not yours to choose                                                                                                          | Stops until next month, data kept                             | No                                                                                               | Third choice; the memory is tight; untried                                  |
+| [Netlify Free](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) (site)                                 | Unverified                                                                                | 300 credits: a release costs 15, 1 GB out 20 (read 2026-12-27)                                    | One project over the limit pauses all                                                                                                                                   | Paused, "never charged"                                       | Unverified                                                                                       | Possible, untried; a busy event uses it up                                  |
+| [Supabase Free](https://supabase.com/pricing) (database)                                                                                                                       | Unverified                                                                                | 500 MB stored, 5 GB out (read 2026-12-27)                                                         | **Paused after a week without use;** no automatic backups                                                                                                               | Unverified                                                    | Unverified                                                                                       | If Neon should fall away                                                    |
+| [Render Free](https://render.com/docs/free)                                                                                                                                    | Unverified; "do not use them for production"                                              | 750 hours                                                                                         | Sleeps after 15 minutes, a minute to wake. **Database gone after 30 days**                                                                                              | Stops                                                         | Not needed                                                                                       | Demonstration only                                                          |
+| Cloudflare Workers                                                                                                                                                             | Unverified                                                                                | 100,000 requests a day, 10 ms of processor each (read 2026-12-27)                                 | No sleep                                                                                                                                                                | Errors until the next day                                     | Unverified                                                                                       | No: large rewrite                                                           |
+| [Fly.io](https://fly.io/docs/about/pricing/), [Northflank](https://northflank.com/pricing), [Oracle Free](https://www.oracle.com/cloud/free/faq/)                              | Not checked                                                                               | –                                                                                                 | Fly moves to a billed plan by itself past $5                                                                                                                            | **Can cost money** (Fly)                                      | **Needed**                                                                                       | No: against the ₹0 rule                                                     |
+| Your own computer with a [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | "For testing and development"                                                             | 200 requests at once                                                                              | No live connections; a new address each time                                                                                                                            | Refused                                                       | No account                                                                                       | Demonstration only                                                          |
+| Your own computer with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)                                                                                                | **No:** the free plan is for "non-commercial use"                                         | Bandwidth limited, amount not stated                                                              | Beta. Gone whenever the computer sleeps, restarts or loses its Wi-Fi                                                                                                    | –                                                             | Unverified                                                                                       | No: this computer crashed twice on 2026-12-27                               |
 
-**Conclusion.** No option found is free, reliable **and** clearly allowed for a business. Free plans are for a trial, not
-production. So go in steps:
+**Is a club tournament "non-commercial"?** Somebody of Vercel answered an organizer of a community chess tournament, with local sponsors
+and voluntary gifts for the prizes: "If this is a community event and you're not really making money from the site, then it should be fine!"
+([forum, April 2026](https://community.vercel.com/t/clarification-on-commercial-use-for-a-community-chess-tournament-project-rexher-cup-5/39083)).
+That is an opinion in a forum, not the contract. So: free events of volunteers, and nobody pays you.
 
-1. **Trial, ₹0:** Vercel Hobby and Neon Free. No fees, sponsors or advertising of any kind.
-2. **Before the first rupee,** or an event run for money: a plan that allows it. The cheapest route that needs no new code is
-   Vercel Pro at $20 a month, with Neon still free or paid by use ($0.106 per compute-hour). It breaks the ₹0 rule, so it is
-   your decision, and nothing here depends on it before then.
-3. **Free to leave:** Podium needs only Node and PostgreSQL, so another host can take over.
+**Where the data is:** with the guide's settings, site and database in Singapore. Neon belongs to Databricks; both companies are in
+the United States. Which law that touches for your clubs: _unverified_, ask a professional before a public start.
+
+**Conclusion.** No option found is free, reliable **and** clearly allowed for a business. For the pilot that is no obstacle:
+
+1. **Pilot, ₹0:** Vercel Hobby and Neon Free. If Vercel should say no or pause the site: Amplify Basic with the same Neon database, after a
+   rehearsal of its own.
+2. **Before the first rupee,** or an event run for money: a plan that allows it in writing. Without new code that is Vercel Pro at
+   $20 a month. It breaks the ₹0 rule, so it is your decision. Ask AWS first whether Basic may be used: that could keep it at ₹0.
+3. **Free to leave:** Podium needs only Node and PostgreSQL.
 
 ## 4. What to build, in order
 
@@ -110,35 +122,7 @@ beforehand so that nobody can move them later; they are judgement, not taken fro
 
 ### The trial, step by step
 
-Nobody has been invited yet.
-
-1. **Invite.** Say plainly: this is a trial, it is free, keep a paper list of results as well. Agree a date and who enters results.
-2. **Welcome,** 20 minutes with each organizer: send the invite code, let them create the tournament themselves and only watch.
-   Before going on they mail the admin link to themselves and make one helper.
-3. **Test event,** a week before the real one: 4 made-up teams, sign-up opened, one helper on a phone, results to the end, a
-   backup downloaded and restored, then removed.
-4. **Match day.** `check:live` in the morning, a backup before the first match. You are reachable; change nothing on the site.
-5. **Ask the organizer** within two days: What did you do before? Where did you get stuck? What did helpers ask? Did you go back to
-   paper, and when? Will you use it for the next one? What would have to be there first?
-6. **Ask five spectators:** How did you get to the page? Did you find your team at once? Was the result there when you looked?
-7. **Support.** One address, `OPERATOR_CONTACT`. Answer within an hour on a match day, otherwise within a day. Write down each question:
-   the same one twice is a fault of the product.
-8. **Data.** Teams that sign up give a name and nothing else. Podium deletes nothing by itself. 30 days after the last match
-   ask the organizer: keep it public or remove it. Without an answer in 30 more days, send the backup and remove it.
-   Dumps of the database are deleted after 90 days.
-9. **Leaving.** The backup file and the CSV tables are theirs at any time; **Remove tournament** deletes the rest at once.
-   Backups of the database still hold it until they are deleted.
-
-| If this happens in the trial            | First                                                       | Then                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The site is down                        | Organizers go on on paper; `check:live`, logs               | [If something goes wrong](DEPLOYMENT.md#if-something-goes-wrong); enter the results afterwards |
-| A wrong result                          | The organizer corrects it; the history shows who entered it | Stop that helper's link if it was not a mistake                                                |
-| An admin link reached a stranger        | **Replace admin link** at once                              | Look through the history; restore the last backup if needed                                    |
-| An admin link is lost                   | Make sure who asks                                          | [New admin link](DEPLOYMENT.md#lost-or-leaked-admin-link)                                      |
-| Something offensive or private is shown | Take it down within the hour                                | Tell the organizer; for personal data ask a professional what the law requires                 |
-| Results are gone                        | Stop the site, change nothing                               | [Recovery](DEPLOYMENT.md#recovery)                                                             |
-
-**Stop the trial** if a saved result is lost, if somebody gets in without a link, or if two events in a row went back to paper.
+Who can take part, what to send them, each day, support, data, incidents and when to stop: [PILOT.md](PILOT.md).
 
 ## 5. The first commercial product
 

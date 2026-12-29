@@ -19,7 +19,7 @@ screenshot (hide the address bar if it shows `token=`).
 
 ## 1. Registration
 
-Teams cannot sign themselves up: collect names yourself (form, chat, paper).
+Type the teams in, or open the sign-up on the **Teams** page and accept each one.
 
 - [ ] Create a **Groups + knockout** tournament: 8 teams, 2 groups, top 2 advance, third-place
       match on, "Ask me, then reset those results".
@@ -27,6 +27,8 @@ Teams cannot sign themselves up: collect names yourself (form, chat, paper).
 - [ ] Paste 8 teams, one per line, strongest first. Include a long name and an accented one.
 - [ ] Add a duplicate with different capitals: it is refused with a clear message.
 - [ ] Remove a team, add it back, and reorder with the arrows on a phone.
+- [ ] Open the sign-up, enter one team from a phone, decline it, and close the sign-up: its name was never public.
+- [ ] Make a scorekeeper link for one helper and open it on their phone. They can enter results, but not change teams. **(must)**
 - [ ] **Read every name aloud.** Spelling can be fixed later, but teams cannot be added or removed
       after the start. **(must)**
 
@@ -116,7 +118,7 @@ Practise these on purpose.
 
 ## 10. Afterwards
 
-- [ ] Download the standings and fixtures CSV files.
+- [ ] Download the standings and fixtures CSV files, and the **Backup**. Restore it as a new tournament, compare, remove the copy. **(must)**
 - [ ] **Ask everyone to close the page.** Open tabs use up the free allowance.
 - [ ] Next day, check the usage pages in Vercel and Neon.
 - [ ] Decide: ready for a real event, or fix the list first?

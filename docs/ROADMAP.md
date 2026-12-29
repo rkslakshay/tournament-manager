@@ -218,6 +218,7 @@ Why these, and what comes after: [COMMERCIAL.md](COMMERCIAL.md).
 - [x] 16.4 For the operator: invite code, contact, health address, check of the settings, takedown script
 - [x] 16.8 Ways back in after losing the admin link: mail it to yourself, or a new one from the operator
 - [x] 16.9 The production build and every workflow on a PostgreSQL of its own; changed backups refused
+- [x] 16.10 A first deployment rehearsed with failures; release and pilot documents ([RELEASE.md](RELEASE.md), [PILOT.md](PILOT.md))
 - [ ] 16.5 First deployment, a restore tried there, and a trial with three to five clubs (owner)
 - [ ] 16.6 Recovery of a lost admin link by email (needs an email service, owner)
 - [ ] 16.7 An alarm, and automatic backups to another place, once deployed

@@ -3,6 +3,28 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## A first deployment, and what can go wrong with it (2026-12-30)
+
+`497963d` in a fresh copy made with `npm ci`, with the settings of the guide, on **PostgreSQL 18.6**, which the guide has you create (until now only 17
+was tried). On this computer: **not on Vercel or Neon.** The app is the same as in the report below, so its suites were not run again.
+
+| Step                                                             | Result                                                                                                                                                         |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build:prod` into an empty database                              | Clean, 8 migrations; no difference to the schema                                                                                                               |
+| Groups and knockout, 8 teams, 2 venues, 16 results               | No team or venue twice in a slot; the knockout fills itself; tournament completed                                                                              |
+| All connections cut in the middle of use                         | One request with an error, then normal. A change sent then is refused with an error, not half saved                                                            |
+| 12 connections cut after a rest, as when Neon falls asleep       | 0 of 12 failed after 302 s with Prisma's own setting, and after 8 s with `max_idle_connection_lifetime=5`; 12 of 12 when the rest was shorter than the setting |
+| Database stopped and started again; missing when the site starts | An error without details, then normal by itself                                                                                                                |
+| A migration with an error, on a site in use                      | The build stops, nothing of the file stays, the site goes on; repaired as the guide says                                                                       |
+| A migration interrupted by force                                 | **PostgreSQL finished it, Prisma lists it as failed.** The way out in the guide was wrong for this and is corrected: `--applied`                               |
+| Backup, restore into an empty database, site moved there         | All counts equal, the public view the same, the admin link works                                                                                               |
+| The log of the site                                              | No code, password, address or team name                                                                                                                        |
+| `check:live`                                                     | 7 of 8. "Uses https" cannot be true on `localhost`                                                                                                             |
+
+**Runs that were not clean:** the first had 6 failures and the second 2. One was the wrong advice for an interrupted migration, and one more followed
+from it. The others were faults of the rehearsal script: it read Windows line endings as a team, looked for a rule that public pages do not have on
+purpose, and tried to replace a file that Windows keeps open while the site runs, with three more following from that. The third run was clean, 16 of 16.
+
 ## The hosting build, and every engine (2026-12-27 and 29)
 
 All of `e3d6c92`, on this computer, in a fresh copy made with `npm ci`, one suite at a time. The commit after it changes only

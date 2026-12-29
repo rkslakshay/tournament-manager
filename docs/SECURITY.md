@@ -155,7 +155,7 @@ existing tournaments still load through the new code. The original `prisma/dev.d
 ## Before a trial
 
 - Give helpers links of their own instead of the admin link, and stop them after the event.
-- For invited clubs only, set `CREATE_CODE`.
+- For invited clubs only, set `CREATE_CODE`, **before** the first deployment. If it goes round, change it and redeploy.
 - Keep the admin link to yourself, and the public link to everyone else.
 - On a shared computer, use _Remove from this device_ after a session.
 - If the admin link leaks, use _Replace admin link_ at once.

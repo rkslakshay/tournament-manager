@@ -47,13 +47,17 @@ row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy tha
    follow the link to adjust GitHub permissions and allow only this repository.
 3. Leave Framework (Next.js), Build Command and Root Directory unchanged. The code itself asks for
    Node.js 24, whatever the form shows.
-4. Open **Environment Variables** and add these two. Apply them to **Production only**, and choose
+4. Open **Environment Variables** and add these **before the first deployment**: the site is public the moment it is
+   ready, and without `CREATE_CODE` anybody could create tournaments on it. Apply them to **Production only**, and choose
    the **Secret** (sensitive) type if asked.
 
-   | Name           | Value                                                                             |
-   | -------------- | --------------------------------------------------------------------------------- |
-   | `DATABASE_URL` | the **pooled** string, with `&pgbouncer=true&connect_timeout=15` added at the end |
-   | `DIRECT_URL`   | the **direct** string, unchanged                                                  |
+   | Name               | Value                                                                                                             |
+   | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`     | the **pooled** string, with `&pgbouncer=true&connect_timeout=15&max_idle_connection_lifetime=60` added at the end |
+   | `DIRECT_URL`       | the **direct** string, unchanged                                                                                  |
+   | `CREATE_CODE`      | an invite code you make up, 12 characters or more. Only people who know it can create tournaments                 |
+   | `OPERATOR_NAME`    | who runs the site, as the privacy page should show it                                                             |
+   | `OPERATOR_CONTACT` | an email address that you read and that everybody may see                                                         |
 
    Paste the bare string: no quotation marks, no spaces, no leading `psql`.
 
@@ -65,6 +69,8 @@ row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy tha
 6. Open the project page and copy the address under **Domains**, for example
    `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
    address, which can ask visitors to log in.
+7. Free accounts of Vercel are signed up for training AI with code, build logs and visitor totals. To decline:
+   **Settings → Data Preferences** ([source](https://vercel.com/changelog/updates-to-terms-of-service-march-2026)).
 
 From now on **every push to `main` puts that version on the live site by itself, and applies its
 migrations to the live database first.** To approve each release by hand instead, do not push until you want
@@ -125,11 +131,14 @@ First let the computer check it. This only reads pages and changes nothing:
 npm run check:live -- https://your-app.vercel.app
 ```
 
-Seven lines must say `ok`. Then by hand:
+Every line must say `ok`. Then by hand:
 
 - [ ] The home page opens on your phone **with Wi-Fi off** (proves it is public).
 - [ ] `/t/demo-league` shows standings (if you did step 5).
+- [ ] Creating a tournament in a private window asks for the invite code, and refuses a wrong one.
+- [ ] The privacy page shows your name and contact.
 - [ ] Create a test tournament, save its admin link, add 4 teams, start it, save one result.
+- [ ] Download its **Backup**, restore it as a new tournament, compare the two, and remove the copy.
 - [ ] Open its public page in a second browser: the next result appears within 30 seconds.
 - [ ] Open the admin page **without** the link in a private window: it says "Admin link needed".
 - [ ] Send the public link to yourself in WhatsApp: the preview shows the tournament name.
@@ -279,7 +288,7 @@ $dump = "$HOME\podium-backups\podium-$(Get-Date -Format 'yyyyMMdd-HHmmss').dump"
 Get-FileHash $dump
 ```
 
-The last number of tables must be 8 (7 before the migration of 24 December 2026). This shows that the file
+The last number of tables must be 10 (8 before the migration of 27 December 2026, 7 before that of 24 December). This shows that the file
 can be read; only restoring it into an empty database proves that it works
 ([how](#postgresql-restore-a-backup)). The file holds every name and result: keep it private. Close the
 window afterwards, so that it forgets the connection string.
@@ -476,7 +485,7 @@ What differs from SQLite:
 - **`DIRECT_URL` alone decides what is migrated.** `DATABASE_URL` is used by the app. Two strings of two
   different databases therefore migrate one and use the other, and no command warns.
 
-You need PostgreSQL 17 (tried) or 18 (what the guide has you create; not tried), a direct connection, and a
+You need PostgreSQL 17 or 18 (both tried here; the guide has you create 18), a direct connection, and a
 role that may create tables. Backup tools must not be older than the server.
 
 **1. Note the counts.** Neon → **SQL Editor**, database of the live site:
@@ -487,7 +496,9 @@ UNION ALL SELECT 'Team', count(*) FROM "Team"
 UNION ALL SELECT 'Stage', count(*) FROM "Stage"
 UNION ALL SELECT 'Match', count(*) FROM "Match"
 UNION ALL SELECT 'Venue', count(*) FROM "Venue"
-UNION ALL SELECT 'Change', count(*) FROM "Change";
+UNION ALL SELECT 'Change', count(*) FROM "Change"
+UNION ALL SELECT 'Helper', count(*) FROM "Helper"
+UNION ALL SELECT 'SignUp', count(*) FROM "SignUp";
 ```
 
 **2. Back up:** [A and B](#backups).
@@ -633,7 +644,15 @@ files before it are.
    npx prisma migrate resolve --rolled-back <name of the migration> --schema prisma/postgres/schema.prisma
    ```
 
-5. Push the repaired version. **Interrupted** (connection lost, build cancelled): the same steps.
+5. Push the repaired version.
+
+**Interrupted** (connection lost, build cancelled) is different: **the database may have finished the file all the same**, while
+Prisma lists it as failed (`P3009`). Tried: the new column was missing right after the cut, and there some seconds later.
+Wait a minute, then look in Neon → **Tables** for what the file adds.
+
+- **All of it is there:** `resolve --applied <name>` instead of `--rolled-back`, then Redeploy. With `--rolled-back` the next
+  build would stop at "already exists".
+- **Nothing of it is there:** steps 4 and 5.
 
 `P1002` (timed out waiting for a lock): two migrations at once, or `DIRECT_URL` has the `-pooler` address.
 Check it, wait a minute, then Redeploy.
@@ -671,6 +690,9 @@ On 2026-12-24, on Windows 11 with NTFS, Node 24.19 and Prisma 6.19.3, on throwaw
 - **Tried:** every step for SQLite, including a failed migration, an interrupted swap, a copy cut short, a
   program killed while writing, and the app on a restored file. On PostgreSQL 17 on this computer: backup,
   restore, migration of a filled copy, a failed and a cut-off migration, `resolve --rolled-back`.
+- **On 2026-12-30, on PostgreSQL 18.6 on this computer, as a first deployment:** `build:prod` into an empty database; a
+  whole tournament with groups and knockout; connections cut; the database stopped, and missing at the start; a failed and an
+  interrupted migration on a site in use; backup, restore, and the site moved to the restored database.
 - **Read in the official documentation, not tried:** everything about Neon and Vercel
   ([sources](#sources)).
 - **Not tried:** a power cut during a rename (no promise is made that the swap is atomic); network drives,
@@ -710,7 +732,7 @@ one stops at once; helpers keep theirs.
 
 | Variable                            | Required               | Notes                                                                                                                                                    |
 | ----------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                      | yes                    | Neon pooled string plus `&pgbouncer=true&connect_timeout=15`                                                                                             |
+| `DATABASE_URL`                      | yes                    | Neon pooled string plus `&pgbouncer=true&connect_timeout=15&max_idle_connection_lifetime=60`                                                             |
 | `DIRECT_URL`                        | yes                    | Neon direct string, used for migrations                                                                                                                  |
 | `NEXT_PUBLIC_SITE_URL`              | recommended            | Full `https://` address; used for link previews                                                                                                          |
 | `REDIS_URL`                         | no                     | Skip for the trial. Instant cross-instance updates, `rediss://...`                                                                                       |
@@ -731,6 +753,12 @@ tournament is one transaction, and its only setting is `SET LOCAL`, which ends w
 allows both on a pooled connection. Not tried on Neon itself. `pgbouncer=true` turns off prepared statements.
 It is the careful choice; Prisma now advises against it from PgBouncer 1.21, and Neon names 1.22, so it can be
 left out once the site is known to work without.
+
+**A sleeping database.** Neon goes to sleep after 5 minutes without use and
+[cuts all connections](https://neon.com/docs/connect/connection-errors). A visitor who gets such a dead connection sees one error.
+Prisma throws away connections that rested for 5 minutes, which is only just enough; `max_idle_connection_lifetime=60` does so after
+one. Tried here with 12 connections cut at once: none of the next 12 requests failed when they had rested longer than that, all 12
+when they had not. So an error can still happen when Neon restarts in the middle of use; trying again helps.
 
 ### Two schemas
 

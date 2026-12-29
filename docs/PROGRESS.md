@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-12-30: Ready to be published, once the owner says so
+
+- **[RELEASE.md](RELEASE.md):** what is ready and what is not, two gates, settings, ways back, and the pull request ready to use.
+- **[PILOT.md](PILOT.md):** who can take part, an invitation and instructions to copy, support, data, incidents, and when to stop. Moved out of COMMERCIAL.md.
+- **First deployment rehearsed on PostgreSQL 18,** with failures on purpose ([report](TEST_REPORT.md)). No fault of the app; four of the guide, corrected:
+  the invite code was set only after the site was public, an interrupted migration got the wrong advice, the database setting left no margin
+  when Neon falls asleep, and some counts were old.
+- **Hosts read again,** with two that are new: [comparison](COMMERCIAL.md#3-hosting-at-0). Vercel Hobby with Neon Free stays the choice for the pilot.
+- Only documents changed. No new dependency, no migration. Not pushed, not merged, not deployed.
+
 ## 2026-12-29: The hosting build proven here, and ways back in
 
 - **`build:prod`** runs through against PostgreSQL 17 in a fresh copy, and all workflows work on the result ([report](TEST_REPORT.md)). Vercel and Neon themselves are still untried.

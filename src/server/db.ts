@@ -16,14 +16,25 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
  * sleeping Neon database takes seconds to wake, so Prisma's defaults (2 s to open a transaction,
  * 5 s to finish it) abort the larger writes.
  */
-export const transactionOptions = { maxWait: 15_000, timeout: 60_000 };
+const transactionOptions = { maxWait: 15_000, timeout: 60_000 };
+
+/**
+ * SQLite gets one connection. A second one that waits for the file blocks a whole thread of Prisma's
+ * engine; on a computer with few of them, the change that holds the file then had none left to go on
+ * with, and everybody waited until the limit of 5 seconds. In line for the connection, nobody blocks.
+ */
+export function clientOptions(url = process.env.DATABASE_URL) {
+  if (!url?.startsWith("file:")) return { transactionOptions, datasourceUrl: url };
+  const one = `${url}${url.includes("?") ? "&" : "?"}connection_limit=1`;
+  return { transactionOptions, datasourceUrl: one };
+}
 
 /**
  * Shared Prisma client. Reused across hot reloads in development so we do not exhaust
  * connections.
  */
 export function getDb(): PrismaClient {
-  if (!globalForPrisma.prisma) globalForPrisma.prisma = new PrismaClient({ transactionOptions });
+  if (!globalForPrisma.prisma) globalForPrisma.prisma = new PrismaClient(clientOptions());
   return globalForPrisma.prisma;
 }
 
@@ -68,7 +79,7 @@ export async function changeTournament<T>(
         : { id: admin.id, adminTokenHash: admin.adminTokenHash };
   try {
     return await db.$transaction(async (tx) => {
-      // Those in line each hold a connection. SQLite has its own limit, of 5 seconds.
+      // Those in line each hold a connection. On SQLite they wait for the only one (`maxWait`).
       if (isPostgres) await tx.$executeRaw`SET LOCAL lock_timeout = '10s'`;
       const { count } = await tx.tournament.updateMany({
         where,

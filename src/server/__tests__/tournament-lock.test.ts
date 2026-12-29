@@ -347,7 +347,8 @@ describe("two changes to one tournament at the same moment", () => {
 
   it("many teams added at once get seeds without gaps or doubles", async () => {
     const id = await prepared(league, 0, { start: false });
-    const names = Array.from({ length: 12 }, (_, i) => `Team ${i}`);
+    // More than the database engine has threads, on most computers: none may be left without one.
+    const names = Array.from({ length: 40 }, (_, i) => `Team ${i}`);
     await Promise.all(names.map((name) => addTeams(t.db, id, [name])));
     const teams = await t.db.team.findMany({ where: { tournamentId: id } });
     expect(teams.map((team) => team.seed).sort((a, b) => a - b)).toEqual(

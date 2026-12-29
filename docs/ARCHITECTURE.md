@@ -199,8 +199,9 @@ tournament must use it too, and must read whatever it decides on inside it.
 - PostgreSQL: a row lock, so other tournaments and all readers go on. It holds for every server instance
   and lasts for one transaction, which also suits a pooler in transaction mode. A change waits for the
   lock for at most 10 seconds, then gets 503 `BUSY` with nothing saved.
-- SQLite: Prisma starts every transaction with `BEGIN IMMEDIATE`, which takes the whole file. The wait is
-  at most 5 seconds.
+- SQLite: Prisma starts every transaction with `BEGIN IMMEDIATE`, which takes the whole file. The app
+  has one connection to it, and changes (up to 15 seconds) and readers (up to 10) wait in line for it. With more
+  connections the waiting ones blocked every thread of Prisma's engine on a computer with few of them.
 - No deadlock between two changes: both take the tournament's row first.
 
 **One public view for many readers.** `publishedView` (`src/server/services/public-view.ts`) keeps finished

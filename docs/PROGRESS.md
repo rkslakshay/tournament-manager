@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-12-30: On GitHub
+
+- **[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2)** is open. Not merged, not deployed.
+- **GitHub's checks found a fault** that this computer hid: with SQLite, many changes at once could block each other for 5 seconds. Repaired ([report](TEST_REPORT.md)); all four jobs are green.
+- No new dependency, no migration.
+
 ## 2026-12-30: Ready to be published, once the owner says so
 
 - **[RELEASE.md](RELEASE.md):** what is ready and what is not, two gates, settings, ways back, and the pull request ready to use.

@@ -3,6 +3,26 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## On GitHub, and the fault it found (2026-12-30)
+
+[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2). GitHub runs every job twice, for the push and for the pull request.
+
+| Commit    | `check`                | `audit` | `e2e (Chromium)`           | `postgres` |
+| --------- | ---------------------- | ------- | -------------------------- | ---------- |
+| `1b800db` | **Failed, both times** | Passed  | Not run: waits for `check` | Not run    |
+| `9864722` | 940 passed, 4 skipped  | 0 found | 175 passed, 3 skipped      | 413 passed |
+
+**The fault:** "many teams added at once" ended after exactly 5 seconds with "Other changes are still being saved", and once also the test after it. With SQLite, each
+change that waited for the file blocked a whole thread of Prisma's engine. This computer has 16; with four, 12 changes at once took all of
+them, and the one that held the file could not go on. Seen here too, each time, with `TOKIO_WORKER_THREADS` at 4, 3 and 2. So it was a fault of the app, for whoever
+runs it with SQLite on a small computer. **PostgreSQL waits differently and was not affected.**
+
+**Repaired:** SQLite gets one connection, so changes wait in line without blocking anybody. The test now sends 40 changes at once: before the repair it failed on
+this computer as well, afterwards all server tests pass even with two threads.
+
+GitHub does not run Firefox, WebKit or the hosting build. The 4 skipped tests need PostgreSQL and run in `postgres`; the 3 are made for the other screen size.
+GitHub also warns that two of its ready-made steps (`checkout@v4`, `setup-node@v4`) were written for Node 20; they work.
+
 ## A first deployment, and what can go wrong with it (2026-12-30)
 
 `497963d` in a fresh copy made with `npm ci`, with the settings of the guide, on **PostgreSQL 18.6**, which the guide has you create (until now only 17

@@ -5,7 +5,7 @@ it has every click and command.
 
 What is decided, tested and still open: [docs/RELEASE.md](docs/RELEASE.md).
 
-1. Push the branch, open the pull request, merge it once its checks are green, then wait for the green tick on `main` (step 1).
+1. Merge the [pull request](https://github.com/rkslakshay/tournament-manager/pull/2) once its checks are green, then wait for the green tick on `main` (step 1).
 2. Create a free Neon database in Singapore (step 2).
 3. Import the repository into Vercel with five settings, Production only: two connection strings, the invite code, your name and
    your contact (step 3). Set them **before** the first deployment.

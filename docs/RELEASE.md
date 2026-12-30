@@ -1,22 +1,23 @@
 # The first release
 
-Written on 2026-12-30 for `main` at `23814b9`, the merge of [pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2). **Merged, not online.** Three kinds of statement: _tried_ (here, on one computer),
+Written on 2026-12-30 for `main` at `837bc03`, the merge of [pull request 3](https://github.com/rkslakshay/tournament-manager/pull/3). **Merged, not online.**
+**To put it online, follow [FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md).** Three kinds of statement: _tried_ (here, on one computer),
 _read_ (on the page of a provider), _open_ (nobody knows yet).
 
 ## Ready or not
 
-| Part                                                         | Status                     | Why                                                                                                          |
-| ------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Code, tests, production build                                | **READY**                  | _Tried:_ all suites and three browser engines on the merged files                                            |
-| Database: first set-up, migration, backup, restore, recovery | **READY WITH LIMITATIONS** | _Tried_ on PostgreSQL 17 and 18 on one computer, not on Neon                                                 |
-| Hosting at ₹0 for a non-commercial pilot                     | **READY WITH LIMITATIONS** | _Read:_ Vercel Hobby and Neon Free fit. Monthly limits, no promise to stay up, may be removed without notice |
-| Nothing goes live by accident                                | **READY WITH LIMITATIONS** | Pushes deploy nothing ([a release](DEPLOYMENT.md#a-release)). _Read_ in Vercel's pages, not tried there      |
-| GitHub's own checks                                          | **READY**                  | All four green on `23814b9`. Look at the newest commit before each release                                   |
-| Live site: HTTPS, speed, live updates, Neon falling asleep   | **NOT VERIFIED**           | Needs your accounts                                                                                          |
-| Real iPhone and Android, real screen reader                  | **NOT VERIFIED**           | Needs a live site and people                                                                                 |
-| Privacy page: who runs the site                              | **BLOCKED**                | Needs your name and an address                                                                               |
-| Pilot plan                                                   | **READY**                  | [PILOT.md](PILOT.md)                                                                                         |
-| Business use                                                 | **BLOCKED**                | The free host forbids it ([comparison](COMMERCIAL.md#3-hosting-at-0))                                        |
+| Part                                                         | Status                     | Why                                                                                                                                                                                            |
+| ------------------------------------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code, tests, production build                                | **READY**                  | _Tried:_ all suites and three browser engines on the merged files                                                                                                                              |
+| Database: first set-up, migration, backup, restore, recovery | **READY WITH LIMITATIONS** | _Tried_ on PostgreSQL 17 and 18 on one computer, not on Neon                                                                                                                                   |
+| Hosting at ₹0 for a non-commercial pilot                     | **READY WITH LIMITATIONS** | _Read:_ Vercel Hobby and Neon Free fit. Monthly limits, no promise to stay up, may be removed without notice                                                                                   |
+| Nothing goes live by accident                                | **READY WITH LIMITATIONS** | Pushes deploy nothing ([a release](DEPLOYMENT.md#a-release)). _Read_ in Vercel's pages, not tried there; two open reports of the setting being ignored. Tested first, before there are secrets |
+| GitHub's own checks                                          | **READY**                  | All four green on `837bc03`. Look at the newest commit before each release                                                                                                                     |
+| Live site: HTTPS, speed, live updates, Neon falling asleep   | **NOT VERIFIED**           | Needs your accounts                                                                                                                                                                            |
+| Real iPhone and Android, real screen reader                  | **NOT VERIFIED**           | Needs a live site and people                                                                                                                                                                   |
+| Privacy page: who runs the site                              | **BLOCKED**                | Needs your name and an address                                                                                                                                                                 |
+| Pilot plan                                                   | **READY**                  | [PILOT.md](PILOT.md)                                                                                                                                                                           |
+| Business use                                                 | **BLOCKED**                | The free host forbids it ([comparison](COMMERCIAL.md#3-hosting-at-0))                                                                                                                          |
 
 ## What was tried
 
@@ -33,7 +34,7 @@ Details, with every run that failed: [TEST_REPORT.md](TEST_REPORT.md).
 | Hosting build and every workflow, PostgreSQL 17 | `23814b9`                     | 17 of 17                                    |
 | First deployment and its faults, PostgreSQL 18  | `23814b9`                     | 18 of 18                                    |
 
-`005d402` and `23814b9` hold the same files. After them came the two safeguards of 30 December (no automatic deployment, a check for the invite code) and documents. With them, on `01cb172` here: 941 unit tests passed, 4 skipped; hosting build and workflows 18 of 18.
+`005d402` and `23814b9` hold the same files. After them came the two safeguards of 30 December (no automatic deployment, a check for the invite code) and documents. With them, on `837bc03`: 941 unit, 414 PostgreSQL and 175 browser tests passed on GitHub; first deployment with faults, and hosting build with workflows, 18 of 18 each, here.
 
 ## Security, as far as a small pilot needs it
 
@@ -49,12 +50,10 @@ Reviewed by its author and tests only ([SECURITY.md](SECURITY.md)). That is not 
 In this order. Steps marked **you** need your account or decision; the others can be prepared for you.
 
 1. [ ] **You:** decide the name and address for the privacy page, and that the pilot is free of money.
-2. [x] Pull request 2 is merged and `main` is green.
-3. [ ] **You:** allow the two safeguards above to go into `main`. **Before Vercel is connected:** without them every merge goes live.
-4. [ ] **You:** create the Neon database, then the Vercel project, with **all five settings before the first deployment**
-       ([steps 2 and 3](DEPLOYMENT.md#step-2-create-the-database-neon)). No card, no trial. If a page demands a card, stop.
-5. [ ] **You:** decline the training of AI in Vercel; set `NEXT_PUBLIC_SITE_URL`; redeploy.
-6. [ ] `npm run check:live -- https://…`: every line `ok`. Then the [checks by hand](DEPLOYMENT.md#step-6-check-the-live-site).
+2. [x] Pull requests 2 and 3 are merged and `main` is green.
+3. [ ] [Part A](FIRST_DEPLOYMENT.md#part-a-connect-with-nothing-to-lose): Vercel connected **without secrets**, locked, and a merge proved harmless.
+4. [ ] [Part B](FIRST_DEPLOYMENT.md#part-b-database-and-first-release): Neon, six settings, the first release.
+5. [ ] [Part C](FIRST_DEPLOYMENT.md#part-c-check-it-while-it-is-locked): checked while only you can open it, with a backup restored.
 
 **The first deployment has no old data:** Neon starts empty, so there is nothing to migrate and nothing to lose. Your `prisma/dev.db` is not
 involved. It needs a [migration of its own](DEPLOYMENT.md#sqlite-migrate-a-copy-then-swap) before you can use it with this code.
@@ -67,7 +66,7 @@ involved. It needs a [migration of its own](DEPLOYMENT.md#sqlite-migrate-a-copy-
 | `DIRECT_URL`                        | yes, secret           | Neon, direct                                                                                   |
 | `CREATE_CODE`                       | for the pilot, secret | You make it up                                                                                 |
 | `OPERATOR_NAME`, `OPERATOR_CONTACT` | for the pilot, public | You decide                                                                                     |
-| `NEXT_PUBLIC_SITE_URL`              | yes, public           | Vercel, after the first deployment                                                             |
+| `NEXT_PUBLIC_SITE_URL`              | yes, public           | Vercel → Settings → Domains                                                                    |
 | all others                          | no                    | [Defaults](DEPLOYMENT.md#environment-variables)                                                |
 
 ### If it goes wrong
@@ -84,7 +83,6 @@ involved. It needs a [migration of its own](DEPLOYMENT.md#sqlite-migrate-a-copy-
 ## Gate 2: invite the first club
 
 - [ ] Gate 1 is done, and `check:live` was `ok` on two different days.
-- [ ] A backup of the live database was restored into a second, empty database, and its counts are equal.
-- [ ] [REAL_TOURNAMENT_TEST.md](../REAL_TOURNAMENT_TEST.md) was gone through on the live site with a real iPhone and a real Android phone. Every **(must)** passes.
+- [ ] The site is [open](FIRST_DEPLOYMENT.md#part-d-open-it-for-a-rehearsal-with-people), and [REAL_TOURNAMENT_TEST.md](../REAL_TOURNAMENT_TEST.md) was gone through on it with a real iPhone and a real Android phone. Every **(must)** passes.
 - [ ] The privacy page shows your name and address, and you answer mails that arrive there.
 - [ ] **You** chose the first club.

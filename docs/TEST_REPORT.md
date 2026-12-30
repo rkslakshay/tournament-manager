@@ -3,6 +3,22 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## Before the first private deployment (2026-12-30)
+
+On this computer, with throwaway databases. **Not on Vercel or Neon.**
+
+| What                                                         | On                                  | Result                                        |
+| ------------------------------------------------------------ | ----------------------------------- | --------------------------------------------- |
+| GitHub, all four jobs on `main`                              | `837bc03`                           | Green: 941, 414 and 175 passed, 0 weaknesses  |
+| First deployment and its faults, PostgreSQL 18.6             | `837bc03`                           | 18 of 18                                      |
+| Hosting build and every workflow, PostgreSQL 17              | `837bc03` with the new `check:live` | 18 of 18                                      |
+| The hosting build without any setting                        | `837bc03`                           | Stops with `P1012`, before it builds the site |
+| `check:live` on a locked site (a stand-in for Vercel's lock) | The new `check:live`                | All 6 cases as expected                       |
+
+The six cases: the right secret opens a locked site; without one, or with a wrong one, the checks fail; a site that is not locked fails **Strangers are kept
+out**; an open site is checked as before. The secret was never printed, and never sent on when a login page redirected. Each run also fails
+`https`, which this computer does not have.
+
 ## The merged code, and a release by hand (2026-12-30)
 
 On this computer, with throwaway databases. **Not on Vercel or Neon.**

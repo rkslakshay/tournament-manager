@@ -91,7 +91,16 @@ the product. A fault of the program goes to GitHub without names of clubs, becau
 | Something offensive or private is shown | Take it down within the hour                                | Tell the organizer; for personal data ask a professional what the law requires                 |
 | Results are gone                        | Stop the site, change nothing                               | [Recovery](DEPLOYMENT.md#recovery)                                                             |
 
-## Go on, or stop
+### Podium fails in the middle of an event
+
+1. **Paper at once,** do not wait: match, score, time. So print the fixtures of the public page, or take pictures of them, **before** the start.
+2. **Wait 10 minutes for the site, no longer.** Tell the organizer when you look again. Do not deploy anything new while matches are on.
+3. **Site is back:** enter the results from paper in the order of play. The tables are worked out again by themselves.
+4. **Site is back, but results are missing or wrong:** the organizer restores their last backup file as a new tournament, enters the rest from paper, and
+   shares the **new** public link; helpers need new links too. Leave the damaged one as it is until you know why.
+5. **Site stays away:** finish on paper. The event counts as "back to paper" below.
+
+## Go on, pause, or stop
 
 The numbers were chosen beforehand, by judgement. **Go on** after three real events when all are true:
 
@@ -99,5 +108,8 @@ The numbers were chosen beforehand, by judgement. **Go on** after three real eve
 - 4 of 5 organizers (or all of three) set up their tournament without your hands.
 - Every problem was answered the same day.
 - At least half say that they will use it again, and name the event.
+
+**Pause,** and invite nobody new, while one of these is true: a problem is not understood; the last backup is older than a day in a week with an event; Vercel or Neon shows
+more than 70% of a monthly limit; you cannot be reached on the day.
 
 **Stop at once** if a saved result is lost, somebody gets in without a link, or two events in a row went back to paper.

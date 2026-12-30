@@ -4,7 +4,7 @@ Written for a first-time deployer. Allow 30 to 45 minutes. You need a browser, t
 and PowerShell.
 
 **How it fits together:** GitHub holds the code. Vercel builds it and runs the website. Neon stores
-the data. Each time the `main` branch changes on GitHub, Vercel rebuilds the site by itself.
+the data. **Nothing goes live by itself:** you start each release in Vercel ([A release](#a-release)).
 
 **Four rules**
 
@@ -18,7 +18,7 @@ the data. Each time the `main` branch changes on GitHub, Vercel rebuilds the sit
 
 ## Step 1. Put the latest code on GitHub
 
-Vercel builds the `main` branch on GitHub. New code gets there through a pull request, not by a push
+Vercel builds from the `main` branch on GitHub. New code gets there through a pull request, not by a push
 ([Before every release](#before-every-release)).
 
 Open https://github.com/rkslakshay/tournament-manager/actions and wait for a green tick on the newest
@@ -65,17 +65,31 @@ row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy tha
    > too, an experimental branch could change your live database. Without them, preview builds
    > simply fail, which is harmless.
 
-5. Click **Deploy** and wait 2 to 4 minutes. The build creates the database tables itself.
+5. Click **Deploy** and wait 2 to 4 minutes. The build creates the database tables itself. If nothing starts, because
+   `vercel.json` turns automatic deployments off, use [A release](#a-release). (Which of the two happens is not written in Vercel's
+   pages, and was not tried.)
 6. Open the project page and copy the address under **Domains**, for example
    `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
    address, which can ask visitors to log in.
 7. Free accounts of Vercel are signed up for training AI with code, build logs and visitor totals. To decline:
    **Settings → Data Preferences** ([source](https://vercel.com/changelog/updates-to-terms-of-service-march-2026)).
 
-From now on **every push to `main` puts that version on the live site by itself, and applies its
-migrations to the live database first.** To approve each release by hand instead, do not push until you want
-it live. If a release has a new folder in `prisma/postgres/migrations/`, follow
-[PostgreSQL: rehearse, then deploy](#postgresql-rehearse-then-deploy) before pushing.
+### A release
+
+`"deploymentEnabled": false` in `vercel.json` [turns off](https://vercel.com/docs/project-configuration/git-configuration#git.deploymentenabled)
+what Vercel does otherwise: put every push to `main` online, and migrate the live database first, whether the tests passed or not. A
+merge therefore changes nothing on the site. To release, after [the checks](#before-every-release):
+
+1. On GitHub, open the newest commit of `main`, see that it is green, and copy its number (SHA).
+2. Vercel → project → **Deployments** → [**Create Deployment**](https://vercel.com/docs/git#creating-a-deployment-from-a-git-reference) →
+   paste the SHA, choose the branch `main` if asked → **Create Deployment**.
+3. The new entry must say **Production**, and its build log must end without an error.
+
+**Redeploy** builds an old entry again, with the settings of today. Read, not tried: the first time, make a small change on `main` and
+see that **Deployments** stays empty. If something appears there, stop and look at **Settings → Git**.
+
+**No test site by default.** Branches are not built either. If you want one: a second Vercel project with a **second Neon project**, never
+with the strings of the live one.
 
 ## Step 4. Tell the site its own address
 
@@ -125,13 +139,14 @@ or `prisma migrate dev` against the live database: they can erase it.
 
 ## Step 6. Check the live site
 
-First let the computer check it. This only reads pages and changes nothing:
+First let the computer check it. This changes nothing:
 
 ```powershell
 npm run check:live -- https://your-app.vercel.app
 ```
 
-Every line must say `ok`. Then by hand:
+Every line must say `ok`. If the one about the invite code fails, **anybody can create tournaments**: add `CREATE_CODE`, Redeploy,
+and look at what was created meanwhile. Then by hand:
 
 - [ ] The home page opens on your phone **with Wi-Fi off** (proves it is public).
 - [ ] `/t/demo-league` shows standings (if you did step 5).
@@ -222,7 +237,7 @@ Each problem is one line of JSON:
 2. It brings back the old code, **not old data**: tournaments stay as they are, and so does a migration that
    was applied. Changes to environment variables do not reach it. If the data itself is damaged, see
    [Recovery](#recovery).
-3. After a rollback, new pushes no longer go live by themselves. When a repaired version is ready, use
+3. After a rollback, a new release does not take over the address by itself. When a repaired version is built, use
    **Manage** on the same tile to put it live.
 
 **Taking the site offline:** Vercel → project → **Settings → General → Pause Project**; visitors get `503`.
@@ -230,8 +245,7 @@ For good: delete the project there. That also deletes its variables; the data st
 
 ## Before every release
 
-A push to `main` puts a version online and migrates the database **whether the tests passed or not**: Vercel
-does not wait for GitHub Actions. The gate has to be on GitHub.
+A release migrates the live database and goes online **whether the tests passed or not**: Vercel does not look at GitHub Actions. You do.
 
 - [ ] The change came through a pull request, and `check`, `e2e (Chromium)`, `postgres` and `audit` are green.
 - [ ] No new folder in `prisma/postgres/migrations/`, or the steps in [Migrations](#migrations) are done.
@@ -470,8 +484,8 @@ happens. Between the two there is for a moment no `dev.db`. If it stops there, n
 ### PostgreSQL: rehearse, then deploy
 
 The build on the host runs `npm run build:prod`, and that runs `prisma migrate deploy` with
-`prisma/postgres/schema.prisma`. So **a push to `main` migrates the live database**, without asking, while the
-version before still serves visitors. Back up **before** you push.
+`prisma/postgres/schema.prisma`. So **a release migrates the live database**, without asking, while the
+version before still serves visitors. Back up **before** you start it.
 
 What differs from SQLite:
 
@@ -528,7 +542,7 @@ or have a default: yes. Anything else: split it over two releases, or keep visit
 project → **Settings → General → Pause Project** (visitors get `503`; resuming takes a few minutes). Whether a
 project builds while it is paused has not been tried.
 
-**5. Deploy.** Push to `main` and read the build log: `All migrations have been successfully applied`, then
+**5. Deploy.** Start [the release](#a-release) and read the build log: `All migrations have been successfully applied`, then
 the Next.js build. If the migration works and the build after it fails, the database is already new while the
 old version runs on; that is why step 4 matters.
 
@@ -740,7 +754,7 @@ one stops at once; helpers keep theirs.
 | `RATE_LIMIT_WRITES_PER_MINUTE`      | no                     | Default `120` changes per tournament, and as many wrong codes per network address                                                                        |
 | `RATE_LIMIT_READS_PER_MINUTE`       | no                     | Default `3000` API reads per network address and server                                                                                                  |
 | `RATE_LIMIT_SIGN_UPS_PER_HOUR`      | no                     | Default `30` teams that sign up on public pages per network address                                                                                      |
-| `CREATE_CODE`                       | no                     | With it, only people who know this code can create or restore tournaments. At least 8 characters. For a trial with invited clubs                         |
+| `CREATE_CODE`                       | for a trial            | With it, only people who know this code can create or restore tournaments. At least 8 characters. For a trial with invited clubs                         |
 | `OPERATOR_NAME`, `OPERATOR_CONTACT` | before strangers visit | Shown on the privacy page: who runs the site, and an email or `https://` address. Read during the build, so redeploy after a change                      |
 | `TRUSTED_PROXIES`                   | no on Vercel           | How many proxies of your own add to `X-Forwarded-For`. Vercel counts as `1` by itself. Elsewhere the default is `0`: all visitors share one larger limit |
 

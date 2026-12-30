@@ -142,7 +142,7 @@ Effort is for one experienced developer and is a guess, not a promise.
 
 | Phase                | Outcome and value                                        | Removes                | Work and tests                                                                                                     | Effort       | Needs first           | You decide                        |
 | -------------------- | -------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------- | --------------------------------- |
-| 6B Release candidate | Checked production build; ways back in after a lost link | Hosting build unproven | Done on 2026-12-27, except: pull request, its CI, merge                                                            | 1 day        | This branch           | Push and merge                    |
+| 6B Release candidate | Checked production build; ways back in after a lost link | Hosting build unproven | Done: merged on 2026-12-30                                                                                         | 1 day        | –                     | –                                 |
 | 7 Invited trial      | Real clubs run real events                               | Nothing known of users | Deploy with `CREATE_CODE`; `check:live`; restore tried; real iPhone and Android; notes from each organizer         | 1 to 2 weeks | 6B                    | Accounts, contact, whom to invite |
 | 8 Fit for strangers  | Anybody can use it, and get back in                      | Lost links, no alarm   | Recovery by email, alarm, automatic backup, Next.js 16, Prisma 7; full browser runs one at a time                  | 2 to 4 weeks | What the trial showed | Email service, legal check        |
 | 9 Public start       | Open sign-up                                             | Invited only           | Take away `CREATE_CODE`; load test of a match day; help pages; support address                                     | 1 to 2 weeks | 8                     | Paid host or stay non-commercial  |
@@ -152,5 +152,5 @@ Effort is for one experienced developer and is a guess, not a promise.
 
 1. **Who runs it?** A name and an email address of its own for the privacy page (`OPERATOR_NAME`, `OPERATOR_CONTACT`).
 2. **Is the trial free of any money?** If a club charges entry or has sponsors, ask Vercel in writing first.
-3. **Push, pull request, merge, deployment:** each needs your word.
+3. **Every deployment, and every change of `main`,** needs your word.
 4. **Later:** when to pay for a host; who checks terms and privacy, above all where names of children appear.

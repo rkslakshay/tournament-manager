@@ -3,6 +3,24 @@
 Results actually observed, newest first. Machine: Windows 11, Node 24.19. Nothing here ran on a live
 Vercel or Neon account.
 
+## The merged code, and a release by hand (2026-12-30)
+
+On this computer, with throwaway databases. **Not on Vercel or Neon.**
+
+| What                                             | On        | Result                                       |
+| ------------------------------------------------ | --------- | -------------------------------------------- |
+| GitHub, all four jobs on `main`                  | `23814b9` | Green: 940, 413 and 175 passed, 0 weaknesses |
+| First deployment and its faults, PostgreSQL 18.6 | `23814b9` | 18 of 18 at the first try                    |
+| Hosting build and every workflow, PostgreSQL 17  | `01cb172` | 18 of 18                                     |
+| Unit and integration, with coverage              | `01cb172` | 941 passed, 4 skipped                        |
+
+New in the rehearsal: the demo tournaments loaded twice without touching others, and a changed invite code (the old one is refused after the
+restart). New in the workflows: a server started **without** `CREATE_CODE` says so in its log, `check:live` fails on it, and nothing is created.
+
+- **As before:** after all connections were cut, the first visitor sees one error and the next do not; `check:live` fails on `https`, which this computer does not have.
+- `vercel.json` with automatic deployments off is valid by [Vercel's own schema](https://openapi.vercel.sh/vercel.json). **Whether Vercel then behaves as its pages say: not tried.**
+- Not repeated, because nothing they test changed: the browser suites.
+
 ## On GitHub, and the fault it found (2026-12-30)
 
 [Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2). GitHub runs every job twice, for the push and for the pull request.

@@ -69,7 +69,8 @@ pages read say nothing about it, which is not a permission.
 **Is a club tournament "non-commercial"?** Somebody of Vercel answered an organizer of a community chess tournament, with local sponsors
 and voluntary gifts for the prizes: "If this is a community event and you're not really making money from the site, then it should be fine!"
 ([forum, April 2026](https://community.vercel.com/t/clarification-on-commercial-use-for-a-community-chess-tournament-project-rexher-cup-5/39083)).
-That is an opinion in a forum, not the contract. So: free events of volunteers, and nobody pays you.
+That is an opinion in a forum, not the contract. Two newer questions, about [donations](https://community.vercel.com/t/is-a-support-the-project-donation-button-allowed-on-the-hobby-plan/1000000316) and
+[a club that shares its costs](https://community.vercel.com/t/hobby-plan-eligibility-for-a-non-profit-badminton-club/51018), have no answer from Vercel (2026-12-30). So: free events of volunteers, and nobody pays you.
 
 **Where the data is:** with the guide's settings, site and database in Singapore. Neon belongs to Databricks; both companies are in
 the United States. Which law that touches for your clubs: _unverified_, ask a professional before a public start.

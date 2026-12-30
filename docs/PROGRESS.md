@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-30: The first deployment as one session
+
+- **[FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md):** 16 steps with what is done by whom, when a step is finished and what to do if not.
+- **A safer order.** The guide gave Vercel the secrets before anybody had seen whether merges stay offline. Now it is connected without any, a merge is
+  tried, the whole site is locked (free on Vercel's Hobby plan), and only then come the database and the secrets.
+- **`check:live` can look into a locked site,** with Vercel's bypass secret, and fails when strangers get in.
+- [Pull request 3](https://github.com/rkslakshay/tournament-manager/pull/3) is merged (`837bc03`). Both rehearsals repeated on it ([report](TEST_REPORT.md)). No new dependency, no migration, not deployed.
+
 ## 2026-12-30: Merged, and a hand on the release
 
 - **[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2) is merged** (`23814b9`); all jobs are green on `main`.

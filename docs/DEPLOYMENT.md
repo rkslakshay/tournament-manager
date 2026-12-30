@@ -1,15 +1,15 @@
 # Deployment guide (Vercel + Neon, $0)
 
-Written for a first-time deployer. Allow 30 to 45 minutes. You need a browser, this project folder
-and PowerShell.
+Written for a first-time deployer. **The first time, follow [FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md)**, the order for one session of
+about 90 minutes; it leads here for each click. You need a browser, this project folder and PowerShell.
 
 **How it fits together:** GitHub holds the code. Vercel builds it and runs the website. Neon stores
 the data. **Nothing goes live by itself:** you start each release in Vercel ([A release](#a-release)).
 
 **Four rules**
 
-1. Connection strings contain a password. Paste them only into Vercel's form or the hidden-input
-   commands below. Never put them in chat, a screenshot, a commit or a message to Claude.
+1. Connection strings contain a password. Paste them only into Vercel's form or the PowerShell
+   commands below, in a window of your own (Claude can read the Terminal panel of its app). Never put them in chat, a screenshot, a commit or a message to Claude.
 2. Never enter a payment card, never click "Upgrade" and never start a "Pro trial". Neon states
    that its Free plan needs no card. If any page demands one, stop there.
 3. If the site or your computer already holds tournaments, read [Migrations](#migrations) before you update.
@@ -47,17 +47,23 @@ row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy tha
    follow the link to adjust GitHub permissions and allow only this repository.
 3. Leave Framework (Next.js), Build Command and Root Directory unchanged. The code itself asks for
    Node.js 24, whatever the form shows.
-4. Open **Environment Variables** and add these **before the first deployment**: the site is public the moment it is
-   ready, and without `CREATE_CODE` anybody could create tournaments on it. Apply them to **Production only**, and choose
-   the **Secret** (sensitive) type if asked.
+4. Leave **Environment Variables** empty and click **Deploy**. The build is meant to **fail** with `Environment variable not found:
+DIRECT_URL`; it stops before it touches anything (_tried_ here). Perhaps no build starts at all, because `vercel.json` turns automatic
+   deployments off; Vercel's pages do not say. Either way the project exists, and nothing is online.
+5. **Lock the site:** **Settings → Deployment Protection → Vercel Authentication**, on, for **All Deployments**, Save. Now only you, signed
+   in to Vercel, can open it, [on the free plan too](https://vercel.com/docs/deployment-protection#all-deployments). Without
+   this, the address is public as soon as a build works.
+6. **Test that a merge does not go live** ([step 4 of the session](FIRST_DEPLOYMENT.md#part-a-connect-with-nothing-to-lose)). Do not go on before it passed.
+7. **Environment Variables:** add these, for **Production only**, and choose the **Secret** (sensitive) type if asked.
 
-   | Name               | Value                                                                                                             |
-   | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-   | `DATABASE_URL`     | the **pooled** string, with `&pgbouncer=true&connect_timeout=15&max_idle_connection_lifetime=60` added at the end |
-   | `DIRECT_URL`       | the **direct** string, unchanged                                                                                  |
-   | `CREATE_CODE`      | an invite code you make up, 12 characters or more. Only people who know it can create tournaments                 |
-   | `OPERATOR_NAME`    | who runs the site, as the privacy page should show it                                                             |
-   | `OPERATOR_CONTACT` | an email address that you read and that everybody may see                                                         |
+   | Name                   | Value                                                                                                             |
+   | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`         | the **pooled** string, with `&pgbouncer=true&connect_timeout=15&max_idle_connection_lifetime=60` added at the end |
+   | `DIRECT_URL`           | the **direct** string, unchanged                                                                                  |
+   | `CREATE_CODE`          | an invite code you make up, 12 characters or more. Only people who know it can create tournaments                 |
+   | `OPERATOR_NAME`        | who runs the site, as the privacy page should show it                                                             |
+   | `OPERATOR_CONTACT`     | an email address that you read and that everybody may see                                                         |
+   | `NEXT_PUBLIC_SITE_URL` | the address under **Settings → Domains**, with `https://` and no slash at the end                                 |
 
    Paste the bare string: no quotation marks, no spaces, no leading `psql`.
 
@@ -65,13 +71,9 @@ row for `main` (about 10 minutes). If it is a red cross, stop: do not deploy tha
    > too, an experimental branch could change your live database. Without them, preview builds
    > simply fail, which is harmless.
 
-5. Click **Deploy** and wait 2 to 4 minutes. The build creates the database tables itself. If nothing starts, because
-   `vercel.json` turns automatic deployments off, use [A release](#a-release). (Which of the two happens is not written in Vercel's
-   pages, and was not tried.)
-6. Open the project page and copy the address under **Domains**, for example
-   `https://podium-abc.vercel.app`. Use this one, not the longer per-deployment
-   address, which can ask visitors to log in.
-7. Free accounts of Vercel are signed up for training AI with code, build logs and visitor totals. To decline:
+8. Start the first release as described in the next section, and wait 2 to 4 minutes. The build creates the database tables itself. Always share the address
+   under **Domains**, for example `https://podium-abc.vercel.app`, not the longer one of a single deployment.
+9. Free accounts of Vercel are signed up for training AI with code, build logs and visitor totals. To decline:
    **Settings → Data Preferences** ([source](https://vercel.com/changelog/updates-to-terms-of-service-march-2026)).
 
 ### A release
@@ -85,21 +87,18 @@ merge therefore changes nothing on the site. To release, after [the checks](#bef
    paste the SHA, choose the branch `main` if asked → **Create Deployment**.
 3. The new entry must say **Production**, and its build log must end without an error.
 
-**Redeploy** builds an old entry again, with the settings of today. Read, not tried: the first time, make a small change on `main` and
-see that **Deployments** stays empty. If something appears there, stop and look at **Settings → Git**.
+**Redeploy** builds an old entry again, with the settings of today. That a merge stays offline was
+read, not tried: [the first session](FIRST_DEPLOYMENT.md#part-a-connect-with-nothing-to-lose) tests it with a
+merge while there is nothing to lose. If an entry appears by itself, stop and look at **Settings → Git**.
 
 **No test site by default.** Branches are not built either. If you want one: a second Vercel project with a **second Neon project**, never
 with the strings of the live one.
 
-## Step 4. Tell the site its own address
+## Step 4. If the address changes
 
-Without this, link previews in WhatsApp point to `localhost`.
-
-1. Project → **Environment Variables** (in the sidebar) → add `NEXT_PUBLIC_SITE_URL`, Production
-   only, with the address from step 3. Include `https://`, no slash at the end. (Leaving out
-   `https://` makes the next build fail.)
-2. **Deployments** → **⋯** next to the newest one → **Redeploy**. Variables only take effect after
-   a redeploy.
+`NEXT_PUBLIC_SITE_URL` is read during the build; without it, link previews in WhatsApp point to `localhost`. Was the address not yet shown in
+step 3, or does it change? Correct the variable, then **Deployments** → **⋯** next to the newest one → **Redeploy**. Variables only take
+effect after that. (Leaving out `https://` makes the build fail.)
 
 ## Step 5. Load the demo tournaments (optional)
 
@@ -145,7 +144,8 @@ First let the computer check it. This changes nothing:
 npm run check:live -- https://your-app.vercel.app
 ```
 
-Every line must say `ok`. If the one about the invite code fails, **anybody can create tournaments**: add `CREATE_CODE`, Redeploy,
+Every line must say `ok`. A site that is still locked needs the bypass secret first
+([how](FIRST_DEPLOYMENT.md#checklive-on-a-locked-site)); without it nearly every line fails. If the one about the invite code fails, **anybody can create tournaments**: add `CREATE_CODE`, Redeploy,
 and look at what was created meanwhile. Then by hand:
 
 - [ ] The home page opens on your phone **with Wi-Fi off** (proves it is public).
@@ -216,19 +216,19 @@ Each problem is one line of JSON:
 
 ## If something goes wrong
 
-| What you see                                | What to do                                                                                      |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Build: `Environment variable not found`     | The variable is missing, misspelt or not applied to Production. Fix it, then Redeploy.          |
-| Build: `P1001 Can't reach database server`  | Check both strings. Neon may have been asleep: Redeploy once.                                   |
-| Build: `P1000 Authentication failed`        | Copy the strings again from Neon's **Connect** window.                                          |
-| Build: `Invalid URL`                        | `NEXT_PUBLIC_SITE_URL` must start with `https://`.                                              |
-| Build hangs or fails at `migrate deploy`    | `DIRECT_URL` contains `-pooler`: use the direct string. `P3018`/`P3009`: [Recovery](#recovery). |
-| A connection error naming `channel_binding` | Delete `&channel_binding=require` from both strings, then Redeploy.                             |
-| Every tournament page shows an error        | Neon console: is the project suspended (limit reached)? Vercel → **Logs** shows the last hour.  |
-| Visitors are asked to log in to Vercel      | You shared a per-deployment address. Share the one under **Domains**.                           |
-| A new version broke the site                | See "Going back to an earlier version" below.                                                   |
-| Visitors see `503 DEPLOYMENT_PAUSED`        | A free limit was passed. See [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).                |
-| PowerShell: "running scripts is disabled"   | Type `npx.cmd` instead of `npx`.                                                                |
+| What you see                                | What to do                                                                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build: `Environment variable not found`     | The variable is missing, misspelt or not applied to Production. Fix it, then Redeploy.                                                        |
+| Build: `P1001 Can't reach database server`  | Check both strings. Neon may have been asleep: Redeploy once.                                                                                 |
+| Build: `P1000 Authentication failed`        | Copy the strings again from Neon's **Connect** window.                                                                                        |
+| Build: `Invalid URL`                        | `NEXT_PUBLIC_SITE_URL` must start with `https://`.                                                                                            |
+| Build hangs or fails at `migrate deploy`    | `DIRECT_URL` contains `-pooler`: use the direct string. `P3018`/`P3009`: [Recovery](#recovery).                                               |
+| A connection error naming `channel_binding` | Delete `&channel_binding=require` from both strings, then Redeploy.                                                                           |
+| Every tournament page shows an error        | Neon console: is the project suspended (limit reached)? Vercel → **Logs** shows the last hour.                                                |
+| Visitors are asked to log in to Vercel      | The site is still [locked](FIRST_DEPLOYMENT.md#part-d-open-it-for-a-rehearsal-with-people), or you shared the address of a single deployment. |
+| A new version broke the site                | See "Going back to an earlier version" below.                                                                                                 |
+| Visitors see `503 DEPLOYMENT_PAUSED`        | A free limit was passed. See [PRODUCTION_READINESS](../PRODUCTION_READINESS.md).                                                              |
+| PowerShell: "running scripts is disabled"   | Type `npx.cmd` instead of `npx`.                                                                                                              |
 
 ## Going back to an earlier version
 

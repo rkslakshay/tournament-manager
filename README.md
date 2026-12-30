@@ -299,4 +299,4 @@ Open tasks are in [docs/ROADMAP.md](docs/ROADMAP.md). Next ideas:
 - `prisma/`: SQLite schema and migrations, generated PostgreSQL schema and migrations, seed.
 - `e2e/`: Playwright tests. `scripts/`: Postgres test runner, screenshots, demo GIF.
 - `research/`: facts about real competitions, with sources.
-- `docs/`: [release](docs/RELEASE.md) and [pilot](docs/PILOT.md), architecture, design, roadmap, deployment, code tour, interview and study notes.
+- `docs/`: [first deployment](docs/FIRST_DEPLOYMENT.md), [release](docs/RELEASE.md) and [pilot](docs/PILOT.md), architecture, design, roadmap, deployment, code tour, interview and study notes.

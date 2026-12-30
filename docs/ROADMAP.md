@@ -220,6 +220,7 @@ Why these, and what comes after: [COMMERCIAL.md](COMMERCIAL.md).
 - [x] 16.9 The production build and every workflow on a PostgreSQL of its own; changed backups refused
 - [x] 16.10 A first deployment rehearsed with failures; release and pilot documents ([RELEASE.md](RELEASE.md), [PILOT.md](PILOT.md))
 - [x] 16.11 Nothing goes live by a merge; a forgotten invite code is noticed
+- [x] 16.12 The first private deployment as one session; the gate tested before there are secrets ([FIRST_DEPLOYMENT.md](FIRST_DEPLOYMENT.md))
 - [ ] 16.5 First deployment, a restore tried there, and a trial with three to five clubs (owner)
 - [ ] 16.6 Recovery of a lost admin link by email (needs an email service, owner)
 - [ ] 16.7 An alarm, and automatic backups to another place, once deployed

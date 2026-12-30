@@ -1,5 +1,5 @@
-// `npm run check:live -- https://your-site`: is a deployed Podium working? It only reads pages; it
-// creates and changes nothing.
+// `npm run check:live -- https://your-site`: is a deployed Podium working? It creates and changes
+// nothing. A site that is open to everybody on purpose fails the line about the invite code.
 const base = process.argv[2]?.replace(/\/+$/, "");
 if (!base || !URL.canParse(base)) {
   console.error("Usage: npm run check:live -- https://your-site");
@@ -20,6 +20,16 @@ const checks = {
     const page = await get("/new");
     const policy = page.headers.get("content-security-policy") ?? "";
     return page.ok && policy.includes("frame-ancestors 'none'");
+  },
+  "Creating a tournament needs the invite code": async () => {
+    // Without a code this is refused before it is read; were it read, an empty one is no tournament.
+    const answer = await fetch(`${base}/api/tournaments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(30_000),
+    });
+    return answer.status === 403 && (await answer.json()).error?.code === "INVITE_REQUIRED";
   },
   "Database answers": async () => {
     // Only a working database can say that this tournament does not exist; otherwise it is a 500.

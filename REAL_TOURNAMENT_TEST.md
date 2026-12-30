@@ -13,7 +13,7 @@ screenshot (hide the address bar if it shows `token=`).
 ## 0. Before you start
 
 - [ ] Take a backup (see "Backups" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). **(must)**
-- [ ] Do not push code to GitHub during the event: every push to `main` redeploys the site.
+- [ ] No release and no change of a setting in Vercel or Neon during the event.
 - [ ] Open the site a few minutes early. The first visit can be slow.
 - [ ] Have one organizer laptop, one Android phone, one iPhone, and one phone on mobile data.
 

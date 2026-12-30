@@ -7,17 +7,18 @@ const good = {
   DATABASE_URL: "postgresql://x",
   NEXT_PUBLIC_SITE_URL: "https://podium.example",
   OPERATOR_CONTACT: "me@club.example",
+  CREATE_CODE: "spring-pilot",
 };
 
 describe("the check of the settings at the start", () => {
   it("finds nothing wrong with good ones, or with a computer at home", () => {
     expect(configProblems(good)).toEqual([]);
-    expect(configProblems({ ...good, CREATE_CODE: "spring-pilot" })).toEqual([]);
     expect(configProblems({ DATABASE_URL: "file:./dev.db" })).toEqual([]);
   });
 
   it.each([
     ["DATABASE_URL", undefined],
+    ["CREATE_CODE", undefined],
     ["CREATE_CODE", "short"],
     ["CREATE_CODE", "spring-pilot "],
     ["RATE_LIMIT_CREATE_PER_HOUR", "many"],

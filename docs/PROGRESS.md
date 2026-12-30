@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-12-30: Merged, and a hand on the release
+
+- **[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2) is merged** (`23814b9`); all jobs are green on `main`.
+- **A merge no longer goes live by itself.** `vercel.json` turns automatic deployments off; each release is started by hand
+  ([how](DEPLOYMENT.md#a-release)). Before, connecting Vercel would have put every merge online and migrated the live database.
+- **A forgotten `CREATE_CODE` is noticed,** in the log at the start and by `check:live`. Until now both were silent, and the site open to everybody.
+- **The deployment rehearsed again** on PostgreSQL 18 with the merged code ([report](TEST_REPORT.md)).
+- [PILOT.md](PILOT.md): what to do when Podium fails in the middle of an event. No new dependency, no migration, not deployed.
+
 ## 2026-12-30: On GitHub
 
 - **[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2)** is open. Not merged, not deployed.

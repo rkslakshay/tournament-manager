@@ -31,5 +31,6 @@ export function configProblems(env: Readonly<Record<string, string | undefined>>
     problems.push("NEXT_PUBLIC_SITE_URL is not an https address: link previews point nowhere");
   if (!env.OPERATOR_CONTACT)
     problems.push("OPERATOR_CONTACT is missing: visitors have no private way to reach you");
+  if (!env.CREATE_CODE) problems.push("CREATE_CODE is missing: anybody can create tournaments");
   return problems;
 }

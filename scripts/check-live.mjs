@@ -6,14 +6,22 @@ if (!base || !URL.canParse(base)) {
   process.exit(1);
 }
 
-const get = (path) => fetch(base + path, { signal: AbortSignal.timeout(30_000) });
+// While Vercel keeps everybody else out, this secret opens the site for the checks. Redirects are
+// not followed: a login wall is one, and the secret must not travel to another address.
+const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+const pass = secret ? { "x-vercel-protection-bypass": secret } : {};
+const get = (path, headers = pass) =>
+  fetch(base + path, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });
 
 const checks = {
   "Address uses https": async () => base.startsWith("https://"),
-  "Home page opens to the public": async () => {
+  ...(secret && {
+    "Strangers are kept out": async () =>
+      !(await get("/", {})).ok && !(await get("/api/health", {})).ok,
+  }),
+  [secret ? "Home page opens for you" : "Home page opens to the public"]: async () => {
     const page = await get("/");
-    // A login wall of the host would answer from another address.
-    return page.ok && page.url.startsWith(base) && (await page.text()).includes("Podium");
+    return page.ok && (await page.text()).includes("Podium");
   },
   "Competitions page opens": async () => (await get("/competitions")).ok,
   "Create page opens and refuses frames": async () => {
@@ -25,8 +33,9 @@ const checks = {
     // Without a code this is refused before it is read; were it read, an empty one is no tournament.
     const answer = await fetch(`${base}/api/tournaments`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { ...pass, "content-type": "application/json" },
       body: "{}",
+      redirect: "manual",
       signal: AbortSignal.timeout(30_000),
     });
     return answer.status === 403 && (await answer.json()).error?.code === "INVITE_REQUIRED";

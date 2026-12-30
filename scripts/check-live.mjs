@@ -11,7 +11,9 @@ if (!base || !URL.canParse(base)) {
 const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 // Such a value cannot be sent, and the error about it would print it.
 if (secret && !/^[\x21-\x7e]+$/.test(secret)) {
-  console.error("The bypass secret holds a space, a line break or an unusual letter: paste it again");
+  console.error(
+    "The bypass secret holds a space, a line break or an unusual letter: paste it again",
+  );
   process.exit(1);
 }
 const pass = secret ? { "x-vercel-protection-bypass": secret } : {};

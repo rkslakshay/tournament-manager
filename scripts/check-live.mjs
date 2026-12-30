@@ -9,6 +9,11 @@ if (!base || !URL.canParse(base)) {
 // While Vercel keeps everybody else out, this secret opens the site for the checks. Redirects are
 // not followed: a login wall is one, and the secret must not travel to another address.
 const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+// Such a value cannot be sent, and the error about it would print it.
+if (secret && !/^[\x21-\x7e]+$/.test(secret)) {
+  console.error("The bypass secret holds a space, a line break or an unusual letter: paste it again");
+  process.exit(1);
+}
 const pass = secret ? { "x-vercel-protection-bypass": secret } : {};
 const get = (path, headers = pass) =>
   fetch(base + path, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });

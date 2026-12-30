@@ -34,7 +34,8 @@ Details, with every run that failed: [TEST_REPORT.md](TEST_REPORT.md).
 | First deployment and its faults, PostgreSQL 18  | `497963d`                     | 16 of 16                                    |
 
 The app is the same in `e3d6c92` and `497963d`. `9864722` changes how it opens a **SQLite** database, in one file (`src/server/db.ts`); with PostgreSQL, which the
-site uses, the same settings reach the database as before. Firefox, WebKit and the two hosting rehearsals were not run again after it.
+site uses, the same settings reach the database as before. This table ends there; what was run after it is in
+the description of the [pull request](https://github.com/rkslakshay/tournament-manager/pull/2).
 
 ## Security, as far as a small pilot needs it
 

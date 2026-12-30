@@ -15,9 +15,9 @@ export async function PUT(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, matchId } = await params;
-    const tournament = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug, "ORGANIZER");
     const body = await parseBody(request, forfeitBody);
-    const outcome = await forfeitMatch(getDb(), tournament.id, matchId, body);
+    const outcome = await forfeitMatch(getDb(), admin, matchId, body);
     return json({ ...outcome, view: await getPublicView(getDb(), slug) });
   });
 }

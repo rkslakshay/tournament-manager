@@ -1,12 +1,14 @@
 import { z } from "zod";
 import type { MatchDetails } from "@/engine/types";
+import { HELPER_ROLES } from "./roles";
+import { BROKEN_TEXT, isCleanText } from "./text";
 import { MAX_TEAM_NAME, MAX_TEAMS, tournamentConfigSchema } from "./tournament-config";
 
 /** Request bodies for every write endpoint. Shared by API routes and client forms. */
 
 export const createTournamentBody = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100),
-  sport: z.string().trim().min(1, "Sport is required").max(50),
+  name: z.string().trim().min(1, "Name is required").max(100).refine(isCleanText, BROKEN_TEXT),
+  sport: z.string().trim().min(1, "Sport is required").max(50).refine(isCleanText, BROKEN_TEXT),
   config: tournamentConfigSchema,
 });
 
@@ -14,14 +16,18 @@ export const teamName = z
   .string()
   .trim()
   .min(1, "Team name is required")
-  .max(MAX_TEAM_NAME, `A team name can have at most ${MAX_TEAM_NAME} characters`);
+  .max(MAX_TEAM_NAME, `A team name can have at most ${MAX_TEAM_NAME} characters`)
+  .refine(isCleanText, BROKEN_TEXT);
+
+/** The name again, so that a tournament cannot be removed by accident. */
+export const removeBody = z.object({ name: z.string().max(200) });
 
 export const formatBody = z.object({ config: tournamentConfigSchema });
 
 /** A team with the optional details a draw can use. */
 export const teamBody = z.object({
   name: teamName,
-  region: z.string().trim().max(40).optional(),
+  region: z.string().trim().max(40).refine(isCleanText, BROKEN_TEXT).optional(),
   rating: z.number().int().min(0).max(100_000).optional(),
 });
 
@@ -30,6 +36,22 @@ export const addTeamsBody = z.object({
     .array(z.union([teamName, teamBody]))
     .min(1, "Add at least one team")
     .max(MAX_TEAMS),
+});
+
+/** A team asks on the public page to take part. */
+export const signUpBody = z.object({ name: teamName });
+
+export const signUpOpenBody = z.object({ open: z.boolean() });
+
+export const decideSignUpsBody = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(MAX_TEAMS),
+  accept: z.boolean(),
+});
+
+/** Somebody who gets a link of their own. */
+export const addHelperBody = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(40).refine(isCleanText, BROKEN_TEXT),
+  role: z.enum(HELPER_ROLES),
 });
 
 /** Correct a team's name, also after the start. */
@@ -171,6 +193,8 @@ export const clearResultBody = z.object({
   expectedVersion: z.number().int().min(0),
 });
 
+export type AddHelperBody = z.infer<typeof addHelperBody>;
+export type DecideSignUpsBody = z.infer<typeof decideSignUpsBody>;
 export type CreateTournamentBody = z.infer<typeof createTournamentBody>;
 export type ResultBody = z.infer<typeof resultBody>;
 export type ScheduleBody = z.infer<typeof scheduleBody>;

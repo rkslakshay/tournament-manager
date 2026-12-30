@@ -3,7 +3,7 @@ import { defaultSwissRounds, swissRoundLimit } from "@/engine/swiss";
 import { MIN_TEAMS } from "@/lib/tournament-config";
 import { planStages, type StagePlan } from "@/lib/plan-stages";
 import type { Prisma } from "@prisma/client";
-import type { Db } from "../db";
+import { changeTournament, type Admin, type Db } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertTransition } from "../lifecycle";
@@ -20,13 +20,22 @@ import {
  * rounds are paired as results come in (see `recordResult`). A custom format makes its random
  * draws now: their seed is stored, so anyone can reproduce the draw.
  */
-export async function startTournament(db: Db, tournamentId: string): Promise<TournamentAggregate> {
-  const started = await db.$transaction(async (tx) => {
+export async function startTournament(db: Db, admin: string | Admin): Promise<TournamentAggregate> {
+  const started = await changeTournament(db, admin, async (tx, tournamentId) => {
     const { tournament, teams } = await loadAggregate(tx, tournamentId);
     let { config } = tournament;
     assertTransition(tournament.status, "IN_PROGRESS");
     if (teams.length < MIN_TEAMS) {
       throw new ServiceError("VALIDATION", `At least ${MIN_TEAMS} teams are needed to start`);
+    }
+
+    const waiting = await tx.signUp.count({ where: { tournamentId } });
+    if (waiting > 0) {
+      const who = waiting === 1 ? "One team is" : `${waiting} teams are`;
+      throw new ServiceError(
+        "INVALID_STATE",
+        `${who} waiting for an answer. Accept or decline them under Teams first`,
+      );
     }
 
     if (tournament.config.format === "SWISS") {
@@ -65,7 +74,7 @@ export async function startTournament(db: Db, tournamentId: string): Promise<Tou
     }
     await tx.tournament.update({
       where: { id: tournamentId },
-      data: { status: "IN_PROGRESS", config: config as Prisma.InputJsonValue },
+      data: { status: "IN_PROGRESS", signUpOpen: false, config: config as Prisma.InputJsonValue },
     });
     return loadAggregate(tx, tournamentId);
   });

@@ -4,9 +4,14 @@ on:
   push:
   pull_request:
 
+# The jobs only read the code.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       DATABASE_URL: file:./dev.db
       NEXT_TELEMETRY_DISABLED: "1"
@@ -18,12 +23,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma migrate deploy
+      # The SQLite migrations must lead to exactly the schema; test:pg does the same for PostgreSQL.
+      - run: >-
+          npx prisma migrate diff --exit-code
+          --from-schema-datasource prisma/schema.prisma
+          --to-schema-datamodel prisma/schema.prisma
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:cov
 
-  e2e:
+  # Alone, because it can turn red without any change here: when a new weakness becomes known.
+  # High and critical only, in what the running site uses. `npm audit` shows the rest.
+  audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm audit --omit=dev --audit-level=high
+
+  # Chromium only, desktop and phone. Firefox and WebKit are run by hand: docs/DEPLOYMENT.md.
+  e2e:
+    name: e2e (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: check
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -44,6 +69,7 @@ jobs:
 
   postgres:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: check
     steps:
       - uses: actions/checkout@v4

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openSection } from "./helpers";
 
 /** Create a tournament through the wizard and return its admin URL. */

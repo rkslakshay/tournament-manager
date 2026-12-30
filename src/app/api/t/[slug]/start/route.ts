@@ -4,6 +4,9 @@ import { getDb } from "@/server/db";
 import { getPublicView } from "@/server/services/public-view";
 import { startTournament } from "@/server/services/start-tournament";
 
+// The largest one takes seconds. A host stops a request that hangs, and the database undoes it.
+export const maxDuration = 60;
+
 /** POST /api/t/:slug/start (admin): generate fixtures and lock teams. Returns the new view. */
 export async function POST(
   request: Request,
@@ -11,8 +14,8 @@ export async function POST(
 ): Promise<Response> {
   return handle(async () => {
     const { slug } = await params;
-    const tournament = await requireAdmin(request, slug);
-    await startTournament(getDb(), tournament.id);
+    const admin = await requireAdmin(request, slug, "ORGANIZER");
+    await startTournament(getDb(), admin);
     return json(await getPublicView(getDb(), slug));
   });
 }

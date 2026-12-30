@@ -10,11 +10,11 @@
 | Typeface   | Archivo (`next/font`, self-hosted)       | One free variable font for text and wide headings                     |
 | ORM        | Prisma 6                                 | Typed queries, painless migrations                                    |
 | Database   | SQLite (dev) / PostgreSQL (prod)         | Zero-setup locally, robust in production (Neon free tier)             |
-| Validation | zod 3                                    | Runtime validation shared between client and server                   |
+| Validation | zod 4                                    | Runtime validation shared between client and server                   |
 | Testing    | Vitest, fast-check, Playwright, axe-core | Engine invariants, real browsers, accessibility                       |
 | Real-time  | Server-Sent Events, optional Redis       | One-way updates are all we need; simpler than WebSockets              |
 | Deploy     | Vercel (app) + Neon (Postgres)           | Free tiers; prepared, not deployed yet                                |
-| CI         | GitHub Actions                           | Runs lint, typecheck, tests on every push                             |
+| CI         | GitHub Actions                           | Lint, types, unit, PostgreSQL and Chromium tests on every push        |
 
 ## Key decisions and tradeoffs
 

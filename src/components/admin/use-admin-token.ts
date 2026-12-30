@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { claimedRole, mayDo } from "@/lib/roles";
 
 const PREFIX = "tm-admin-token:";
 const storageKey = (slug: string) => `${PREFIX}${slug}`;
@@ -34,6 +35,25 @@ function readAdminToken(slug: string): string | null {
   }
 }
 
+/** Links made before codes moved to the fragment carry `?token=`; they still work. */
+function tokenInAddress(): string | null {
+  const url = new URL(window.location.href);
+  return new URLSearchParams(url.hash.slice(1)).get("token") ?? url.searchParams.get("token");
+}
+
+/**
+ * Take the token out of the address bar and the history. Not through the router: that asks the
+ * server for the page again, and could draw it anew while a score was being typed. Only for an old
+ * link, whose `?token=` the router would otherwise keep in its own notes about the page.
+ */
+function cleanAddress(router: ReturnType<typeof useRouter>): void {
+  if (tokenInAddress() === null) return;
+  const { pathname, searchParams, search } = new URL(window.location.href);
+  if (!searchParams.has("token")) return window.history.replaceState(null, "", pathname + search);
+  searchParams.delete("token");
+  router.replace(`${pathname}?${searchParams}`.replace(/\?$/, ""), { scroll: false });
+}
+
 /**
  * The admin token for a tournament. The code in the admin link is moved into localStorage
  * and removed from the address bar, so it does not linger in history or get shared by accident.
@@ -54,33 +74,39 @@ export function useAdminToken(slug: string): {
 } {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     const read = () => {
-      const url = new URL(window.location.href);
-      // Links made before codes moved to the fragment carry `?token=`; they still work.
-      const fromUrl =
-        new URLSearchParams(url.hash.slice(1)).get("token") ?? url.searchParams.get("token");
+      const fromUrl = tokenInAddress();
       if (!fromUrl) {
         setToken((current) => current ?? readAdminToken(slug));
         return;
       }
       if (readAdminToken(slug) === null) saveAdminToken(slug, fromUrl);
-      url.searchParams.delete("token");
-      // Through the router: a raw history.replaceState here is undone when the App Router
-      // records its own initial history entry after child effects have run.
-      router.replace(`${pathname}${url.search}`, { scroll: false });
       setToken(fromUrl);
     };
     read();
     // Opening another link for the same page only changes the fragment; nothing reloads.
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, [slug, router, pathname]);
+    const readAndClean = () => {
+      read();
+      cleanAddress(router);
+    };
+    window.addEventListener("hashchange", readAndClean);
+    return () => window.removeEventListener("hashchange", readAndClean);
+  }, [slug, router]);
+
+  // Only once the token is known, one drawing later: on the first, the App Router has yet to take
+  // over the history and would write the old address back.
+  useEffect(() => {
+    if (token) cleanAddress(router);
+  }, [token, router]);
 
   const confirm = useCallback(() => {
-    if (token && readAdminToken(slug) !== token) saveAdminToken(slug, token);
+    if (!token) return;
+    const stored = readAdminToken(slug);
+    // An owner who tries the link of a helper must not lose their own by it.
+    if (stored && !mayDo(claimedRole(token), claimedRole(stored))) return;
+    if (stored !== token) saveAdminToken(slug, token);
   }, [slug, token]);
 
   const forget = useCallback(() => {

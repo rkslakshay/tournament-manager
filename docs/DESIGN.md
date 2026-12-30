@@ -7,17 +7,19 @@
 
 ## Pages
 
-| Route             | Audience  | Purpose                                                                                     |
-| ----------------- | --------- | ------------------------------------------------------------------------------------------- |
-| `/`               | all       | What Podium does, with a working format explorer; demos; tournaments managed on this device |
-| `/new`            | organizer | Create: basics, format and rules (including the designer), review                           |
-| `/t/[slug]`       | viewer    | Public page: Standings, Fixtures, Bracket, Format                                           |
-| `/t/[slug]/admin` | organizer | Teams, format, start, results, corrections, withdrawals, schedule, admin link               |
+| Route                                 | Audience  | Purpose                                                                                     |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `/`                                   | all       | What Podium does, with a working format explorer; demos; tournaments managed on this device |
+| `/new`                                | organizer | Create: basics, format and rules (including the designer), review                           |
+| `/dashboard`                          | organizer | The tournaments managed on this device: progress, live matches, what waits                  |
+| `/competitions`, `/competitions/[id]` | organizer | Formats of real competitions, with sources and differences, to start from                   |
+| `/t/[slug]`                           | viewer    | Public page: Standings, Fixtures, Bracket, Format                                           |
+| `/t/[slug]/admin`                     | organizer | Teams, format, start, results, corrections, withdrawals, schedule, admin link               |
 
 ## Public page (mobile first)
 
 - Header: tournament name, sport, status badge (Live / Upcoming / Completed).
-- Tabs: **Standings** (table), **Fixtures** (grouped by round or date), **Bracket** (one per knockout stage, scrolls sideways on a phone), **Format** (the stages as a diagram and in sentences, with the rules). Tabs without content are left out.
+- Tabs: **Standings** (table), **Fixtures** (grouped by stage and round), **Bracket** (one per knockout stage; one round at a time on a phone), **Format** (the stages as a diagram and in sentences, with the rules). Tabs without content are left out.
 - A "Live" dot on matches in progress. Page updates without reload.
 - Share button copies the URL; open-graph metadata so links preview nicely in WhatsApp and social apps.
 
@@ -28,13 +30,16 @@
 3. Check the format against the real number of teams. A custom format that no longer fits says why, and can be fitted again with one button. The format can change until the start.
 4. Preview generated fixtures, then **Start** (locks teams and format).
 5. Enter results inline: one score, or one per set or leg. The winner advances immediately.
-6. Optional: assign venues and time slots using auto-scheduler, then adjust manually.
+6. Optional: assign venues and time slots using the auto-scheduler. Single matches cannot be moved by hand; running it again plans the open ones anew.
+7. Finished, or made by mistake: **Remove tournament…** under "Admin access on this device". The name has to
+   be typed. Everyone who has it open is told; there is no way back but a backup.
 
 ## API contract (REST, JSON)
 
 ```
 POST   /api/tournaments                      create -> { slug, adminToken }
-GET    /api/t/:slug                          public view
+GET    /api/t/:slug                          public view (ETag; 304 when unchanged)
+DELETE /api/t/:slug                          (admin) { name } remove the tournament for good
 GET    /api/t/:slug/events                   SSE stream
 POST   /api/t/:slug/teams                    (admin) add team(s)
 DELETE /api/t/:slug/teams/:teamId            (admin)
@@ -47,6 +52,16 @@ PATCH  /api/t/:slug/teams/:id                (admin) { name } correct a name, at
 PUT    /api/t/:slug/teams/:id/withdrawn      (admin) { withdrawn, voidResults?, reopen?, confirmReset? }
 PUT    /api/t/:slug/teams/:id/adjustments    (admin) { adjustments, confirmReset? } points added or taken away
 GET    /api/t/:slug/history                  (admin) the latest 200 changes
+POST   /api/tournaments/restore              { backup, name?, fresh? } a new tournament from a backup file
+GET    /api/health                           200 when the site reaches its database
+GET    /api/t/:slug/backup                   (admin) everything for a file, history included: no codes or sign-ups
+GET    /api/t/:slug/helpers                  (owner) who has a link of their own
+POST   /api/t/:slug/helpers                  (owner) { name, role } -> { helper, token }, once
+DELETE /api/t/:slug/helpers/:helperId        (owner) stop one link
+POST   /api/t/:slug/sign-ups                 (public) { name } a team asks to take part
+GET    /api/t/:slug/sign-ups                 (admin) teams that wait for an answer
+PUT    /api/t/:slug/sign-ups                 (admin) { open }
+PATCH  /api/t/:slug/sign-ups                 (admin) { ids, accept }
 PUT    /api/t/:slug/format                   (admin) { config } change the format before the start
 GET    /api/t/:slug/admin-link               (admin) is this code valid?
 POST   /api/t/:slug/admin-link               (admin) prepare a new code
@@ -55,14 +70,17 @@ PUT    /api/t/:slug/matches/:id/forfeit      (admin) { teamId } forfeits; oppone
 POST   /api/t/:slug/schedule                 (admin) run auto-scheduler
 ```
 
-Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, message, details? } }` with proper HTTP status.
+Admin auth: `Authorization: Bearer <token>` header. The token is the owner's or a helper's. Scorekeepers may
+only check their link, enter results and mark matches live; co-organizers may do all that says (admin) except
+removing the tournament and replacing the admin link; the rest is for the owner. Where `CREATE_CODE` is set, making or restoring
+a tournament also needs `X-Podium-Invite`. Errors: `{ error: { code, message, details? } }` with proper HTTP status.
 
 ## Edge cases the design must handle
 
 - Odd number of teams (round-robin byes, bracket byes).
 - Minimum 2 teams; sensible maximum (e.g. 128).
 - Draws in knockout matches: require a winner (extra-time/penalty field) or disallow draws.
-  Implemented: results carry `decidedBy` (REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | WALKOVER). In knockouts
+  Implemented: results carry `decidedBy` (REGULAR | EXTRA_TIME | AWAY_GOALS | PENALTIES | REVISED_TARGET | NO_RESULT | WALKOVER). In knockouts
   the higher score wins (regular or extra time); a level score is accepted only with PENALTIES
   and the shoot-out winner. In a league, draws stay draws unless the rules say there are none; then somebody must win, and narrow wins can score differently. Match
   cards show AET, Pens or W/O. The rules live in `src/lib/result-rules.ts`, shared by the
@@ -75,8 +93,9 @@ Admin auth: `Authorization: Bearer <token>` header. Errors: `{ error: { code, me
   tournament's walkover score (default 3-0; 1-0 for game-scored sports such as chess or tennis).
   It is stored as a normal result marked `WALKOVER`, so it counts in standings, advances the
   winner in brackets and follows the edit policy like any other result.
+- Removing a tournament while others save or read: the removal takes its turn like any change; what comes after it gets 404.
 - Duplicate team names (reject, case-insensitive).
-- Two organizers editing at once: last write wins per match, with a version field to detect conflicts and show a clear message.
+- Two organizers editing at once: every match has a version, so the second of two results for the same match is refused with a clear message.
 - Viewer opens page mid-tournament: always fetch full current state, never rely on missed events.
 
 ## The designer
@@ -97,7 +116,7 @@ Not a smaller desktop page; the work is arranged differently.
 
 - **Entering results:** one team per line with its score beside it, the overs under it, and Save as wide as a
   thumb. Later rounds are folded away. One team's matches can be picked from a list.
-- **Managing:** one section at a time (Results, Schedule, Teams, History, Access) from a bar that stays in
+- **Managing:** one section at a time (Results, Schedule, Teams, History, Format, Access) from a bar that stays in
   reach, instead of one very long page.
 - **Brackets:** one round at a time, opened at the round being played. Under each match stands where its
   winner goes.

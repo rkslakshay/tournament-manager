@@ -24,6 +24,12 @@ function feeders(m: Match): string[] {
   );
 }
 
+/** FNV-1a of a value, to compare long results. */
+const fingerprint = (value: unknown) =>
+  [...JSON.stringify(value)]
+    .reduce((hash, c) => Math.imul(hash ^ c.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)
+    .toString(16);
+
 /** Check every hard constraint for a schedule. */
 function assertValid(matches: Match[], assignments: Assignment[], minRestSlots: number) {
   const byId = new Map(matches.map((m) => [m.id, m]));
@@ -169,18 +175,42 @@ describe("scheduleMatches", () => {
     );
   });
 
-  // Regression: counting every option for every ready match made this take about 2 minutes. It now
-  // takes about a second (a few under coverage); 20 s leaves headroom on slow CI runners.
-  it("schedules a 32-team round robin (496 matches) quickly", { timeout: 20_000 }, () => {
-    const ms = rr(32);
+  // Regression: counting the options of every ready match after every placement took minutes here.
+  // It now takes a fraction of a second; 20 s only has to tell the two apart on a slow computer.
+  // Timings are measured by `npm run bench`.
+  it("schedules the largest league on one court", { timeout: 20_000 }, () => {
+    const ms = rr(55);
     const { assignments, unscheduled } = scheduleMatches(ms, {
-      venues: ["v1", "v2", "v3", "v4"],
+      venues: ["v1"],
       slots: ms.length * 2 + 1,
       minRestSlots: 1,
     });
     expect(unscheduled).toEqual([]);
-    expect(assignments).toHaveLength(496);
+    expect(assignments).toHaveLength(1485);
     assertValid(ms, assignments, 1);
+  });
+
+  // Taken from the slower version before it was replaced: the same input keeps the same schedule.
+  it.each([
+    ["a league on one court", rr(12), 1, 200, 1, "5925fb9d"],
+    ["a league without rest", rr(16), 3, 100, 0, "6b640a47"],
+    ["a league that does not fit", rr(20), 4, 60, 2, "9b25c838"],
+    ["a knockout with byes", bracket(27), 3, 40, 1, "58541b9e"],
+    [
+      "groups and a knockout",
+      generateGroupKnockout(seededTeams(16), { groups: 4, advancePerGroup: 2 }).stages.flatMap(
+        (s) => s.matches,
+      ),
+      2,
+      60,
+      1,
+      "19155e53",
+    ],
+  ])("keeps the schedule it always made for %s", (_, ms, courts, slots, minRestSlots, expected) => {
+    const venues = Array.from({ length: courts }, (_, i) => `v${i + 1}`);
+    const groupStageIds = { A: "group-A", B: "group-B", C: "group-C", D: "group-D" };
+    const result = scheduleMatches(ms, { venues, slots, minRestSlots, groupStageIds });
+    expect(fingerprint(result)).toBe(expected);
   });
 
   describe("properties", () => {

@@ -35,8 +35,9 @@ interface Props {
   saving: boolean;
   onSave: (result: ResultEntry) => void;
   onToggleLive: () => void;
-  onForfeit: () => void;
-  onClear: () => void;
+  /** Left out for those who may only enter results. */
+  onForfeit?: () => void;
+  onClear?: () => void;
 }
 
 interface TypedGame {
@@ -225,10 +226,12 @@ export function ResultRow({
                 No result
               </RowAction>
             )}
-            <RowAction onClick={onForfeit} disabled={saving}>
-              Forfeit…
-            </RowAction>
-            {(done || match.games !== null) && (
+            {onForfeit && (
+              <RowAction onClick={onForfeit} disabled={saving}>
+                Forfeit…
+              </RowAction>
+            )}
+            {onClear && (done || match.games !== null) && (
               <RowAction onClick={onClear} disabled={saving} tone="danger">
                 Clear…
               </RowAction>

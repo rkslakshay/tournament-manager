@@ -10,7 +10,10 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
+  // On GitHub a second try tells a flaky test from a broken one. Both fail the run.
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
+  forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
   timeout: 60_000,
   use: {

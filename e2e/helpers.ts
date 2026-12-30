@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "./test";
 
 /** A started and scheduled tournament, created through the API. */
 export async function startedTournament(
@@ -17,7 +17,7 @@ export async function startedTournament(
     headers,
     data: { venues: ["Court 1"], startTime: "2027-01-10T04:30:00Z", slotMinutes: 30 },
   });
-  return { slug, adminUrl: `/t/${slug}/admin#token=${encodeURIComponent(adminToken)}` };
+  return { slug, headers, adminUrl: `/t/${slug}/admin#token=${encodeURIComponent(adminToken)}` };
 }
 
 /** Small screens show one section of the admin page at a time; wide ones show all of them. */

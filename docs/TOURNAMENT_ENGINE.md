@@ -52,6 +52,26 @@ deletes a team that fails to play two thirds of its matches, the EHF counts walk
 **Interruptions.** Nothing is kept in memory: after every result the whole state is in the database.
 A test stops the database connection in the middle of a season, and of a best-of series, in all 16 sports.
 
+### The limit of 1,500 matches
+
+It applies to every format and is checked before any match is made, at the start of a tournament and
+in the fixtures preview. Every stage and every round counts, also Swiss rounds that are paired later.
+A series or a two-legged tie is one match.
+
+| Format                         | Most teams          | Matches           |
+| ------------------------------ | ------------------- | ----------------- |
+| League                         | 55                  | 1,485             |
+| League over two legs           | 39                  | 1,482             |
+| Single or double elimination   | 128                 | 255               |
+| Swiss, usual number of rounds  | 128                 | 448               |
+| Swiss, 128 teams               | 128                 | 1,472 (23 rounds) |
+| 8 groups, two teams each go on | 128                 | 975               |
+| 16 groups over two legs, same  | 128                 | 927               |
+| Custom                         | All stages together | 1,500             |
+
+A tournament that started before the limit applied to its format keeps working. Only the automatic
+schedule waits until at most 1,500 of its matches are left.
+
 ## Sports
 
 Defaults in `src/lib/sports.ts`, shown on the home page: football, basketball, volleyball, cricket, tennis,

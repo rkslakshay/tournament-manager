@@ -55,6 +55,7 @@ function viewFor(input: TournamentConfigInput, teamCount: number): PublicView {
         groups: config.groups ?? null,
         advancePerGroup: config.advancePerGroup ?? null,
       },
+      signUpOpen: false,
       createdAt: "2026-01-01T00:00:00.000Z",
     },
     teams: teams.map((t) => ({

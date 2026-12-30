@@ -29,7 +29,7 @@ import {
   type TournamentConfig,
   type TournamentStatus,
 } from "@/lib/tournament-config";
-import type { Db, Tx } from "../db";
+import { changeTournament, type Admin, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
@@ -117,7 +117,7 @@ interface ApplyOptions {
  */
 export async function recordResult(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   matchId: MatchId,
   input: ResultInput,
 ): Promise<ResultOutcome> {
@@ -127,7 +127,7 @@ export async function recordResult(
   const { games, decidedBy, winnerTeamId, confirmReset, expectedVersion } = parsed.data;
   const { homeScore = 0, awayScore = 0, innings } = parsed.data;
 
-  return applyResult(db, tournamentId, matchId, {
+  return applyResult(db, admin, matchId, {
     expectedVersion,
     confirmReset,
     decide: (match, stage, config) => {
@@ -205,7 +205,7 @@ function detailsOf(
  */
 export async function forfeitMatch(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   matchId: MatchId,
   input: ForfeitBody,
 ): Promise<ResultOutcome> {
@@ -214,7 +214,7 @@ export async function forfeitMatch(
     throw new ServiceError("VALIDATION", "Invalid forfeit", parsed.error.flatten());
   const { teamId, confirmReset, expectedVersion } = parsed.data;
 
-  return applyResult(db, tournamentId, matchId, {
+  return applyResult(db, admin, matchId, {
     expectedVersion,
     confirmReset,
     decide: (match, stage, config) => {
@@ -259,13 +259,13 @@ function walkover(
  */
 export async function setWithdrawn(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   teamId: string,
   input: WithdrawnBody,
 ): Promise<ResultOutcome> {
   const { withdrawn, reopen, confirmReset, voidResults } = withdrawnBody.parse(input);
   const voided = withdrawn && voidResults === true;
-  return changeTeam(db, tournamentId, teamId, {
+  return changeTeam(db, admin, teamId, {
     confirmReset,
     data: { withdrawn, voided },
     change: ({ teams, stages }) => {
@@ -302,12 +302,12 @@ export async function setWithdrawn(
  */
 export async function setAdjustments(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   teamId: string,
   input: AdjustmentsBody,
 ): Promise<ResultOutcome> {
   const { adjustments, confirmReset } = adjustmentsBody.parse(input);
-  return changeTeam(db, tournamentId, teamId, {
+  return changeTeam(db, admin, teamId, {
     confirmReset,
     data: { adjustments },
     change: ({ tournament: { config }, stages }) => {
@@ -330,7 +330,7 @@ export async function setAdjustments(
 /** Change a team after the start, and everything that follows from it, in one transaction. */
 async function changeTeam(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   teamId: string,
   options: {
     confirmReset?: boolean;
@@ -342,7 +342,7 @@ async function changeTeam(
     };
   },
 ): Promise<ResultOutcome> {
-  const { slug, outcome } = await db.$transaction(async (tx) => {
+  const { slug, outcome } = await changeTournament(db, admin, async (tx, tournamentId) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     assertStatus(
       aggregate.tournament.status,
@@ -366,7 +366,7 @@ async function changeTeam(
       results,
       confirmReset: options.confirmReset === true,
     });
-    await recordChange(tx, aggregate, outcome, { kind, teamId, detail });
+    await recordChange(tx, admin, aggregate, outcome, { kind, teamId, detail });
     return { slug: aggregate.tournament.slug, outcome };
   });
   eventHub.publish(slug, { type: "tournament_updated" });
@@ -376,6 +376,7 @@ async function changeTeam(
 /** Keep what was changed and what it led to. */
 async function recordChange(
   tx: Tx,
+  admin: string | Admin,
   { tournament }: TournamentAggregate,
   { effects, resetMatchIds }: ResultOutcome,
   change: {
@@ -396,6 +397,7 @@ async function recordChange(
       kind: change.kind,
       matchId: change.matchId,
       teamId: change.teamId,
+      by: typeof admin === "string" ? null : admin.helper?.name,
       detail: detail as Prisma.InputJsonObject,
     },
   });
@@ -408,11 +410,11 @@ async function recordChange(
  */
 export async function clearResult(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   matchId: MatchId,
   input: ClearResultBody,
 ): Promise<ResultOutcome> {
-  return applyResult(db, tournamentId, matchId, {
+  return applyResult(db, admin, matchId, {
     ...clearResultBody.parse(input),
     decide: (match, _stage, _config, teams) => {
       const absent = teams.find(
@@ -459,11 +461,11 @@ function decideGames(
 
 async function applyResult(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   matchId: MatchId,
   options: ApplyOptions,
 ): Promise<ResultOutcome> {
-  const { slug, outcome } = await db.$transaction(async (tx) => {
+  const { slug, outcome } = await changeTournament(db, admin, async (tx, tournamentId) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     const { tournament } = aggregate;
     assertStatus(
@@ -486,7 +488,7 @@ async function applyResult(
     });
     if (outcome.changedMatchIds.length > 0) {
       const cleared = result.homeScore === null && !result.games;
-      await recordChange(tx, aggregate, outcome, {
+      await recordChange(tx, admin, aggregate, outcome, {
         kind: cleared ? "CLEARED" : hasResult(match) ? "CORRECTION" : "RESULT",
         matchId,
         detail: {
@@ -623,7 +625,7 @@ interface Settlement {
 }
 
 /** Work out what a new set of results means for every other match. */
-function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement {
+export function settle(aggregate: TournamentAggregate, withScore: Match[]): Settlement {
   const { tournament, teams, stages } = aggregate;
   const { custom } = tournament.config;
   if (custom) {

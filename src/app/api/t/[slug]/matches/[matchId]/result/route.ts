@@ -2,6 +2,7 @@ import { resultBody } from "@/lib/api-schemas";
 import { requireAdmin } from "@/server/api/auth";
 import { handle, json, parseBody } from "@/server/api/http";
 import { getDb } from "@/server/db";
+import { ServiceError } from "@/server/errors";
 import { getPublicView } from "@/server/services/public-view";
 import { recordResult } from "@/server/services/results";
 
@@ -15,9 +16,12 @@ export async function PUT(
 ): Promise<Response> {
   return handle(async () => {
     const { slug, matchId } = await params;
-    const tournament = await requireAdmin(request, slug);
+    const admin = await requireAdmin(request, slug, "SCORER");
     const body = await parseBody(request, resultBody);
-    const outcome = await recordResult(getDb(), tournament.id, matchId, body);
+    // Results of other matches would go: more than a scorekeeper was let in for.
+    if (body.confirmReset && admin.helper?.role === "SCORER")
+      throw new ServiceError("FORBIDDEN", "This changes later matches. Ask the organizer to do it");
+    const outcome = await recordResult(getDb(), admin, matchId, body);
     return json({ ...outcome, view: await getPublicView(getDb(), slug) });
   });
 }

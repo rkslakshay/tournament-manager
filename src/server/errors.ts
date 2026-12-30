@@ -1,6 +1,8 @@
 export type ErrorCode =
   | "VALIDATION"
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
+  | "INVITE_REQUIRED"
   | "NOT_FOUND"
   | "INVALID_STATE"
   | "DUPLICATE"
@@ -9,11 +11,14 @@ export type ErrorCode =
   | "VERSION_CONFLICT"
   | "TOO_LARGE"
   | "RATE_LIMITED"
+  | "BUSY"
   | "INTERNAL";
 
 const STATUS: Record<ErrorCode, number> = {
   VALIDATION: 400,
   UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  INVITE_REQUIRED: 403,
   NOT_FOUND: 404,
   INVALID_STATE: 409,
   DUPLICATE: 409,
@@ -22,6 +27,7 @@ const STATUS: Record<ErrorCode, number> = {
   VERSION_CONFLICT: 409,
   TOO_LARGE: 413,
   RATE_LIMITED: 429,
+  BUSY: 503,
   INTERNAL: 500,
 };
 

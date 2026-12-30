@@ -28,11 +28,53 @@ model Tournament {
   config           Json
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  /// Goes up with every change, so a kept copy of the public view can be told from an old one.
+  revision         Int      @default(0)
+  /// Before the start, teams can ask on the public page to take part.
+  signUpOpen       Boolean  @default(false)
 
   teams  Team[]
   stages Stage[]
   venues Venue[]
   changes Change[]
+  helpers Helper[]
+  signUps SignUp[]
+}
+
+/// Somebody the owner lets in with a link of their own, which can be cancelled alone.
+model Helper {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  /// ORGANIZER | SCORER
+  role         String
+  tokenHash    String     @unique
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
+}
+
+/// A team that asked to take part and waits for the organizer's answer. Never public.
+model SignUp {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  nameKey      String
+  createdAt    DateTime   @default(now())
+
+  @@unique([tournamentId, nameKey])
+}
+
+/// Requests counted by all servers together. One row per limit, client or tournament, and window.
+model RateLimit {
+  /// The limit, a hash of what is counted, and the number of the window.
+  id        String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 /// What an organizer changed, for settling disputes. Written with the change, never edited.
@@ -45,6 +87,8 @@ model Change {
   kind         String
   matchId      String?
   teamId       String?
+  /// Name of the helper who made it, as it was then. Null for the owner of the tournament.
+  by           String?
   /// ChangeDetail: the result before and after, and what it did to tables and brackets.
   detail       Json
 

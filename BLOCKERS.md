@@ -27,3 +27,12 @@ Log anything that needs a human decision or that failed after 3 serious attempts
   addresses. A replacement was not guessed.
 - Done instead: the Six Nations stays "Partially verified", with its second source. A person should find
   the current rules page, read it, and replace the link in `research/official.json`.
+
+## Task 15.4: Who answers for privacy
+
+- The privacy page says what Podium shows and stores. It names no operator and no private address, because
+  none was given, and it does not claim to meet any law.
+- Done instead: the contact is the public issue list on GitHub, with a warning not to post personal details.
+- Since 2026-12-27 the page shows `OPERATOR_NAME` and `OPERATOR_CONTACT` when they are set.
+- Needed from the owner before the first club: that name and address. How long copies are kept is proposed in
+  [docs/PILOT.md](docs/PILOT.md#data). Before a public launch: somebody who checks the page for the countries it is used in.

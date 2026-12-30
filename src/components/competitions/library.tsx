@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { Field, Select, TextInput } from "@/components/ui/field";
+import { useEarlyChange } from "@/components/use-early-change";
 import {
   FILTERS,
   filtersFromQuery,
@@ -46,14 +47,22 @@ export function Library({ competitions }: { competitions: readonly CompetitionCa
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [recent, setRecent] = useState<string[]>([]);
 
+  /** The newest filters, also when two fields report a change before the next drawing. */
+  const latest = useRef(NO_FILTERS);
+
   // After the first paint, as the page itself is the same for everyone.
   useEffect(() => {
-    setFilters(filtersFromQuery(new URLSearchParams(window.location.search)));
+    // Unless something was typed or chosen even before that.
+    if (latest.current === NO_FILTERS) {
+      latest.current = filtersFromQuery(new URLSearchParams(window.location.search));
+      setFilters(latest.current);
+    }
     setRecent(recentCompetitions());
   }, []);
 
   function change(fields: Partial<Filters>) {
-    const next = { ...filters, ...fields };
+    const next = { ...latest.current, ...fields };
+    latest.current = next;
     setFilters(next);
     // So that coming back from a competition shows the same list.
     const query = queryFromFilters(next);
@@ -223,6 +232,11 @@ function FilterFields({
   filters: Filters;
   onChange: (fields: Partial<Filters>) => void;
 }) {
+  const verified = {
+    checked: filters.verified,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => onChange({ verified: e.target.checked }),
+  };
+  const verifiedBox = useEarlyChange<HTMLInputElement>(verified);
   return (
     <div className="grid items-end gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {FILTERS.map((key) => (
@@ -244,12 +258,7 @@ function FilterFields({
         </Field>
       ))}
       <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-full">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          checked={filters.verified}
-          onChange={(e) => onChange({ verified: e.target.checked })}
-        />
+        <input type="checkbox" className="size-4 accent-accent" ref={verifiedBox} {...verified} />
         Only formats whose rules were all reviewed
       </label>
     </div>

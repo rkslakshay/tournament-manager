@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { clientOptions } from "@/server/db";
 
 const root = process.cwd();
 const dir = path.join(root, ".tmp", "test-db");
@@ -40,7 +41,7 @@ export async function createTestDb(): Promise<TestDb> {
 async function createSqliteDb(): Promise<TestDb> {
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${randomUUID()}.db`);
-  const db = new PrismaClient({ datasourceUrl: `file:${file.split(path.sep).join("/")}` });
+  const db = new PrismaClient(clientOptions(`file:${file.split(path.sep).join("/")}`));
   for (const sql of migrationStatements(path.join(root, "prisma", "migrations"))) {
     await db.$executeRawUnsafe(sql);
   }
@@ -60,7 +61,7 @@ async function createPostgresDb(adminUrl: string): Promise<TestDb> {
   await admin.$executeRawUnsafe(`CREATE DATABASE "${name}"`);
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
-  const db = new PrismaClient({ datasourceUrl: url.toString() });
+  const db = new PrismaClient(clientOptions(url.toString()));
   for (const sql of migrationStatements(path.join(root, "prisma", "postgres", "migrations"))) {
     await db.$executeRawUnsafe(sql);
   }

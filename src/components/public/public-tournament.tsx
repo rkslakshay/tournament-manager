@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Removed } from "@/components/removed";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
@@ -26,6 +27,7 @@ import { Bracket } from "./bracket";
 import { Champion } from "./champion";
 import { DownloadCsv } from "./download-csv";
 import { FormatTab } from "./format-tab";
+import { SignUpForm } from "./sign-up-form";
 import { FixturesList } from "./fixtures-list";
 import { MatchCard } from "./match-card";
 import { StandingsTable } from "./standings-table";
@@ -42,7 +44,7 @@ export function PublicTournament({
   /** From a link to one team. */
   initialTeam?: string;
 }) {
-  const { view, mode } = useLiveView(initialView);
+  const { view, mode, removed } = useLiveView(initialView);
   const index = useMemo(() => indexMatches(view), [view]);
   const name = teamNamer(view);
   const withdrawn = new Set(view.teams.filter((t) => t.withdrawn).map((t) => t.id));
@@ -196,6 +198,8 @@ export function PublicTournament({
     picked ??
     (leagueStages.length > 0 ? "standings" : knockoutStages.length > 0 ? "bracket" : "fixtures");
 
+  if (removed) return <Removed />;
+
   return (
     <>
       <TournamentHeader
@@ -307,6 +311,7 @@ function YourTeam({
 function Upcoming({ view }: { view: PublicView }) {
   return (
     <section aria-labelledby="teams-heading">
+      {view.tournament.signUpOpen && <SignUpForm slug={view.tournament.slug} />}
       <h2 id="teams-heading" className="font-display text-xl font-bold">
         Teams
       </h2>

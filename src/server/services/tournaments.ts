@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { slugify } from "@/lib/slug";
+import { isSameName } from "@/lib/text";
 import { createTournamentBody } from "@/lib/api-schemas";
 import { competitionById } from "@/lib/competitions";
 import {
@@ -7,7 +8,7 @@ import {
   type TournamentConfig,
   type TournamentConfigInput,
 } from "@/lib/tournament-config";
-import type { Db, Tx } from "../db";
+import { changeTournament, whyRefused, type Admin, type Db, type Tx } from "../db";
 import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus, TEAM_EDITABLE } from "../lifecycle";
@@ -43,23 +44,29 @@ export async function createTournament(
   }
   const { name, sport } = parsed.data;
   const config = withOrigin(parsed.data.config);
+  return withNewLink(name, async (link) => {
+    const row = await db.tournament.create({
+      data: { ...link, name, sport, status: "REGISTRATION", config },
+    });
+    return toTournamentRecord(row);
+  });
+}
+
+/**
+ * Create a tournament with an address nobody has yet, and a fresh admin code. `create` is called
+ * again with another address in the unlikely case that somebody has it.
+ */
+export async function withNewLink(
+  name: string,
+  create: (link: { slug: string; adminTokenHash: string }) => Promise<TournamentRecord>,
+): Promise<CreatedTournament> {
   const adminToken = generateAdminToken();
   const base = slugify(name);
-
   for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
     const slug = `${base}-${randomSuffix()}`;
     try {
-      const row = await db.tournament.create({
-        data: {
-          slug,
-          name,
-          sport,
-          status: "REGISTRATION",
-          adminTokenHash: hashToken(adminToken),
-          config,
-        },
-      });
-      return { tournament: toTournamentRecord(row), slug, adminToken };
+      const tournament = await create({ slug, adminTokenHash: hashToken(adminToken) });
+      return { tournament, slug, adminToken };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }
@@ -82,14 +89,14 @@ function withOrigin({ basedOn, ...config }: TournamentConfig): TournamentConfig 
  */
 export async function changeFormat(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   input: TournamentConfigInput,
 ): Promise<void> {
   const parsed = tournamentConfigSchema.safeParse(input);
   if (!parsed.success) {
     throw new ServiceError("VALIDATION", "Invalid format", parsed.error.flatten());
   }
-  const slug = await db.$transaction(async (tx) => {
+  const slug = await changeTournament(db, admin, async (tx, tournamentId) => {
     const row = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!row) throw new ServiceError("NOT_FOUND", "Tournament not found");
     const { slug, status, config } = toTournamentRecord(row);
@@ -101,6 +108,30 @@ export async function changeFormat(
     return slug;
   });
   eventHub.publish(slug, { type: "tournament_updated" });
+}
+
+/**
+ * Remove a tournament for good, with its teams, matches, venues and history: the database deletes
+ * every row that belongs to it. The admin code is checked again inside, because the link may have
+ * been replaced while this waited for another change. There is no way back but a backup.
+ */
+export async function removeTournament(
+  db: Db,
+  tournamentId: string,
+  { name, token }: { name: string; token: string | null },
+): Promise<void> {
+  const slug = await changeTournament(db, tournamentId, async (tx) => {
+    const { slug } = await tx.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: { slug: true },
+    });
+    const tournament = await authorizeAdmin(tx, slug, token);
+    if (!isSameName(name, tournament.name))
+      throw new ServiceError("VALIDATION", "Type the name of the tournament exactly as it is");
+    await tx.tournament.delete({ where: { id: tournamentId } });
+    return slug;
+  });
+  eventHub.publish(slug, { type: "tournament_removed" });
 }
 
 /**
@@ -124,12 +155,16 @@ export async function authorizeAdmin(
  * First half of replacing the admin link: make a new code without changing who has access. The
  * organizer saves it, then proves it works with `activateAdminLink`. Returned once, stored hashed.
  */
-export async function prepareAdminLink(db: Db, tournamentId: string): Promise<string> {
+export async function prepareAdminLink(db: Db, admin: string | Admin): Promise<string> {
   const token = generateAdminToken();
-  await db.tournament.update({
-    where: { id: tournamentId },
+  if (typeof admin !== "string" && admin.helper) throw onlyOwner();
+  // The code once more: one that was replaced a moment ago must not lead to a new one.
+  const where = typeof admin === "string" ? { id: admin } : admin;
+  const { count } = await db.tournament.updateMany({
+    where,
     data: { pendingTokenHash: hashToken(token) },
   });
+  if (count === 0) throw await whyRefused(db, where.id);
   return token;
 }
 
@@ -150,6 +185,9 @@ export async function activateAdminLink(
   });
   if (count === 0) await authorizeAdmin(db, slug, token);
 }
+
+export const onlyOwner = () =>
+  new ServiceError("FORBIDDEN", "Only the owner of the tournament can do this");
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";

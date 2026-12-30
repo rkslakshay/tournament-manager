@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openSection } from "./helpers";
 
 /** The stages: boxes joined by lines, or on a phone a list in which each one opens in place. */

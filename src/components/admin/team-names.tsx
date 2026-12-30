@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import type { Adjustment } from "@/engine/types";
-import { ApiError } from "@/lib/api-client";
+import { failureText } from "@/lib/api-client";
 import { effectLines } from "@/lib/change-text";
 import type { Effects } from "@/lib/changes";
 import type { PublicTeam, PublicView } from "@/lib/public-view";
@@ -62,10 +62,8 @@ export function TeamNames({
     } catch (error) {
       const warning = resetWarning(error);
       if (warning) return setPending({ change, warning });
-      actions.notify(
-        error instanceof ApiError ? error.message : "Something went wrong. Try again.",
-        "error",
-      );
+      actions.notify(failureText(error), "error");
+      await actions.refresh();
     }
   }
 

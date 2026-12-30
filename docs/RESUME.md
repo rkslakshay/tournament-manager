@@ -12,14 +12,14 @@ Every number here was measured on the final code. Re-check with `npm run test:co
 
 - Built a full-stack tournament manager (Next.js, TypeScript, Prisma, PostgreSQL) that generates
   fixtures for 5 formats, derives live standings and brackets, and pushes updates to viewers over
-  Server-Sent Events. 576 automated tests.
+  Server-Sent Events. 876 automated unit and integration tests.
 
 **Technical**
 
 - Designed a pure TypeScript engine modelling brackets as a DAG of match "sources". One idempotent
   propagation pass resolves byes, double-elimination losers brackets, group qualifiers and
   retroactive edits.
-- Tested it with 283 engine tests, including property-based tests (fast-check), at 99.9% line
+- Tested it with 299 engine tests, including property-based tests (fast-check), at 100% line
   coverage. Built a backtracking Swiss pairer that never repeats an opponent when avoidable.
 
 **Impact-focused**
@@ -37,17 +37,17 @@ ready format or build one from stages, and it draws the fixtures. Each result
 instantly updates the standings and brackets, and fans see it live on a public page. The core is a
 pure TypeScript engine that treats a bracket as a graph. Every match says where its players come
 from, so a single function handles byes, losers brackets and even editing a result after later
-rounds were played. It has more than four hundred tests, including property-based tests that play
+rounds were played. It has more than 850 tests, including property-based tests that play
 thousands of random tournaments."
 
 ## 2-minute demo script
 
 1. **Landing page (10 s).** "Any format, no sign-up. I'll create one." Click _Create a
    tournament_.
-2. **Wizard (20 s).** Name it, pick _Single elimination_, show the review step, create. Point at
+2. **Wizard (20 s).** Choose _Start from scratch_, name it, pick _Single elimination_, show the review step, create. Point at
    the admin link warning: "only a hash of this token is stored."
 3. **Admin: teams (15 s).** Paste six teams, then reorder one with the arrow buttons. "The fixture
-   preview on the right is the real engine running in the browser; two top seeds get byes."
+   preview below is the real engine running in the browser; two top seeds get byes."
 4. **Start (10 s).** Confirm the dialog. "Teams are now locked."
 5. **Live (30 s).** Open the public page in a second window, side by side. Enter a quarter-final
    score in admin, and the bracket updates on the right without a reload. Mark a match live: it
@@ -56,7 +56,7 @@ thousands of random tournaments."
    tells me the semi-final was played by the wrong team and asks before resetting it."
 7. **Other formats (15 s).** Open `/t/demo-swiss`: "Swiss pairing never repeats opponents; ties
    broken by Buchholz." Download the standings CSV.
-8. **Close (10 s).** "Over 500 tests, including property-based tests of the bracket rules, and
+8. **Close (10 s).** "More than 850 tests, including property-based tests of the bracket rules, and
    it's checked against a real PostgreSQL in CI."
 
 ## LinkedIn project description

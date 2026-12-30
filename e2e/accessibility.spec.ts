@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openSection, openTeam, startedTournament } from "./helpers";
 
-const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 /** WCAG 2.x A and AA problems axe-core can detect, as readable lines. */
 async function violations(page: Page): Promise<string[]> {
-  await page.addScriptTag({ path: axePath });
+  // Not as a script of the page: its Content-Security-Policy refuses those.
+  await page.evaluate(axe);
   return page.evaluate(async () => {
     // A button scrolled halfway under the sticky header is measured as half a button.
     window.scrollTo(0, 0);
@@ -72,6 +74,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await page.goto("/");
     await check("home");
+    await page.goto("/privacy");
+    await check("privacy");
     await page.goto("/dashboard");
     await expect(
       page.getByRole("heading", { name: "Your first tournament starts here" }),
@@ -81,6 +85,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await check("create: four ways");
     await page.goto("/new?start=template");
     await check("create: ready-made templates");
+    await page.goto("/new?start=backup");
+    await expect(page.getByLabel("Backup file")).toBeEnabled();
+    await check("create: restore a backup");
     await page.goto("/competitions");
     await check("competitions");
     await page.goto("/competitions/indian-premier-league");
@@ -162,6 +169,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     if ((await history.getAttribute("open")) === null) await history.locator("summary").click();
     await expect(history.getByRole("listitem").first()).toBeVisible();
     await check("admin: history");
+    await openSection(page, "Helpers");
+    await page.getByLabel("Name of the helper").fill("Sam");
+    await page.getByRole("button", { name: "Make a link" }).click();
+    const helperLink = await page.getByLabel("Link for Sam").inputValue();
+    await check("admin: a new helper");
+    await openSection(page, "Backup");
+    await check("admin: backup");
+    await page.goto(helperLink);
+    await expect(page.getByText("You are helping as scorekeeper")).toBeVisible();
+    await check("admin: as a scorekeeper");
     const draft = await request.post("/api/tournaments", {
       data: { name: "Draft", sport: "Football", config: { format: "ROUND_ROBIN" } },
     });
@@ -170,6 +187,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       headers: { authorization: `Bearer ${adminToken}` },
       data: { names: [{ name: "Ants", region: "North", rating: 12 }, "Bees", "Cats", "Dogs"] },
     });
+    await request.put(`/api/t/${draftSlug}/sign-ups`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      data: { open: true },
+    });
+    await request.post(`/api/t/${draftSlug}/sign-ups`, { data: { name: "Emus" } });
+    await page.goto(`/t/${draftSlug}`);
+    await expect(page.getByRole("heading", { name: "Take part" })).toBeVisible();
+    await page.getByRole("button", { name: "Sign up" }).click();
+    await check("public: sign-up with an error");
     await page.goto(`/t/${draftSlug}/admin#token=${adminToken}`);
     await openSection(page, "Format");
     await page.getByRole("button", { name: "Change format" }).click();

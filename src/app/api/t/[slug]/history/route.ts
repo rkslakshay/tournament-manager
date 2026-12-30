@@ -9,8 +9,8 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
   return handle(async () => {
-    const tournament = await requireAdmin(request, (await params).slug);
-    const changes = await listChanges(getDb(), tournament.id);
+    const admin = await requireAdmin(request, (await params).slug, "ORGANIZER");
+    const changes = await listChanges(getDb(), admin.id);
     return json({ changes }, 200, { "Cache-Control": "no-store" });
   });
 }

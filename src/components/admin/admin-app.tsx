@@ -6,18 +6,23 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 import { SetupSteps } from "./setup-steps";
 import { CompactLogo, Loading } from "@/components/logo";
+import { Removed } from "@/components/removed";
 import { ShareButton } from "@/components/share-button";
 import { TournamentHeader } from "@/components/tournament-header";
 import { useSlide } from "@/components/use-slide";
 import { useLiveView } from "@/components/use-live-view";
 import { play, T } from "@/lib/motion";
-import { apiFetch, ApiError } from "@/lib/api-client";
+import { ApiError, apiFetch, failureText } from "@/lib/api-client";
 import type { PublicView } from "@/lib/public-view";
+import { claimedRole, mayDo, ROLE_LABELS, type Role } from "@/lib/roles";
+import { BackupPanel } from "./backup-panel";
 import { DeviceAccess } from "./device-access";
 import { FormatPanel } from "./format-panel";
+import { HelpersPanel } from "./helpers-panel";
 import { HistoryPanel } from "./history-panel";
 import { ResultsPanel } from "./results-panel";
 import { SchedulePanel } from "./schedule-panel";
+import { SignUpsPanel } from "./sign-ups-panel";
 import { StartPanel } from "./start-panel";
 import { TeamManager } from "./team-manager";
 import { TeamNames } from "./team-names";
@@ -30,6 +35,8 @@ type ApiOptions = { method?: string; body?: unknown };
 /** Helpers shared by the admin panels. */
 export interface AdminActions {
   busy: boolean;
+  /** Whose link this is. Only decides what is shown: the server checks for itself. */
+  role: Role;
   /** Call an admin endpoint under `/api/t/:slug/`. */
   api: <T = unknown>(path: string, options?: ApiOptions) => Promise<T>;
   /**
@@ -47,7 +54,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   const slug = initialView.tournament.slug;
   const { token, confirm, reject, replace, forget } = useAdminToken(slug);
   // Live too, so two organizers see each other's changes.
-  const { view, setView } = useLiveView(initialView);
+  const { view, setView, removed, refresh } = useLiveView(initialView);
+  const role = claimedRole(token ?? "");
+  const organizes = mayDo(role, "ORGANIZER");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
@@ -110,10 +119,6 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     return () => document.removeEventListener("visibilitychange", check);
   }, [token, api, notify]);
 
-  const refresh = useCallback(async () => {
-    setView(await apiFetch<PublicView>(`/api/t/${slug}`));
-  }, [slug, setView]);
-
   const run = useCallback(
     async (write: () => Promise<unknown>, success: string, tone: Tone = "success") => {
       setBusy(true);
@@ -123,10 +128,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
         notify(success, tone);
         return true;
       } catch (error) {
-        notify(
-          error instanceof ApiError ? error.message : "Something went wrong. Try again.",
-          "error",
-        );
+        notify(failureText(error), "error");
+        await refresh();
         return false;
       } finally {
         setBusy(false);
@@ -135,7 +138,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     [refresh, notify],
   );
 
-  const actions: AdminActions = { busy, api, run, setView, refresh, notify };
+  const actions: AdminActions = { busy, role, api, run, setView, refresh, notify };
   const started = view.tournament.status !== "DRAFT" && view.tournament.status !== "REGISTRATION";
 
   const page = useRef<HTMLDivElement>(null);
@@ -147,35 +150,42 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           ...(started
             ? [
                 { id: "Results", content: <ResultsPanel view={view} actions={actions} /> },
-                running && {
-                  id: "Schedule",
-                  content: (
-                    <SchedulePanel actions={actions} venueNames={view.venues.map((v) => v.name)} />
-                  ),
-                },
+                organizes &&
+                  running && {
+                    id: "Schedule",
+                    content: (
+                      <SchedulePanel
+                        actions={actions}
+                        venueNames={view.venues.map((v) => v.name)}
+                      />
+                    ),
+                  },
               ]
-            : [
-                {
-                  id: "Teams",
-                  content: (
-                    <>
-                      <TeamManager teams={view.teams} actions={actions} />
-                      {view.teams.length > 1 && (
-                        <Button
-                          variant="gold"
-                          className="mt-4 w-full lg:hidden"
-                          onClick={() => show("Start")}
-                        >
-                          Next: check the fixtures and start
-                        </Button>
-                      )}
-                    </>
-                  ),
-                },
-                { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
-                { id: "Start", content: <StartPanel view={view} actions={actions} /> },
-              ]),
-          {
+            : !organizes
+              ? [{ id: "Results", content: <NotStarted /> }]
+              : [
+                  {
+                    id: "Teams",
+                    content: (
+                      <>
+                        <TeamManager teams={view.teams} actions={actions} />
+                        <SignUpsPanel view={view} actions={actions} />
+                        {view.teams.length > 1 && (
+                          <Button
+                            variant="gold"
+                            className="mt-4 w-full lg:hidden"
+                            onClick={() => show("Start")}
+                          >
+                            Next: check the fixtures and start
+                          </Button>
+                        )}
+                      </>
+                    ),
+                  },
+                  { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+                  { id: "Start", content: <StartPanel view={view} actions={actions} /> },
+                ]),
+          organizes && {
             id: started ? "Teams" : "Names",
             content: (
               <TeamNames
@@ -185,22 +195,34 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
               />
             ),
           },
-          started && {
-            id: "History",
-            content: (
-              <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
-            ),
+          organizes &&
+            started && {
+              id: "History",
+              content: (
+                <HistoryPanel view={view} actions={actions} startOpen={section === "History"} />
+              ),
+            },
+          organizes &&
+            started && { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+          role === "OWNER" && {
+            id: "Helpers",
+            content: <HelpersPanel slug={slug} actions={actions} />,
           },
-          started && { id: "Format", content: <FormatPanel view={view} actions={actions} /> },
+          organizes && { id: "Backup", content: <BackupPanel slug={slug} actions={actions} /> },
           {
             id: "Access",
             content: (
               <DeviceAccess
                 slug={slug}
+                name={view.tournament.name}
                 token={token}
                 actions={actions}
                 onForget={forget}
                 onReplace={replace}
+                onRemoved={() => {
+                  forget();
+                  void refresh();
+                }}
               />
             ),
           },
@@ -218,6 +240,8 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
     if ((page.current?.getBoundingClientRect().top ?? 0) < 0) page.current?.scrollIntoView();
   }
 
+  if (removed) return <Removed />;
+
   return (
     <>
       <TournamentHeader
@@ -226,7 +250,9 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           token && (
             <span className="inline-flex items-center gap-2">
               <CompactLogo className="size-6" />
-              You are managing this tournament
+              {role === "OWNER"
+                ? "You are managing this tournament"
+                : `You are helping as ${ROLE_LABELS[role].toLowerCase()}`}
             </span>
           )
         }
@@ -309,7 +335,7 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
           <div
             className={`mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:mt-8 ${started ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`}
           >
-            {!started && <SetupSteps teams={view.teams.length} />}
+            {!started && organizes && <SetupSteps teams={view.teams.length} />}
             <div className={only(main.id)}>{main.content}</div>
             {started ? (
               <aside aria-label="Tournament settings" className="space-y-6">
@@ -333,6 +359,15 @@ export function AdminApp({ initialView }: { initialView: PublicView }) {
   );
 }
 
+/** What a scorekeeper finds who comes too early. */
+function NotStarted() {
+  return (
+    <p className="rounded-card border border-dashed border-line-strong px-5 py-10 text-center text-soft">
+      The tournament has not started yet. Once it has, you enter the results here.
+    </p>
+  );
+}
+
 function NoToken({ slug }: { slug: string }) {
   return (
     <div className="mt-8 max-w-2xl rounded-card border border-warn-line bg-warn-soft p-5 text-warn-ink">
@@ -342,6 +377,14 @@ function NoToken({ slug }: { slug: string }) {
         still{" "}
         <Link href={`/t/${slug}`} className="underline">
           follow the tournament
+        </Link>
+        .
+      </p>
+      <p className="mt-2 text-sm">
+        Lost it? Look for it in your messages and on the device you used last. Whoever runs this
+        site can make a new one for you:{" "}
+        <Link href="/privacy" className="underline">
+          contact
         </Link>
         .
       </p>

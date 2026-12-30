@@ -26,6 +26,7 @@ const checks = {
     const answer = await get("/api/t/check-live-no-such-tournament");
     return answer.status === 404 && (await answer.json()).error?.code === "NOT_FOUND";
   },
+  "Database has the newest tables": async () => (await get("/api/health")).ok,
   "Link preview picture is drawn": async () => {
     const picture = await get("/t/check-live-no-such-tournament/opengraph-image");
     return picture.ok && picture.headers.get("content-type") === "image/png";

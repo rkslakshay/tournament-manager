@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEarlyChange } from "@/components/use-early-change";
 import { cn } from "@/lib/cn";
 
 /** 16px text on phones: iPhones zoom the page when a smaller field is focused. */
@@ -39,9 +40,11 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(inputClass, className)} {...props} />;
+  const field = useEarlyChange<HTMLInputElement>(props);
+  return <input ref={field} className={cn(inputClass, className)} {...props} />;
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(inputClass, className)} {...props} />;
+  const field = useEarlyChange<HTMLSelectElement>(props);
+  return <select ref={field} className={cn(inputClass, className)} {...props} />;
 }

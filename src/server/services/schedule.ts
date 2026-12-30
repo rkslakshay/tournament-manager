@@ -1,8 +1,10 @@
+import { MAX_MATCHES } from "@/engine/design";
 import { parseRankingKey } from "@/engine/design-play";
 import { scheduleMatches } from "@/engine/scheduler";
 import type { MatchId } from "@/engine/types";
 import type { ScheduleBody } from "@/lib/api-schemas";
-import type { Db } from "../db";
+import { changeTournament, type Admin, type Db } from "../db";
+import { ServiceError } from "../errors";
 import { eventHub } from "../events";
 import { assertStatus } from "../lifecycle";
 import {
@@ -24,10 +26,10 @@ export interface ScheduleOutcome {
  */
 export async function scheduleTournament(
   db: Db,
-  tournamentId: string,
+  admin: string | Admin,
   input: ScheduleBody,
 ): Promise<ScheduleOutcome> {
-  const { slug, outcome } = await db.$transaction(async (tx) => {
+  const { slug, outcome } = await changeTournament(db, admin, async (tx, tournamentId) => {
     const aggregate = await loadAggregate(tx, tournamentId);
     assertStatus(
       aggregate.tournament.status,
@@ -35,13 +37,20 @@ export async function scheduleTournament(
       "Fixtures must be generated before scheduling",
     );
 
+    const matches = aggregate.stages.flatMap((s) => s.matches);
+    const open = matches.filter((m) => m.status !== "FINISHED" && m.status !== "LIVE");
+    // Only a tournament started before the limit applied to its format can have this many.
+    if (open.length > MAX_MATCHES)
+      throw new ServiceError(
+        "VALIDATION",
+        `${open.length} matches are still to be played. At most ${MAX_MATCHES} can be scheduled at once`,
+      );
+
     await tx.venue.deleteMany({ where: { tournamentId } });
     const venues = [];
     for (const name of input.venues)
       venues.push(await tx.venue.create({ data: { tournamentId, name } }));
 
-    const matches = aggregate.stages.flatMap((s) => s.matches);
-    const open = matches.filter((m) => m.status !== "FINISHED" && m.status !== "LIVE");
     const tooEarly = stagesAfterOpenSwiss(aggregate);
     const ready = matches.filter((m) => !tooEarly.has(m.stageId));
     const { assignments, unscheduled: noRoom } = scheduleMatches(ready, {

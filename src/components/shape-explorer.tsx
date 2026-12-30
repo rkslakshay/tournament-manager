@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { StageFlow } from "@/components/format/stage-flow";
 import { buttonClass } from "@/components/ui/button";
+import { useEarlyChange } from "@/components/use-early-change";
 import { DESIGN_TEMPLATES, designFromTemplate } from "@/lib/design-templates";
 import { stageFlow } from "@/lib/stage-flow";
 
@@ -25,6 +26,11 @@ export function ShapeExplorer() {
   const count = Math.max(teams, template.minTeams);
   const design = designFromTemplate(template.id, count);
   const { matches } = stageFlow(design, count);
+  const slider = {
+    value: count,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setTeams(e.target.valueAsNumber),
+  };
+  const sliderRef = useEarlyChange<HTMLInputElement>(slider);
 
   return (
     <div>
@@ -52,8 +58,8 @@ export function ShapeExplorer() {
             type="range"
             min={template.minTeams}
             max={MOST_TEAMS}
-            value={count}
-            onChange={(e) => setTeams(e.target.valueAsNumber)}
+            ref={sliderRef}
+            {...slider}
             aria-valuetext={`${count} teams`}
             className="h-10 w-48 text-base accent-gold"
           />

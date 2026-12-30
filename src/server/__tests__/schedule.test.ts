@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "@/server/db";
 import { recordResult } from "@/server/services/results";
 import { scheduleTournament } from "@/server/services/schedule";
 import { createTestDb, type TestDb } from "./test-db";
@@ -59,6 +60,60 @@ describe("scheduleTournament", () => {
     expect((await t.db.venue.findMany({ where: { tournamentId: id } })).map((v) => v.name)).toEqual(
       ["New"],
     );
+  });
+
+  describe("when it goes wrong", () => {
+    const input = { startTime: START, slotMinutes: 30, minRestSlots: 0 };
+    const stored = async (id: string) => ({
+      venues: await t.db.venue.findMany({ where: { tournamentId: id } }),
+      matches: await t.db.match.findMany({
+        where: { stage: { tournamentId: id } },
+        orderBy: { id: "asc" },
+      }),
+    });
+
+    it("keeps the earlier schedule when saving fails halfway", async () => {
+      const { id } = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 6);
+      await scheduleTournament(t.db, id, { ...input, venues: ["Old"] });
+      const before = await stored(id);
+      let saved = 0;
+      const failing = t.db.$extends({
+        query: {
+          match: {
+            update({ args, query }) {
+              if (++saved > 7) throw new Error("connection lost");
+              return query(args);
+            },
+          },
+        },
+      }) as unknown as Db;
+      await expect(
+        scheduleTournament(failing, id, { ...input, venues: ["New 1", "New 2"] }),
+      ).rejects.toThrow("connection lost");
+      expect(saved).toBe(8);
+      expect(await stored(id)).toEqual(before);
+    });
+
+    it("refuses a league from before the limit without touching it", async () => {
+      const { id } = await makeTournament(t.db, { format: "ROUND_ROBIN" }, 2);
+      await scheduleTournament(t.db, id, { ...input, venues: ["Old"] });
+      const stage = await t.db.stage.findFirstOrThrow({ where: { tournamentId: id } });
+      await t.db.match.createMany({
+        data: Array.from({ length: 1500 }, (_, i) => ({
+          id: `${id}-extra-${i}`,
+          stageId: stage.id,
+          round: 2,
+          position: i + 1,
+        })),
+      });
+      const before = await stored(id);
+      const request = scheduleTournament(t.db, id, { ...input, venues: ["New"] });
+      await expect(request).rejects.toMatchObject({
+        code: "VALIDATION",
+        message: "1501 matches are still to be played. At most 1500 can be scheduled at once",
+      });
+      expect(await stored(id)).toEqual(before);
+    });
   });
 
   it("refuses to schedule before fixtures exist", async () => {

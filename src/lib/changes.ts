@@ -116,5 +116,7 @@ export interface ChangeEntry {
   kind: ChangeKind;
   matchId: MatchId | null;
   teamId: TeamId | null;
+  /** The helper who made it, or null for the owner. */
+  by: string | null;
   detail: ChangeDetail;
 }

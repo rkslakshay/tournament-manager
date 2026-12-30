@@ -191,3 +191,34 @@ Each phase ends with a **gate**: all checks green, `docs/PROGRESS.md` updated, R
 - [x] 14.8 Independent visual review of every page, fixes and new pictures
 - [x] 14.9 Motion audit, motion system and upgrade, checked on recordings
 - [ ] 14.7 Try it with a real screen reader and on real phones
+
+## Phase 15: Safe under load, and private
+
+- [x] 15.1 Fast scheduling, one match limit, refused broken text
+- [x] 15.2 Changes to one tournament, one after the other
+- [x] 15.3 Limits across servers, one kept public view, removing a tournament, privacy page
+- [x] 15.5 One tried runbook for migrations, backups and recovery
+- [x] 15.6 Content-Security-Policy, a log without names, checks before a release
+- [x] 15.7 Known vulnerabilities in packages: Vitest 4, zod 4, patched packages inside Next.js and Prisma
+- [x] 15.13 Replaced admin links end changes already on their way; the organizer page shows what is really saved
+- [x] 15.12 Browser tests kept away from the computer's clipboard; no older score after a newer one
+- [x] 15.11 Finished branches joined and tested together; no change missed while a page connects
+- [x] 15.10 Keep what is typed before the page has loaded; arrow keys for "Live now" in WebKit on narrow screens
+- [ ] 15.9 Next.js 16, then Prisma 7, each on its own ([why not yet](../PRODUCTION_READINESS.md))
+- [ ] 15.8 Protect `main` on GitHub (owner, [steps](DEPLOYMENT.md#before-every-release))
+- [ ] 15.4 A private contact address, and a check of the privacy page (owner, see [BLOCKERS.md](../BLOCKERS.md))
+
+## Phase 16: Ready for invited clubs
+
+Why these, and what comes after: [COMMERCIAL.md](COMMERCIAL.md).
+
+- [x] 16.1 Helpers with links of their own, as scorekeeper or co-organizer; the history names them
+- [x] 16.2 Teams sign up on the public page; the organizer accepts or declines
+- [x] 16.3 Backup file, restore, and a next edition with the same teams
+- [x] 16.4 For the operator: invite code, contact, health address, check of the settings, takedown script
+- [x] 16.8 Ways back in after losing the admin link: mail it to yourself, or a new one from the operator
+- [x] 16.9 The production build and every workflow on a PostgreSQL of its own; changed backups refused
+- [x] 16.10 A first deployment rehearsed with failures; release and pilot documents ([RELEASE.md](RELEASE.md), [PILOT.md](PILOT.md))
+- [ ] 16.5 First deployment, a restore tried there, and a trial with three to five clubs (owner)
+- [ ] 16.6 Recovery of a lost admin link by email (needs an email service, owner)
+- [ ] 16.7 An alarm, and automatic backups to another place, once deployed

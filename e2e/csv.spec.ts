@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("viewers can download standings and fixtures as CSV", async ({ page, request }) => {
   const created = await request.post("/api/tournaments", {

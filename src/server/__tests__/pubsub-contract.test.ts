@@ -127,7 +127,7 @@ describe("redis adapter details", () => {
     await connection.publish("someone-else", JSON.stringify(updated));
     await settle();
     expect(listener).not.toHaveBeenCalled();
-    expect(spy).toHaveBeenCalledWith("Ignoring malformed event", expect.anything());
+    expect(String(spy.mock.calls[0])).toContain("live_event_malformed");
     spy.mockRestore();
   });
 });

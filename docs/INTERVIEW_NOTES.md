@@ -1,8 +1,8 @@
 # Interview notes
 
 Likely questions with short, honest answers, and where to point in the code. Numbers come from the
-last verified run: **576 unit and integration tests, 283 of them engine tests, 45 Playwright
-runs, engine coverage 99.9% of lines and 96.9% of branches.**
+last verified run (26 December 2026): **876 unit and integration tests, 299 of them engine tests, 349
+server tests on PostgreSQL, 165 Playwright runs, engine coverage 100% of lines and 95.2% of branches.**
 
 ## Architecture and design
 
@@ -131,7 +131,15 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 - A test fires two requests at once and checks that exactly one succeeds. On SQLite, write
   transactions run one at a time, so the version check above is what catches the second.
 - The write itself is also `UPDATE … WHERE id = ? AND version = ?`, as defense in depth for
-  PostgreSQL, where two transactions can read the same version before either writes.
+  PostgreSQL. Changes to one tournament already run one after the other (`changeTournament`).
+
+**16b. Two organizers save two _different_ matches at once. Why was a version per match not enough?**
+
+- Each transaction read the tournament before the other had saved, so neither saw the last result of
+  the round. Both answered 200, and nobody paired the next round.
+- Now each change first writes the tournament's row. The second waits, then reads what the first saved.
+- The test lets the first change do all its work and stops it before the commit. The second must then
+  be waiting, and the end must equal one after the other (`tournament-lock.test.ts`).
 
 **17. Why publish live events after the transaction commits?**
 
@@ -156,7 +164,7 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 **20. What if a viewer misses an event?**
 
 - Events carry no data, only "something changed", and the client refetches the full view. It also
-  refetches after every reconnect, when the tab becomes visible, and every 30 seconds.
+  refetches each time it connects, when the tab becomes visible, and every 30 seconds.
 - If SSE keeps failing, it falls back to polling every 10 seconds.
 
 **21. How would this scale to thousands of viewers?**
@@ -191,15 +199,18 @@ runs, engine coverage 99.9% of lines and 96.9% of branches.**
 
 **25. Isn't a token in the URL risky?**
 
-- Somewhat: URLs land in history and logs. The admin page moves the token from `?token=` into
-  localStorage and strips it from the address bar. It also covers it in the demo GIF.
+- Somewhat: URLs land in the browser history. The token sits after `#`, which browsers never send to a
+  server, so it stays out of server logs. The admin page moves it into localStorage and strips it from
+  the address bar.
 - A real product would use accounts or a short-lived exchange code instead.
 
 **26. How do you protect against abuse and bad input?**
 
 - Every request body is validated with zod. Services re-check state transitions (for example, no
-  team changes after the start). Write endpoints are rate-limited per IP, _before_ the token check,
-  so guessing is throttled too.
+  team changes after the start). New tournaments and wrong codes are limited per network address, changes
+  with the right code per tournament, all counted in the database. So guessing is throttled, and a
+  stranger on the same Wi-Fi cannot lock an organizer out ([SECURITY.md](SECURITY.md#limits)).
+- A Content-Security-Policy, with a nonce on pages that show what people typed, stops scripts that slip in.
 - CSV export neutralises spreadsheet formula injection, since team names are user input.
 
 ## Testing and quality
@@ -247,14 +258,14 @@ Say these before someone else finds them:
   production. I can't quote real-world performance.
 - **No load testing.** The scaling answers are designs, not measurements.
 - **The Redis adapter is tested only with `ioredis-mock`**, never against a live Redis server.
-- **The rate limiter is in memory**, so it is per instance on serverless hosting.
+- **Limits for reading are per server.** Those for creating and changing are counted in the database.
 - **The Swiss pairing is Monrad-style**, not the official FIDE Dutch system; colour balance only
   counts home games.
 - **The scheduler is a greedy heuristic** and can miss schedules an exact solver would find.
-- **No accounts.** Losing the admin link means losing control. There is no audit log of who changed
-  what.
-- `npm audit` reports advisories in build-time tooling (Next's bundled PostCSS, the Prisma CLI);
-  fixing them needs a major upgrade to Next 16.
+- **No accounts.** Losing the admin link means losing control. The history says what
+  changed and when, but not who.
+- **Next.js 15 and Prisma 6 are not the newest major versions.** `npm audit` is clean because patched
+  packages are forced inside them (`overrides`); the upgrades themselves are still to come.
 - **How it was built:** with an AI coding assistant, under a written spec and roadmap I directed.
   Be ready to say so, and know the code well enough to explain any line ([CODE_TOUR.md](CODE_TOUR.md)
   and [STUDY_GUIDE.md](STUDY_GUIDE.md) are for exactly that).

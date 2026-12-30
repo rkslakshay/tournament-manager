@@ -26,7 +26,9 @@ DRAFT ──► REGISTRATION ──► IN_PROGRESS ──► COMPLETED
 - DRAFT: name, sport, and format being configured.
 - REGISTRATION: teams can be added/removed/reseeded.
 - IN_PROGRESS: fixtures generated and locked; teams can no longer change.
-- COMPLETED: all matches finished (or organizer closes manually).
+- COMPLETED: all matches finished. Changing a result can take it back to IN_PROGRESS.
+- ARCHIVED: allowed by the rules, but nothing in the app archives a tournament yet. New ones start in
+  REGISTRATION, so DRAFT is not used either.
 
 ### Match lifecycle
 
@@ -43,17 +45,20 @@ PENDING ──► SCHEDULED ──► LIVE ──► FINISHED
 `prisma/schema.prisma` is the source; this is the outline.
 
 ```
-Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, config(JSON) }
+Tournament { id, slug, name, sport, status, adminTokenHash, pendingTokenHash?, signUpOpen,
+             config(JSON) }
 Team       { id, tournamentId, name, seed, groupLabel?, region?, rating?, withdrawn,
              voided, adjustments(JSON) }
 Stage      { id, tournamentId, order, type(ROUND_ROBIN|GROUP|SWISS|SINGLE_ELIM|DOUBLE_ELIM), config(JSON) }
 Match      { id, stageId, round, position, bracket(WINNERS|LOSERS|GRAND_FINAL)?,
              homeTeamId?, awayTeamId?, homeSource(JSON)?, awaySource(JSON)?,
              status, homeScore?, awayScore?, games(JSON)?, winnerTeamId?,
-             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|WALKOVER|NO_RESULT)?,
+             decidedBy(REGULAR|EXTRA_TIME|AWAY_GOALS|PENALTIES|REVISED_TARGET|NO_RESULT|WALKOVER)?,
              details(JSON)?, scheduledAt?, venueId?, version }
 Venue      { id, tournamentId, name }
-Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
+Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), by?, at }
+Helper     { id, tournamentId, name, role(SCORER|ORGANIZER), tokenHash, createdAt }
+SignUp     { id, tournamentId, name, createdAt }
 ```
 
 - `config` holds the format and its rules, checked with zod (`src/lib/tournament-config.ts`). A custom
@@ -66,7 +71,7 @@ Change     { id, tournamentId, kind, teamId?, matchId?, detail(JSON), at }
 - `details` holds overs and typed-in bonus points. `adjustments` are points added or taken away, each with a
   reason and the stage it belongs to. Net run rate and every total are worked out from these, never stored.
 - `Change` is the history: what was before, what came after, and what it moved further on. It is written in the
-  same transaction as the change. There are no accounts, so it cannot say who.
+  same transaction as the change. `by` is the name of the helper who made it, empty for the owner.
 
 ## 3. Engine modules
 
@@ -86,7 +91,7 @@ formats use the generators below directly. What each part can and cannot do is i
 
 ### 3.1 round-robin
 
-`generateRoundRobin(teamIds, { legs, seed? }) -> Fixture[]`
+`generateRoundRobin(teamIds, { legs?, seed? }) -> { fixtures, byes, rounds }`
 
 - Circle method: fix team 0, rotate the rest each round.
 - Odd team count: add a `null` bye slot; matches against it are dropped and recorded as byes.
@@ -153,6 +158,7 @@ formats use the generators below directly. What each part can and cannot do is i
 - Constraint satisfaction: a team cannot play in two matches in the same slot, needs `minRestSlots` between its matches, and a venue hosts one match per slot.
 - Matches must respect dependency order (a round cannot be scheduled before its feeders).
 - Greedy algorithm with "most constrained match first" ordering; report unscheduled matches rather than failing silently.
+- Each waiting match keeps its count of options. A placement changes the count of most matches by one, and only the matches of the two teams are counted again, so 1,485 matches take about 0.2 s. `npm run bench` measures it.
 
 ### 3.9 swiss
 
@@ -181,20 +187,55 @@ formats use the generators below directly. What each part can and cannot do is i
 - `startTournament`: runs the right generator, persists stages and matches in one transaction, sets status IN_PROGRESS
 - `recordResult(matchId, scores)`: validates, persists, calls `propagate`, applies changes, publishes SSE event, all in one transaction
 - `editResult`: same as above, with invalidation policy
+- `removeTournament`: deletes it with everything that belongs to it, after checking code and name again
 - `getPublicView(slug)`: matches plus derived standings, safe for public exposure (no admin token)
+
+**One change at a time per tournament.** Every service that changes a tournament runs inside
+`changeTournament` (`src/server/db.ts`). Its first statement writes the tournament's own row, so the
+database makes other changes to that tournament wait until this one is saved, undone or its connection
+is lost. Each change therefore reads what the one before it saved. A new service that changes a
+tournament must use it too, and must read whatever it decides on inside it.
+
+- PostgreSQL: a row lock, so other tournaments and all readers go on. It holds for every server instance
+  and lasts for one transaction, which also suits a pooler in transaction mode. A change waits for the
+  lock for at most 10 seconds, then gets 503 `BUSY` with nothing saved.
+- SQLite: Prisma starts every transaction with `BEGIN IMMEDIATE`, which takes the whole file. The app
+  has one connection to it, and everybody waits in line for it: a change for at most 15 seconds, then 503 `BUSY`;
+  a reader until the change before it is done (2 seconds for the largest schedule, usually far less). With more
+  connections the waiting ones blocked every thread of Prisma's engine.
+- No deadlock between two changes: both take the tournament's row first.
+
+**One public view for many readers.** `publishedView` (`src/server/services/public-view.ts`) keeps finished
+views in memory, at most 10 million characters, least recently used out first. Every read still asks the
+database for one small row, the `revision` of the tournament, and builds the view again only when that is
+new. `changeTournament` raises it in the same transaction as the change, so a kept view is never out of
+date, whichever server made the change, and no server has to tell the others. A view is only kept, or
+sent, when the revision was the same before and after reading it: nobody sees half of a change (after five
+tries under constant changes it settles for the latest it read, and does not keep it). Admin answers and
+errors are never kept.
+
+**Limits** (`src/server/api/rate-limit.ts`): the server's own count first, then one
+`INSERT ... ON CONFLICT` in the table `RateLimit`. It runs outside the transaction of the change, so it
+never waits for a tournament. Rules: [SECURITY.md](SECURITY.md#limits).
 
 ## 5. Real-time
 
-- SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchId}` after commit.
-- Public page opens `EventSource('/api/t/{slug}/events')`. On event, it refetches the view (simple and consistent), with polling fallback.
-- Several server instances need Redis to see each other's events; without it, viewers catch up by polling. Public GETs can be cached at the edge with short TTL and revalidated on write.
+- SSE hub keyed by tournament slug behind a `PubSub` interface: in memory by default, Redis pub/sub when `REDIS_URL` is set (`src/server/events.ts`, `src/server/redis-pubsub.ts`). `recordResult` publishes `{type:"match_updated", matchIds}` after commit.
+- Public page opens `EventSource('/api/t/{slug}/events')`. On every event, and each time it connects, it refetches the view (simple and consistent), with polling fallback.
+- Several server instances need Redis to see each other's events; without it, viewers catch up by polling. A removed tournament sends `tournament_removed` and ends the stream.
+
+**Before the scripts arrive** a page made by the server can already be typed into. React does not report that text and
+would wipe it, so `useEarlyChange` (in `TextInput`, `Select` and the other fields such pages have) hands it to `onChange`
+once, when React takes over.
 
 ## 6. Security
 
 - Admin token: 32 random bytes, shown once, stored as SHA-256 hash, compared in constant time.
 - All write endpoints require the token. Public endpoints are read-only.
 - The token sits after `#` in the link, which browsers never send. Replacing it takes two steps, so a lost reply locks nobody out.
-- Rate-limit write endpoints and tournament creation. Requests over 100 KB are refused before they are validated.
+- Limits hold across servers and ignore addresses that a client only claims. Requests over 100 KB are refused before they are validated.
+- Helpers have codes of their own with a role, checked like the owner's: on arrival and again inside the change. A route is for the owner alone unless it names a lower role (`requireAdmin`).
+- A backup file (`src/lib/backup.ts`) is foreign input: restoring checks every reference and builds the public page before it saves.
 - Never expose admin token hash or internal IDs that are not needed.
 
 ## 7. Testing strategy

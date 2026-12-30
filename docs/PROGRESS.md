@@ -1,5 +1,155 @@
 # Progress Log
 
+## 2026-12-30: On GitHub
+
+- **[Pull request 2](https://github.com/rkslakshay/tournament-manager/pull/2)** is open. Not merged, not deployed.
+- **GitHub's checks found a fault** that this computer hid: with SQLite, many changes at once could block each other for 5 seconds. Repaired ([report](TEST_REPORT.md)); all four jobs are green.
+- No new dependency, no migration.
+
+## 2026-12-30: Ready to be published, once the owner says so
+
+- **[RELEASE.md](RELEASE.md):** what is ready and what is not, two gates, settings, ways back, and the pull request ready to use.
+- **[PILOT.md](PILOT.md):** who can take part, an invitation and instructions to copy, support, data, incidents, and when to stop. Moved out of COMMERCIAL.md.
+- **First deployment rehearsed on PostgreSQL 18,** with failures on purpose ([report](TEST_REPORT.md)). No fault of the app; four of the guide, corrected:
+  the invite code was set only after the site was public, an interrupted migration got the wrong advice, the database setting left no margin
+  when Neon falls asleep, and some counts were old.
+- **Hosts read again,** with two that are new: [comparison](COMMERCIAL.md#3-hosting-at-0). Vercel Hobby with Neon Free stays the choice for the pilot.
+- Only documents changed. No new dependency, no migration. Not pushed, not merged, not deployed.
+
+## 2026-12-29: The hosting build proven here, and ways back in
+
+- **`build:prod`** runs through against PostgreSQL 17 in a fresh copy, and all workflows work on the result ([report](TEST_REPORT.md)). Vercel and Neon themselves are still untried.
+- **A lost admin link** is no longer the end: organizers mail it to themselves with one press, and whoever runs the site can make a new one with `scripts/new-admin-link.mjs`.
+- **Fixed:** two kinds of changed backup files, one of which gave a tournament that could not go on.
+- **Plan for the trial** with three gates, a script for each day, support, deletion and incidents: [COMMERCIAL.md](COMMERCIAL.md#three-gates).
+- No new dependency, no new migration. Not pushed, not merged, not deployed.
+
+## 2026-12-27: Ready for invited clubs
+
+- **Helpers** get links of their own as scorekeeper or co-organizer. The owner stops each one alone, and the history names who made a change. Every admin route is for the owner unless it names a lower role; a test goes through all 24 with each role.
+- **Teams sign up** on the public page once the organizer opens it. Nothing is public before the organizer accepts.
+- **Backup file:** download, restore as a new tournament, or start again with the same teams. Six formats were saved half way, restored and played to the same end.
+- **For the operator:** `CREATE_CODE`, `OPERATOR_NAME`, `OPERATOR_CONTACT`, `/api/health`, a check of the settings at the start, `scripts/takedown.mjs`.
+- **One migration,** `20261227090000_helpers_and_sign_ups`: it only adds. Tried on a copy of the development database, where every row stayed. `prisma/dev.db` itself was not migrated, so this branch needs a [migrated copy](DEPLOYMENT.md#sqlite-migrate-a-copy-then-swap) before it runs with it.
+- **Plan** for a commercial product, with prices and rules of hosts read today: [COMMERCIAL.md](COMMERCIAL.md).
+- No new dependency. Not pushed, not merged, not deployed.
+
+## 2026-12-26: Preparing the pull request
+
+- **Looked through** everything that differs from `main`, and the whole history, for secrets, databases and private files: none found.
+- **Documents:** the README says at the top how far Podium is tested, and that Safari and real phones are not; the deployment guide no longer tells you to push to `main` directly.
+- **Tests:** all checks and browsers again in a fresh copy. One test at iPhone size failed once and then passed 70 times in a row; the cause is not proven ([TEST_REPORT.md](TEST_REPORT.md)).
+- **One unit test measured the computer:** the reading limit was tested with 3,001 whole requests and ran out of its 30 s on a slow computer. It counts them without the work around it now, and is as strict.
+- No change of the app, no new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
+## 2026-12-26: Hardening the release candidate
+
+- **An old admin link could outlive its replacement:** the code was checked when a request arrived, not when its change was made. A request let in just before was still saved, also one that makes a new link. Every change now checks the code in the statement it starts with. A test goes through all 15 requests that change a tournament (14 failed before) and fails if a new one is forgotten.
+- **The organizer page** could show the state from before a save when an older answer came late, and called a result "not saved" when only the answer was lost. It now asks the server after every failure and says that there was no answer. Both new tests failed before.
+- **Browser tests:** pages that a test left open went on running behind all later ones and are closed now. The clipboard is out of reach in more ways, and a test checks that.
+- **GitHub CI,** not yet run there: SQLite migrations against the schema, a job for weak packages, no hidden second tries.
+- **WebKit** passes in one piece. Why it did not before: [TEST_REPORT.md](TEST_REPORT.md).
+- No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
+## 2026-12-25: A last look before publishing
+
+- **Clipboard:** no browser test can reach the clipboard of the computer any more, in any browser. How one did, and what the tests no longer show: [TEST_REPORT.md](TEST_REPORT.md).
+- **Older score after a newer one:** when two results were saved within moments and the first answer was held up on the way, a page went back to the older score, for up to 30 seconds. Such an answer is ignored now. The new test failed before in three browsers.
+- **Documents:** what GitHub CI does not check; a change already in line when the admin link is replaced is still saved; "ready for a trial" now says on what that rests.
+- No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
+## 2026-12-25: Nothing typed early is lost, and arrow keys for the live matches
+
+- **Typed before the scripts arrive** (15.10): the name of a new tournament was gone as soon as a sport was chosen. It was not only the name: every field on a page made by the server had it, also the search of competitions and the slider on the front page. One hook in the shared fields now reports such text once. Pressing **Next** that early sent the form away with everything in it; it now does nothing until the page is ready.
+- **Live now** on a narrow dashboard: an arrow key moves one card. The browser's own few pixels were undone by the snapping, in WebKit always, in Chromium with two matches.
+- **Found on the way:** opening an admin link asked the server for the page twice, to clean the address. In 1 of 70 runs on a busy computer, WebKit then built the page anew and a score typed in that moment was gone. The address is cleaned without a request now; 150 runs without a loss.
+- **The test of Share** runs in every browser. Playwright can allow reading the clipboard in Chromium only, and WebKit uses the clipboard of the computer, so there the test records what the page hands over.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
+## 2026-12-25: The finished branches in one place
+
+- **`integration/podium-release-candidate`** joins the work on scheduling, limits, removal, privacy, migrations, policy, log and packages with the new pictures and corrected documents, in two ordinary merges. All 28 commits are kept as they were.
+- **Conflicts** were in six documents, none in code or pictures. The newer facts stayed; what only the picture branch had corrected was carried over. Both logs of 2026-12-24 are kept.
+- **Found by the whole browser suite, and fixed:** a result saved between making the public page and starting to listen for changes was missed for up to 30 seconds. The page now reads the tournament each time it starts listening: one more small request per visit. A new test failed before and passes now. Hiding a tab also cancels a read that is still waiting.
+- **Documents that were no longer true:** test numbers in README, RESUME, INTERVIEW_NOTES and CODE_TOUR; "`npm audit` still reports advisories"; removal "not built"; limits "per IP". The pictures do not show **Remove tournament** and the privacy link, and now say so.
+- **Found, not fixed (15.10):** see [ROADMAP.md](ROADMAP.md). Both were there before.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not merged to `main`, not deployed.
+
+## 2026-12-25: No known vulnerable packages left
+
+- **`npm audit`:** 14 packages before, 0 now. Four steps, each tested alone: Vitest 4.1.12, zod 4.6.7, `postcss` 8.5.35 inside Next.js, `effect` 3.22.6 and `deepmerge-ts` 8.0.2 inside Prisma ([PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md)). No new package of our own.
+- **Found:** what `npm audit fix --force` offers for Prisma is version 8, another program without a matching client. It would have broken the app. The plan of this morning named it too and is corrected.
+- **zod 4 compared with zod 3** on 31,526 right and wrong inputs: nothing that was refused is accepted now, and all accepted data is the same to the letter.
+- **Refused now, accepted before:** a start time without seconds (`09:00Z`), with an offset without colon (`+0200`) or with one that does not exist (`+25:00`), and version numbers above 9007199254740991. Podium's own pages send none of these.
+- **Wording:** the library's own texts in `details` of an API error are different. No page shows them; our own messages are the same.
+- **zod 4 tries `eval` for speed,** which our policy refuses. It is switched off, and the browser tests now also see a refusal that a library hides.
+- **Coverage** is counted differently by Vitest 4 (branches from the syntax tree), so the percentages moved without a change in tests or engine.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration. Not pushed, not deployed.
+
+## 2026-12-25: A policy for scripts, a log without names, and checks before a release
+
+- **Content-Security-Policy** on every page, enforced: strict with a nonce on `/t/…`, the admin page, `/dashboard` and `/new`; looser on pages made at build time ([SECURITY.md](SECURITY.md#content-security-policy)). `/dashboard` is now made for each request, and can no longer be framed by another site.
+- **Log:** one line of JSON for each problem, without the message, names or codes ([DEPLOYMENT.md](DEPLOYMENT.md#watching-the-site)). Reached limits and changes that did not get their turn were not logged at all before.
+- **Found:** `npm run test:pg` ended with code 0 when PostgreSQL did not start, so CI would have been green without one test. It now fails and says why.
+- **Before a release:** migrations are compared with the schema on PostgreSQL; a unit test refuses migrations that lose data until a person lists them; CI may only read the repository and stops after 30 minutes. `main` is **not** protected on GitHub: the owner has to set that ([DEPLOYMENT.md](DEPLOYMENT.md#before-every-release)).
+- **Backups:** the guide asks for a second copy on another drive. Nothing is automatic.
+- **Dependencies:** nothing upgraded; a plan is in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md).
+- **Tests:** every browser test now also fails when the policy refuses something. Changed on purpose: the expected header in `phase9.spec.ts`, the log line in `pubsub-contract.test.ts`, and axe is run through the debugger because the policy refuses it as a script of the page.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No new dependency, no migration. Not pushed, not deployed.
+
+## 2026-12-25: A safe way to migrate and to recover
+
+- **Found:** the guide told people to migrate a local database in place. With SQLite a migration that fails halfway keeps its first half. The backup command for the live database always wrote to the same file name, and so replaced the backup before it. The README offered `prisma migrate dev`, which may offer to reset the database, without a warning.
+- **Now** there is one runbook, [DEPLOYMENT.md](DEPLOYMENT.md#migrations): checks before, a separate procedure for SQLite (migrate a copy, then swap) and PostgreSQL (rehearse, then deploy), checks after, and recovery. It says what was tried and what was only read.
+- **New:** `scripts/check-sqlite.mjs` reads a SQLite file and says whether it is whole and still holds every row of an earlier one. It changes nothing and needs no dependency.
+- **Learned by trying:** the app makes an empty database file when its own is missing, which looks like lost data; `DIRECT_URL` alone decides which PostgreSQL database is migrated.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No change to the app, the schema or the migrations. Not pushed, not deployed.
+
+## 2026-12-24: Limits that hold, faster public pages, removing a tournament, privacy
+
+- **Limits** were kept in the memory of each server and believed whatever address a client claimed, so two servers allowed twice as much and a made-up address allowed everything. Wrong codes also used up the limit of an organizer on the same Wi-Fi. They are now counted in the database, per tournament for organizers, and only addresses added by a known proxy count ([SECURITY.md](SECURITY.md#limits)).
+- **Public view:** every read built it again from all matches. A server now keeps it and asks the database only for the `revision` of the tournament, which every change raises ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A browser that has it already gets an empty 304.
+- **Removing a tournament:** on the admin page, by typing its name. It takes its turn like every change and deletes everything that belongs to it. Pages that are open say so.
+- **Privacy:** a page that says what is public, stored and removable; a note where names are entered; search engines are asked not to list tournaments.
+- **Found on the way:** the picture of a shared link could be kept for a year, also after a rename; a dialog put the focus on its first field instead of Cancel.
+- **Tests:** three new files and more cases in others. Preparing a test database may now take 60 seconds: on a busy computer the default of 10 was too short. No expectation was changed for that. One was changed on purpose: the public view is `private, no-cache` instead of `no-store`.
+- **Migration** `rate_limit_and_revision`: one column with a default, one table. Local databases need it once ([DEPLOYMENT.md](DEPLOYMENT.md#databases-from-before-24-december-2026)). No new dependency.
+- **Open:** a private contact address ([BLOCKERS.md](../BLOCKERS.md)). Results: [TEST_REPORT.md](TEST_REPORT.md). Not pushed, not deployed.
+
+## 2026-12-24: Changes to one tournament, one after the other
+
+- **Found** in the audit and reproduced through the API on PostgreSQL: two results saved at the same moment could leave a knockout round empty, a league unfinished or a Swiss round unpaired, although both answered 200. A team added or removed during the start gave wrong fixtures; two teams added together got the same seed.
+- **Reason:** each transaction read the tournament before the other had saved. The version of a match only protects that match.
+- **Fixed** in one place, `changeTournament` in `src/server/db.ts`, which every service that changes a tournament now uses ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). A correction and another result at the same moment no longer refuse each other either.
+- **New answer:** 503 `BUSY` when a change could not get its turn. Nothing of it is saved.
+- **Tests:** `tournament-lock.test.ts`. The test databases now use the app's own transaction limits.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No migration, no new dependency. Not pushed, not deployed.
+
+## 2026-12-24: Safer scheduling, one match limit, refused broken text
+
+- **Scheduling** a 40-team league on one court took 68 seconds, during which the server answered nobody, and then failed: the transaction may last 60 seconds. After every placement the scheduler counted the options of every waiting match again, starting at the first slot, which is long full. It now keeps those counts and changes them. The same league takes 0.4 seconds, the largest one 0.7, and the schedules are the same as before (6,000 random tournaments compared, five fingerprints kept as tests).
+- **Failure halfway** leaves the earlier schedule as it was: tested with a failing database call, and by ending the server while it was saving to PostgreSQL.
+- **Limit:** 1,500 matches now applies to every format, not only custom ones ([TOURNAMENT_ENGINE.md](TOURNAMENT_ENGINE.md)). The start answers with the number of matches and what to change.
+- **Text** with a NUL, half an emoji or another control character gets a clear 400 answer in every field instead of a 500; an address with a NUL gets a 404. Every script, accent and whole emoji still works.
+- **`npm run test:pg`** now uses UTF-8 like every host. On Windows it used an encoding that cannot hold most scripts, and no test had noticed.
+- **New:** `npm run bench` (Vitest's own, no dependency), kept apart from the tests because times depend on the computer. The timed test with 496 matches is now one with 1,485 on one court.
+- **Results:** [TEST_REPORT.md](TEST_REPORT.md). No database change. Not pushed, not deployed.
+
+## 2026-12-24: Documents checked against the app
+
+- **History:** INSPECTION.md said there is none. It now says what the history keeps, and what it does not: new team names, the schedule, the start, and who made a change.
+- **Other statements that were no longer true:** test numbers in README, RESUME, INTERVIEW_NOTES and CODE_TOUR; moving single matches by hand (not possible); archiving and closing a tournament (no button does it); `dangerouslySetInnerHTML` "never" (once, for the fixed theme script); the token after `?` (it is after `#`); missing pages, phone sections and result kinds in DESIGN and ARCHITECTURE; two layout faults in INSPECTION that are gone.
+- **Pictures:** the seven that no document linked are linked where the text is about them; none was added to the README.
+- Counted or read in the code, not copied from older notes. Texts only: no app, script or picture changed. Not pushed, not deployed.
+
+## 2026-12-24: Pictures of the redesign
+
+- **`docs/demo.gif`** shows the new design and is filmed instead of put together from 11 still pictures: organizer in the light theme, viewer in the dark one, up to the champion. 116 frames, 25.9 s, 953 KB (before: 494,714 bytes). One palette and only the changed pixels of each frame keep it small. The field of the admin link is overwritten before filming; the old mask no longer covered it.
+- **`docs/inspection/`**: all 58 pictures and `docs/screenshots/error.png` retaken; 11 MB became 5.6 MB.
+- **`docs/screenshots/`**: the other 63 were taken again and compared with the old ones pixel by pixel. 15 showed something else and were replaced: tables on phones, the marked step when creating, messages on phones, a header in the wrong place. The rest differ only in the time of day or the beat of a live mark, and stay.
+- **Scripts:** still pictures are taken without motion, from the top of the page, and saved with 256 colours. `INSPECTION.md` lost two statements that the new pictures contradict.
+- No app, engine, API or database change. Not pushed, not deployed.
+
 ## 2026-12-23: Phase 14, last fixes for phones
 
 - **Found** in the final visual review, by playing a tournament through the real pages with very long names at 320, 375, 768 and 1280 px. The tests had not noticed any of it.

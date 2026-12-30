@@ -30,6 +30,7 @@ export function ConfirmDialog({
 }: Props) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   // While it closes it still shows what it asked, although that question is settled.
   const asked = useRef({ title, children });
   if (open) asked.current = { title, children };
@@ -37,9 +38,13 @@ export function ConfirmDialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser chose the first control, which can be a field in `children`.
+      if (tone === "danger") cancel.current?.focus();
+    }
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, tone]);
 
   return (
     <dialog
@@ -57,7 +62,7 @@ export function ConfirmDialog({
         </h2>
         <div className="text-sm text-soft">{asked.current.children}</div>
         <div className="flex justify-end gap-2 pt-3 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onCancel} autoFocus={tone === "danger"}>
+          <Button variant="secondary" onClick={onCancel} ref={cancel}>
             Cancel
           </Button>
           <Button
